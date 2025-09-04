@@ -1,0 +1,196 @@
+"use client"
+
+import type React from "react"
+import { useState } from "react"
+import Image from "next/image"
+import Link from "next/link"
+import { motion } from "framer-motion"
+import { ShoppingCart, Star, Zap, Eye } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent } from "@/components/ui/card"
+import { useTranslation } from "react-i18next"
+import type { Product } from "@/store/slices/productsSlice"
+
+interface ProductCardProps {
+  product: Product
+  onAddToCart?: (product: Product) => void
+  onQuickPreview?: (product: Product) => void
+}
+
+function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps) {
+  const { t } = useTranslation()
+  const [isHovered, setIsHovered] = useState(false)
+
+  const displayPrice = product.discountPrice || product.price
+  const hasDiscount = product.discountPrice && product.discountPrice < product.price
+
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    onAddToCart?.(product)
+  }
+
+  const handleOrderNow = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    window.open(`/produits/${product.id}`, "_blank")
+  }
+
+  const handleQuickPreview = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    onQuickPreview?.(product)
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      whileHover={{ y: -5 }}
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+      className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group"
+    >
+      <Link href={`/produits/${product.id}`}>
+        <Card className="group cursor-pointer overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300">
+          <div className="relative overflow-hidden bg-gray-50">
+            {/* Discount Badge */}
+            {hasDiscount && (
+              <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600">
+                -{Math.round(((product.price - displayPrice) / product.price) * 100)}%
+              </Badge>
+            )}
+
+            {/* Stock Badge */}
+            {!product.inStock && (
+              <Badge variant="secondary" className="absolute top-2 right-2 z-10">
+                {t("common.outOfStock")}
+              </Badge>
+            )}
+
+            {/* Product Image with Zoom Effect */}
+            <div className="relative aspect-square overflow-hidden">
+              <Image
+                src={product.images?.[0] || product.image || "/placeholder.svg?height=300&width=300"}
+                alt={product.name}
+                fill
+                className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              />
+
+              {/* Overlay on hover */}
+              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+              {/* Quick View Button */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{
+                  opacity: isHovered ? 1 : 0,
+                  scale: isHovered ? 1 : 0.8,
+                }}
+                transition={{ duration: 0.2 }}
+                className="absolute inset-0 flex items-center justify-center"
+              >
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="bg-white/90 hover:bg-white text-gray-900"
+                  onClick={handleQuickPreview}
+                >
+                  <Eye className="w-4 h-4 mr-1" />
+                  {t("common.quickView")}
+                </Button>
+              </motion.div>
+            </div>
+          </div>
+
+          <CardContent className="p-6">
+            {/* Product Name */}
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors duration-200">
+              {product.name}
+            </h3>
+
+            {/* Rating */}
+            <div className="flex items-center mb-3">
+              <div className="flex">
+                {[...Array(5)].map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`w-4 h-4 ${
+                      i < Math.floor(product.rating) ? "text-yellow-400 fill-current" : "text-gray-300"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="text-sm text-gray-600 ml-2">
+                ({product.reviews} {t("common.reviews")})
+              </span>
+            </div>
+
+            {/* Price */}
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <span className="text-xl font-bold text-gray-900">{displayPrice.toLocaleString("fr-FR")} DA</span>
+                {hasDiscount && (
+                  <span className={`text-sm text-gray-500 line-through block ml-2`}>
+                    {product.price.toLocaleString("fr-FR")} DA
+                  </span>
+                )}
+                {product.originalPrice && product.originalPrice !== product.price && (
+                  <span className={`text-sm text-gray-500 line-through block ml-2`}>
+                    {product.originalPrice.toLocaleString("fr-FR")} DA
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Colors */}
+            {product.availableColors && product.availableColors.length > 0 && (
+              <div className="flex items-center gap-1 mb-3">
+                <span className="text-xs text-gray-600 mr-1">{t("common.colors")}:</span>
+                {product.availableColors.slice(0, 3).map((color, index) => (
+                  <div
+                    key={index}
+                    className="w-4 h-4 rounded-full border border-gray-300"
+                    style={{ backgroundColor: color.hex }}
+                    title={color.name}
+                  />
+                ))}
+                {product.availableColors.length > 3 && (
+                  <span className="text-xs text-gray-500">+{product.availableColors.length - 3}</span>
+                )}
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex gap-2">
+              <Button
+                onClick={handleAddToCart}
+                disabled={!product.inStock}
+                className="flex-1 bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 transition-all duration-200"
+              >
+                <ShoppingCart className="w-4 h-4 mr-2" />
+                {t("common.addToCart")}
+              </Button>
+
+              <Button
+                onClick={handleOrderNow}
+                disabled={!product.inStock}
+                className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white transition-all duration-200"
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                {t("common.orderNow")}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
+    </motion.div>
+  )
+}
+
+// Export par défaut et nommé
+export default ProductCard
+export { ProductCard }

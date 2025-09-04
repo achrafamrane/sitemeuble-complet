@@ -1,0 +1,56 @@
+package com.amrane.site_backend.repository;
+
+import com.amrane.site_backend.entity.Product;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ProductRepository extends JpaRepository<Product, Long> {
+    
+    @Query("SELECT p FROM Product p WHERE p.category.slug = :categorySlug")
+    Page<Product> findByCategorySlug(@Param("categorySlug") String categorySlug, Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.featured = true")
+    List<Product> findFeaturedProducts();
+    
+    @Query("SELECT p FROM Product p WHERE p.inStock = true")
+    Page<Product> findInStockProducts(Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE " +
+           "(:search IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(p.description) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
+           "(:categorySlug IS NULL OR p.category.slug = :categorySlug) AND " +
+           "(:minPrice IS NULL OR p.price >= :minPrice) AND " +
+           "(:maxPrice IS NULL OR p.price <= :maxPrice) AND " +
+           "(:inStock IS NULL OR p.inStock = :inStock)")
+    Page<Product> findProductsWithFilters(
+            @Param("search") String search,
+            @Param("categorySlug") String categorySlug,
+            @Param("minPrice") BigDecimal minPrice,
+            @Param("maxPrice") BigDecimal maxPrice,
+            @Param("inStock") Boolean inStock,
+            Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.category.id = :categoryId")
+    List<Product> findByCategoryId(@Param("categoryId") Long categoryId);
+    
+    @Query("SELECT p FROM Product p ORDER BY p.rating DESC, p.reviews DESC")
+    Page<Product> findTopRatedProducts(Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.discountPrice IS NOT NULL AND p.discountPrice < p.price")
+    List<Product> findDiscountedProducts();
+    
+    @Query("SELECT p FROM Product p WHERE p.name LIKE %:name%")
+    List<Product> findByNameContaining(@Param("name") String name);
+    
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.category.id = :categoryId")
+    Long countByCategoryId(@Param("categoryId") Long categoryId);
+}

@@ -1,0 +1,162 @@
+package com.amrane.site_backend.service;
+
+import com.amrane.site_backend.dto.*;
+import com.amrane.site_backend.entity.*;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class MappingService {
+    
+    public ProductDTO toProductDTO(Product product) {
+        if (product == null) return null;
+        
+        ProductDTO dto = new ProductDTO();
+        dto.setId(product.getId());
+        dto.setName(product.getName());
+        dto.setDescription(product.getDescription());
+        dto.setPrice(product.getPrice());
+        dto.setDiscountPrice(product.getDiscountPrice());
+        dto.setOriginalPrice(product.getOriginalPrice());
+        dto.setImage(product.getImage());
+        dto.setImages(product.getImages() != null ? 
+                     product.getImages().stream()
+                            .map(ProductImage::getImageUrl)
+                            .collect(Collectors.toList()) : null);
+        dto.setCategory(product.getCategory() != null ? product.getCategory().getSlug() : null);
+        dto.setInStock(product.getInStock());
+        dto.setRating(product.getRating());
+        dto.setReviews(product.getReviews());
+        dto.setFeatured(product.getFeatured());
+        dto.setAvailableColors(product.getAvailableColors() != null ?
+                              product.getAvailableColors().stream()
+                                     .map(this::toColorDTO)
+                                     .collect(Collectors.toList()) : null);
+        dto.setSpecifications(product.getSpecifications());
+        dto.setFeatures(product.getFeatures() != null ? 
+                       List.of(product.getFeatures().split(", ")) : null);
+        dto.setDimensions(product.getDimensions());
+        dto.setMaterial(product.getMaterial());
+        dto.setDoorsDrawers(product.getDoorsDrawers());
+        dto.setWardrobeType(product.getWardrobeType());
+        dto.setAdditionalOptions(product.getAdditionalOptions());
+        dto.setStyle(product.getStyle());
+        dto.setStorage(product.getStorage());
+        dto.setIdealUse(product.getIdealUse());
+        
+        return dto;
+    }
+    
+    public ColorDTO toColorDTO(ProductColor color) {
+        if (color == null) return null;
+        return new ColorDTO(color.getName(), color.getHex());
+    }
+    
+    public CategoryDTO toCategoryDTO(Category category) {
+        if (category == null) return null;
+        
+        CategoryDTO dto = new CategoryDTO();
+        dto.setId(category.getId());
+        dto.setName(category.getName());
+        dto.setDescription(category.getDescription());
+        dto.setImage(category.getImage());
+        dto.setIcon(category.getIcon());
+        dto.setProductCount(category.getProductCount());
+        dto.setSlug(category.getSlug());
+        
+        return dto;
+    }
+    
+    public PromotionDTO toPromotionDTO(Promotion promotion) {
+        if (promotion == null) return null;
+        
+        PromotionDTO dto = new PromotionDTO();
+        dto.setId(promotion.getId());
+        dto.setTitle(promotion.getTitle());
+        dto.setDescription(promotion.getDescription());
+        dto.setImage(promotion.getImage());
+        dto.setType(promotion.getType());
+        dto.setDiscount(promotion.getDiscount());
+        dto.setCode(promotion.getCode());
+        dto.setValidFrom(promotion.getValidFrom());
+        dto.setValidUntil(promotion.getValidUntil());
+        dto.setIsActive(promotion.getIsActive());
+        dto.setApplicableCategories(promotion.getApplicableCategories() != null ?
+                                   promotion.getApplicableCategories().stream()
+                                           .map(Category::getSlug)
+                                           .collect(Collectors.toList()) : null);
+        dto.setMinOrderAmount(promotion.getMinOrderAmount());
+        
+        return dto;
+    }
+    
+    public PackDTO toPackDTO(Pack pack) {
+        if (pack == null) return null;
+        
+        PackDTO dto = new PackDTO();
+        dto.setId(pack.getId());
+        dto.setName(pack.getName());
+        dto.setDescription(pack.getDescription());
+        dto.setImage(pack.getImage());
+        dto.setProducts(pack.getProducts() != null ?
+                       pack.getProducts().stream()
+                           .map(pp -> pp.getProduct().getId().toString())
+                           .collect(Collectors.toList()) : null);
+        dto.setOriginalPrice(pack.getOriginalPrice());
+        dto.setPackPrice(pack.getPackPrice());
+        dto.setSavings(pack.getSavings());
+        dto.setFeatures(pack.getFeatures() != null ?
+                       List.of(pack.getFeatures().split(", ")) : null);
+        dto.setCategory(pack.getCategory());
+        dto.setIsAvailable(pack.getIsAvailable());
+        dto.setValidUntil(pack.getValidUntil());
+        
+        return dto;
+    }
+    
+    public OrderDTO toOrderDTO(Order order) {
+        if (order == null) return null;
+        
+        OrderDTO dto = new OrderDTO();
+        dto.setId(order.getId());
+        dto.setOrderNumber(order.getOrderNumber());
+        dto.setTotal(order.getTotal());
+        dto.setShippingCost(order.getShippingCost());
+        dto.setStatus(order.getStatus());
+        dto.setCreatedAt(order.getCreatedAt());
+        
+        // Convertir l'adresse
+        OrderAddressDTO addressDTO = new OrderAddressDTO();
+        addressDTO.setNom(order.getDeliveryNom());
+        addressDTO.setPrenom(order.getDeliveryPrenom());
+        addressDTO.setEmail(order.getDeliveryEmail());
+        addressDTO.setTelephone(order.getDeliveryTelephone());
+        addressDTO.setWilaya(order.getDeliveryWilaya());
+        addressDTO.setCommune(order.getDeliveryCommune());
+        addressDTO.setAdresse(order.getDeliveryAdresse());
+        dto.setAddress(addressDTO);
+        
+        // Convertir les items
+        List<OrderItemDTO> itemDTOs = order.getItems().stream()
+                .map(this::toOrderItemDTO)
+                .collect(Collectors.toList());
+        dto.setItems(itemDTOs);
+        
+        return dto;
+    }
+    
+    public OrderItemDTO toOrderItemDTO(OrderItem orderItem) {
+        if (orderItem == null) return null;
+        
+        OrderItemDTO dto = new OrderItemDTO();
+        dto.setId(orderItem.getId());
+        dto.setQuantity(orderItem.getQuantity());
+        dto.setUnitPrice(orderItem.getUnitPrice());
+        dto.setTotalPrice(orderItem.getTotalPrice());
+        dto.setProduct(toProductDTO(orderItem.getProduct()));
+        
+        return dto;
+    }
+}

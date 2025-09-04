@@ -1,0 +1,107 @@
+package com.amrane.site_backend.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public class CategoryDTO {
+
+    private Long id;
+
+    @NotBlank(message = "Category name is required")
+    private String name;
+
+    private String description;
+
+    private String image;
+
+    private String icon;
+
+    private Integer productCount = 0;
+
+    @NotBlank(message = "Category slug is required")
+    @Size(min = 2, max = 100, message = "Slug must be between 2 and 100 characters")
+    private String slug;
+
+    // Constructors
+    public CategoryDTO() {}
+
+    public CategoryDTO(Long id, String name, String description, String image, String icon, Integer productCount, String slug) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.image = image;
+        this.icon = icon;
+        this.productCount = productCount;
+        this.slug = slug;
+    }
+
+    // Getters and Setters
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
+    }
+
+    public String getIcon() {
+        return icon;
+    }
+
+    public void setIcon(String icon) {
+        this.icon = icon;
+    }
+
+    public Integer getProductCount() {
+        return productCount;
+    }
+
+    public void setProductCount(Integer productCount) {
+        this.productCount = productCount;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
+
+    @Override
+    public String toString() {
+        return "CategoryDTO{" +
+                "id=" + id +
+                ", name='" + name + '\'' +
+                ", description='" + description + '\'' +
+                ", image='" + image + '\'' +
+                ", icon='" + icon + '\'' +
+                ", productCount=" + productCount +
+                ", slug='" + slug + '\'' +
+                '}';
+    }
+}

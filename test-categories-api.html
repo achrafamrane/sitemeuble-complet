@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Categories API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .error { background-color: #ffebee; border-color: #f44336; }
+        .success { background-color: #e8f5e8; border-color: #4caf50; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Test Categories API</h1>
+    
+    <button onclick="testCategoriesAPI()">Test Categories API</button>
+    <button onclick="testWilayasAPI()">Test Wilayas API</button>
+    <button onclick="testBackendHealth()">Test Backend Health</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080/api';
+        
+        function addResult(message, isError = false) {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${isError ? 'error' : 'success'}`;
+            resultDiv.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            resultsDiv.appendChild(resultDiv);
+        }
+        
+        async function testCategoriesAPI() {
+            try {
+                addResult('Testing categories API...');
+                const response = await fetch(`${API_BASE_URL}/categories`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                addResult(`✅ Categories API working! Found ${data.length} categories`);
+                
+                if (data.length > 0) {
+                    addResult(`First category: ${data[0].name} (${data[0].slug})`);
+                }
+            } catch (error) {
+                addResult(`❌ Categories API error: ${error.message}`, true);
+            }
+        }
+        
+        async function testWilayasAPI() {
+            try {
+                addResult('Testing wilayas API...');
+                const response = await fetch(`${API_BASE_URL}/wilayas`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                addResult(`✅ Wilayas API working! Found ${data.length} wilayas`);
+                
+                if (data.length > 0) {
+                    addResult(`First wilaya: ${data[0].name} (${data[0].code})`);
+                }
+            } catch (error) {
+                addResult(`❌ Wilayas API error: ${error.message}`, true);
+            }
+        }
+        
+        async function testBackendHealth() {
+            try {
+                addResult('Testing backend health...');
+                const response = await fetch(`${API_BASE_URL}/wilayas/test`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                addResult(`✅ Backend is running! ${data.message}`);
+            } catch (error) {
+                addResult(`❌ Backend health check failed: ${error.message}`, true);
+            }
+        }
+    </script>
+</body>
+</html>

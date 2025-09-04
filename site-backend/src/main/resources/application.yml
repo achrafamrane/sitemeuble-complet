@@ -1,0 +1,105 @@
+spring:
+  application:
+    name: site-backend
+  
+  # Configuration de la base de données PostgreSQL
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sitemeuble_db
+    username: postgres
+    password: password
+    driver-class-name: org.postgresql.Driver
+    
+  # Configuration JPA/Hibernate
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+    
+  # Configuration du serveur
+  server:
+    port: 8080
+    servlet:
+      context-path: /api
+  
+  # Configuration de la validation
+  validation:
+    enabled: true
+
+# Configuration de la base de données pour différents environnements
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sitemeuble_dev
+    username: sitemeuble_dev
+    password: dev_password
+    
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sitemeuble_prod
+    username: sitemeuble_prod
+    password: ${DB_PASSWORD:prod_password}
+    
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+# Configuration des logs
+logging:
+  level:
+    com.amrane.site_backend: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/site-backend.log
+
+# Configuration CORS
+cors:
+  allowed-origins: 
+    - "http://localhost:3000"
+    - "http://localhost:3001"
+    - "https://your-frontend-domain.com"
+  allowed-methods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+    - OPTIONS
+  allowed-headers:
+    - "*"
+  allow-credentials: true
+
+# Configuration de la gestion des erreurs
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
