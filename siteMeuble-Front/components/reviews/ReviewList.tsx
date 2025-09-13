@@ -40,16 +40,6 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
   const [showStatistics, setShowStatistics] = useState(true)
   const [localCurrentPage, setLocalCurrentPage] = useState(1)
 
-  // Debug logging
-  console.log('🔍 ReviewList Debug:', {
-    reviewsCount: reviews.length,
-    totalPages,
-    totalElements,
-    currentPage,
-    localCurrentPage,
-    loading,
-    error
-  })
 
 
 

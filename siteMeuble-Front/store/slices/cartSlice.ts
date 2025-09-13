@@ -23,7 +23,14 @@ const initialState: CartState = {
 
 const calculateTotals = (items: CartItem[]) => {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
-  const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+  const total = items.reduce((sum, item) => {
+    // Add null checks to prevent TypeError
+    if (!item || !item.product || typeof item.product.price !== 'number') {
+      console.warn('Invalid cart item detected:', item)
+      return sum
+    }
+    return sum + item.product.price * item.quantity
+  }, 0)
   return { itemCount, total }
 }
 
@@ -33,6 +40,13 @@ const cartSlice = createSlice({
   reducers: {
     addToCart: (state, action: PayloadAction<{ product: Product; selectedColor?: string }>) => {
       const { product, selectedColor } = action.payload
+      
+      // Validate product before adding to cart
+      if (!product || !product.id || typeof product.price !== 'number' || product.price < 0) {
+        console.error('Invalid product cannot be added to cart:', product)
+        return
+      }
+      
       const existingItem = state.items.find((item) => 
         item.product.id === product.id && 
         item.selectedColor === selectedColor
@@ -68,8 +82,21 @@ const cartSlice = createSlice({
       state.total = 0
       state.itemCount = 0
     },
+    cleanupInvalidItems: (state) => {
+      // Remove items with invalid products
+      state.items = state.items.filter(item => 
+        item && 
+        item.product && 
+        item.product.id && 
+        typeof item.product.price === 'number' && 
+        item.product.price >= 0
+      )
+      const totals = calculateTotals(state.items)
+      state.total = totals.total
+      state.itemCount = totals.itemCount
+    },
   },
 })
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart } = cartSlice.actions
+export const { addToCart, removeFromCart, updateQuantity, clearCart, cleanupInvalidItems } = cartSlice.actions
 export default cartSlice.reducer

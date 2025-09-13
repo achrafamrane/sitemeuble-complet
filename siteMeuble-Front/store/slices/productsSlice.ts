@@ -77,15 +77,11 @@ export const fetchProducts = createAsyncThunk(
   "products/fetchProducts", 
   async ({ page = 0, size = 12, reset = false }: { page?: number; size?: number; reset?: boolean } = {}, { rejectWithValue }) => {
     try {
-      console.log('🚀 Starting products fetch...', { page, size, reset });
-      console.log('📡 API URL:', `${API_BASE_URL}/products`);
       
       const startTime = Date.now();
       const response = await fetch(`${API_BASE_URL}/products?page=${page}&size=${size}`);
       const endTime = Date.now();
       
-      console.log('⏱️ Request took:', endTime - startTime, 'ms');
-      console.log('📊 Response status:', response.status);
       
       if (!response.ok) {
         const errorText = await response.text();
@@ -94,11 +90,9 @@ export const fetchProducts = createAsyncThunk(
       }
       
       const data = await response.json();
-      console.log('📦 Raw data received:', data);
       
       // Handle paginated response
       const products = data.content || data; // Backend returns paginated data
-      console.log('📊 Products count:', Array.isArray(products) ? products.length : 'Not an array');
       
       if (!Array.isArray(products)) {
         throw new Error('Response is not an array');
@@ -106,37 +100,41 @@ export const fetchProducts = createAsyncThunk(
       
       // Convert backend data to frontend format
       const frontendProducts: Product[] = products.map((item: any, index: number) => {
-        console.log(`🔄 Converting product ${index}:`, item);
+        // Validate and sanitize price data
+        const price = typeof item.price === 'number' && item.price >= 0 ? item.price : 0
+        const discountPrice = typeof item.discountPrice === 'number' && item.discountPrice >= 0 ? item.discountPrice : undefined
+        const originalPrice = typeof item.originalPrice === 'number' && item.originalPrice >= 0 ? item.originalPrice : undefined
+        const rating = typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : 0
+        const reviewCount = typeof item.reviewCount === 'number' && item.reviewCount >= 0 ? item.reviewCount : 0
+        
         return {
           id: item?.id?.toString() || 'unknown',
-          name: item.name,
-          description: item.description,
-          price: item.price,
-          discountPrice: item.discountPrice,
-          originalPrice: item.originalPrice,
-          image: item.image,
-          images: item.images || [],
-          category: item.category,
-          inStock: item.inStock,
-          rating: item.rating,
-          reviewCount: item.reviewCount,
-          featured: item.featured,
-          availableColors: item.availableColors || [],
-          specifications: item.specifications,
-          features: item.features || [],
-          dimensions: item.dimensions,
-          material: item.material,
-          doorsDrawers: item.doorsDrawers,
-          wardrobeType: item.wardrobeType,
-          additionalOptions: item.additionalOptions,
-          style: item.style,
-          storage: item.storage,
-          idealUse: item.idealUse,
+          name: item.name || 'Unknown Product',
+          description: item.description || '',
+          price,
+          discountPrice,
+          originalPrice,
+          image: item.image || '',
+          images: Array.isArray(item.images) ? item.images : [],
+          category: item.category || 'Uncategorized',
+          inStock: Boolean(item.inStock),
+          rating,
+          reviewCount,
+          featured: Boolean(item.featured),
+          availableColors: Array.isArray(item.availableColors) ? item.availableColors : [],
+          specifications: item.specifications || {},
+          features: Array.isArray(item.features) ? item.features : [],
+          dimensions: item.dimensions || '',
+          material: item.material || '',
+          doorsDrawers: item.doorsDrawers || '',
+          wardrobeType: item.wardrobeType || '',
+          additionalOptions: item.additionalOptions || '',
+          style: item.style || '',
+          storage: item.storage || '',
+          idealUse: item.idealUse || '',
         };
       });
       
-      console.log('✅ Converted products:', frontendProducts);
-      console.log('🎉 Products fetch completed successfully!');
       
       return {
         products: frontendProducts,
@@ -152,7 +150,6 @@ export const fetchProducts = createAsyncThunk(
       
       // If it's a network error, try to provide mock data for development
       if (error instanceof Error && error.message.includes('fetch')) {
-        console.log('🔄 Network error detected, providing mock data for development...');
         
         const mockProducts: Product[] = [
           {
@@ -274,8 +271,6 @@ const productsSlice = createSlice({
         state.totalElements = totalElements
         state.hasMore = hasMore
         
-        console.log('Products loaded successfully:', products.length, 'products');
-        console.log('Total products:', state.items.length, 'Has more:', hasMore);
       })
       .addCase(fetchProducts.rejected, (state, action) => {
         state.loading = false

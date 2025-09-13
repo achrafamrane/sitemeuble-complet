@@ -73,13 +73,9 @@ export const fetchOrders = createAsyncThunk(
   "orders/fetchOrders", 
   async ({ page = 0, size = 10 }: { page?: number; size?: number } = {}) => {
     try {
-      console.log('🔗 Fetching orders from:', `${API_BASE_URL}/orders?page=${page}&size=${size}`)
-      console.log('🔗 API_BASE_URL:', API_BASE_URL)
       
       const response = await fetch(`${API_BASE_URL}/orders?page=${page}&size=${size}`)
       
-      console.log('📡 Response status:', response.status)
-      console.log('📡 Response ok:', response.ok)
       
       if (!response.ok) {
         const errorText = await response.text()
@@ -88,7 +84,6 @@ export const fetchOrders = createAsyncThunk(
       }
       
       const data = await response.json()
-      console.log('📦 API response data:', data)
       
       if (!data || !Array.isArray(data.content)) {
         console.error('❌ Invalid API response structure:', data)
@@ -165,8 +160,8 @@ export const createOrder = createAsyncThunk(
         items: orderData.items.map(item => ({
           productId: parseInt(item.product.id),
           quantity: item.quantity,
-          unitPrice: item.product.price.toString(),
-          totalPrice: (item.product.price * item.quantity).toString(),
+          unitPrice: (item.product.price || 0).toString(),
+          totalPrice: ((item.product.price || 0) * item.quantity).toString(),
           selectedColor: item.selectedColor
         }))
       }
@@ -186,7 +181,6 @@ export const createOrder = createAsyncThunk(
       }
 
       const result = await response.json()
-      console.log('✅ Order creation successful, response:', result)
       
       // Convert API response to frontend Order format
       const newOrder: Order = {

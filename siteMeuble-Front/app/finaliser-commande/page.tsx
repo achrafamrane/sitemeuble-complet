@@ -11,7 +11,6 @@ import type { RootState, AppDispatch } from "@/store/store"
 import { createOrder } from "@/store/slices/ordersSlice"
 import { clearCart } from "@/store/slices/cartSlice"
 import { useWilayas } from "@/hooks/useWilayas"
-import WilayasDebug from "@/components/debug/WilayasDebug"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -41,7 +40,7 @@ export default function CheckoutPage() {
     loadWilayas()
   }, [loadWilayas])
 
-  const orderSchema = z.object({
+  const orderSchema = React.useMemo(() => z.object({
     nom: z.string().min(2, t("validation.lastNameMin", { min: 2 })),
     prenom: z.string().min(2, t("validation.firstNameMin", { min: 2 })),
     email: z.string().email(t("validation.emailInvalid")),
@@ -49,7 +48,7 @@ export default function CheckoutPage() {
     wilaya: z.string().min(1, t("validation.wilayaRequired")),
     commune: z.string().min(1, t("validation.communeRequired")),
     adresse: z.string().min(10, t("validation.addressMin")),
-  })
+  }), [t])
 
   type OrderFormData = z.infer<typeof orderSchema>
 
@@ -64,6 +63,16 @@ export default function CheckoutPage() {
   })
 
   const watchedWilaya = watch("wilaya")
+
+  // Update communes when wilaya changes via form watch
+  React.useEffect(() => {
+    if (watchedWilaya && watchedWilaya !== selectedWilaya) {
+      const communes = getCommuneList(watchedWilaya)
+      const uniqueCommunes = [...new Set(communes.filter(commune => commune && commune.trim() !== ''))]
+      setAvailableCommunes(uniqueCommunes)
+      setSelectedWilaya(watchedWilaya)
+    }
+  }, [watchedWilaya, selectedWilaya, getCommuneList])
 
   // Update communes when wilaya changes
   const handleWilayaChange = (wilayaCode: string) => {
@@ -84,7 +93,6 @@ export default function CheckoutPage() {
     }
 
     try {
-      console.log('🚀 Starting order creation with data:', { items, total, address: data })
       
       const result = await dispatch(
         createOrder({
@@ -94,7 +102,6 @@ export default function CheckoutPage() {
         }),
       ).unwrap()
 
-      console.log('✅ Order creation result:', result)
 
       dispatch(clearCart())
       setOrderSuccess(true)
@@ -223,9 +230,9 @@ export default function CheckoutPage() {
                         type="email"
                         {...register("email")}
                         className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                        placeholder={t("orderForm.emailPlaceholder")}
+                        placeholder={t("orderForm.emailPlaceholder") as string}
                       />
-                      {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>}
+                      {errors.email && <p className="text-red-500 text-sm mt-1">{String(errors.email.message)}</p>}
                     </div>
 
                     <div>
@@ -236,9 +243,9 @@ export default function CheckoutPage() {
                         id="telephone"
                         {...register("telephone")}
                         className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                        placeholder={t("orderForm.phonePlaceholder")}
+                        placeholder={t("orderForm.phonePlaceholder") as string}
                       />
-                      {errors.telephone && <p className="text-red-500 text-sm mt-1">{errors.telephone.message}</p>}
+                      {errors.telephone && <p className="text-red-500 text-sm mt-1">{String(errors.telephone.message)}</p>}
                     </div>
                   </div>
 

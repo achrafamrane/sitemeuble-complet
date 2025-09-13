@@ -21,10 +21,6 @@ export const useWilayas = () => {
   const loading = useAppSelector(selectWilayasLoading);
   const error = useAppSelector(selectWilayasError);
 
-  // Debug logging
-  console.log('useWilayas - wilayas:', wilayas);
-  console.log('useWilayas - loading:', loading);
-  console.log('useWilayas - error:', error);
 
   // Actions
   const loadWilayas = useCallback(() => {
@@ -47,18 +43,21 @@ export const useWilayas = () => {
     dispatch(searchWilayasByName(name));
   }, [dispatch]);
 
-  // Selectors
+  // Get wilaya by code from the current wilayas array
   const getWilayaByCode = useCallback((code: string) => {
-    return useAppSelector((state) => selectWilayaByCode(state, code));
-  }, []);
+    return wilayas.find(wilaya => wilaya.code === code);
+  }, [wilayas]);
 
+  // Get wilaya by name from the current wilayas array
   const getWilayaByName = useCallback((name: string) => {
-    return useAppSelector((state) => selectWilayaByName(state, name));
-  }, []);
+    return wilayas.find(wilaya => wilaya.name === name);
+  }, [wilayas]);
 
+  // Get communes by wilaya code from the current wilayas array
   const getCommunesByWilayaCode = useCallback((code: string) => {
-    return useAppSelector((state) => selectCommunesByWilayaCode(state, code));
-  }, []);
+    const wilaya = wilayas.find(w => w.code === code);
+    return wilaya ? wilaya.communes : [];
+  }, [wilayas]);
 
   // Helper functions
   const getWilayaOptions = useCallback(() => {

@@ -117,7 +117,6 @@ export default function OrdersPage() {
 
   // Function to reset all page state
   const resetPageState = () => {
-    console.log('🔄 Resetting orders page state')
     dispatch(clearOrders())
     setSearchValue('')
     setHasSearched(false)
@@ -485,7 +484,7 @@ export default function OrdersPage() {
                                 {t("common.total") as string as string}
                               </p>
                               <p className="text-xl font-bold text-gray-900">
-                                {(item.product.price * item.quantity).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                                {((item.product.price || 0) * item.quantity).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
                               </p>
                             </div>
                             

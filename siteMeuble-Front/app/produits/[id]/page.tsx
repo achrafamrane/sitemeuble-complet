@@ -110,8 +110,6 @@ export default function ProductDetailsPage() {
 
   useEffect(() => {
     if (product) {
-      console.log("Product data:", product)
-      console.log("Available colors:", product.availableColors)
       if (product.availableColors && product.availableColors.length > 0) {
         setSelectedColor(product.availableColors[0].hex)
       }
@@ -135,7 +133,6 @@ export default function ProductDetailsPage() {
       selectedColor: selectedColorName 
     }))
     toast.success(t("common.addedToCart", { product: product.name }))
-    console.log(`Added ${quantity} of ${product.name} (${selectedColor || "no color"}) to cart.`)
   }
 
   const handleOrderNow = () => {

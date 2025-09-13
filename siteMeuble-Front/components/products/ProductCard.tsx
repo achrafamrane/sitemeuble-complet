@@ -22,8 +22,8 @@ function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps)
   const { t } = useTranslation()
   const [isHovered, setIsHovered] = useState(false)
 
-  const displayPrice = product.discountPrice || product.price
-  const hasDiscount = product.discountPrice && product.discountPrice < product.price
+  const displayPrice = product.discountPrice || product.price || 0
+  const hasDiscount = product.discountPrice && product.discountPrice < (product.price || 0)
 
   const getPaymentConditionText = (conditionPaiement: string) => {
     switch (conditionPaiement) {

@@ -28,9 +28,9 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
 
   if (!product) return null
 
-  const displayPrice = product.discountPrice || product.price
-  const hasDiscount = product.discountPrice && product.discountPrice < product.price
-  const discountPercentage = hasDiscount ? Math.round(((product.price - displayPrice) / product.price) * 100) : 0
+  const displayPrice = product.discountPrice || product.price || 0
+  const hasDiscount = product.discountPrice && product.discountPrice < (product.price || 0)
+  const discountPercentage = hasDiscount ? Math.round(((product.price || 0) - displayPrice) / (product.price || 1) * 100) : 0
 
   const images = product.images || [product.image]
 
@@ -66,7 +66,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
           url: `/produits/${product.id}`,
         })
       } catch (error) {
-        console.log("Error sharing:", error)
+        console.error("Error sharing:", error)
       }
     }
   }

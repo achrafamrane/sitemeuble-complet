@@ -50,11 +50,6 @@ export const fetchProductReviews = createAsyncThunk(
       }
       const data = await response.json()
       
-      console.log('🔍 Backend Response:', data)
-      console.log('🔍 Response type:', typeof data)
-      console.log('🔍 Has content:', !!data.content)
-      console.log('🔍 Total pages:', data.totalPages)
-      console.log('🔍 Total elements:', data.totalElements)
       
       // Handle paginated response
       const backendReviews = data.content || data

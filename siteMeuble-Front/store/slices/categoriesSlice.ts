@@ -27,18 +27,11 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/a
 
 export const fetchCategories = createAsyncThunk("categories/fetchCategories", async (_, { rejectWithValue }) => {
   try {
-    console.log('🚀 Starting categories fetch...');
-    console.log('📡 API URL:', `${API_BASE_URL}/categories`);
-    console.log('🌐 Environment:', process.env.NODE_ENV);
-    console.log('🔗 NEXT_PUBLIC_API_URL:', process.env.NEXT_PUBLIC_API_URL);
     
     const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/categories`);
     const endTime = Date.now();
     
-    console.log('⏱️ Request took:', endTime - startTime, 'ms');
-    console.log('📊 Response status:', response.status);
-    console.log('📋 Response headers:', Object.fromEntries(response.headers.entries()));
     
     if (!response.ok) {
       const errorText = await response.text();
@@ -47,9 +40,6 @@ export const fetchCategories = createAsyncThunk("categories/fetchCategories", as
     }
     
     const data = await response.json();
-    console.log('📦 Raw data received:', data);
-    console.log('📊 Data type:', typeof data);
-    console.log('📊 Data length:', Array.isArray(data) ? data.length : 'Not an array');
     
     if (!Array.isArray(data)) {
       throw new Error('Response is not an array');
@@ -57,7 +47,6 @@ export const fetchCategories = createAsyncThunk("categories/fetchCategories", as
     
     // Convert backend data to frontend format
     const categories: Category[] = data.map((item: any, index: number) => {
-      console.log(`🔄 Converting item ${index}:`, item);
       return {
         id: item?.id?.toString() || 'unknown',
         name: item.name,
@@ -69,8 +58,6 @@ export const fetchCategories = createAsyncThunk("categories/fetchCategories", as
       };
     });
     
-    console.log('✅ Converted categories:', categories);
-    console.log('🎉 Categories fetch completed successfully!');
     
     return categories;
   } catch (error) {
@@ -101,7 +88,6 @@ const categoriesSlice = createSlice({
         state.loading = false
         state.error = null
         state.items = action.payload
-        console.log('Categories loaded successfully:', action.payload.length, 'categories');
       })
       .addCase(fetchCategories.rejected, (state, action) => {
         state.loading = false;

@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
 import { fetchCategories } from "@/store/slices/categoriesSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
-import CategoriesDebug from "@/components/debug/CategoriesDebug"
 import { Input } from "@/components/ui/input"
 import { Search, Grid3X3 } from "lucide-react"
 
@@ -21,19 +20,11 @@ export default function CategoriesPage() {
   const hasFetched = useRef(false)
 
   useEffect(() => {
-    console.log('CategoriesPage: useEffect triggered');
-    console.log('CategoriesPage: hasFetched.current =', hasFetched.current);
-    console.log('CategoriesPage: categories.length =', categories.length);
-    console.log('CategoriesPage: loading =', loading);
-    console.log('CategoriesPage: error =', error);
     
     // Only fetch once when component mounts
     if (!hasFetched.current) {
-      console.log('CategoriesPage: First time - dispatching fetchCategories');
       hasFetched.current = true;
       dispatch(fetchCategories());
-    } else {
-      console.log('CategoriesPage: Already fetched - skipping');
     }
   }, [dispatch])
 

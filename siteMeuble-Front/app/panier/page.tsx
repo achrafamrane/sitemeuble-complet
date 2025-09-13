@@ -99,7 +99,7 @@ export default function CartPage() {
 
                       <div className="flex-1">
                         <h3 className="text-lg font-semibold text-gray-900 mb-1">{item.product.name}</h3>
-                        <p className="text-gray-600 text-sm mb-2">{item.product.description.substring(0, 100)}...</p>
+                        <p className="text-gray-600 text-sm mb-2">{(item.product.description || '').substring(0, 100)}...</p>
                         {item.selectedColor && (
                           <div className="flex items-center mb-2">
                             <span className="text-gray-600 text-sm mr-2">{t("common.selectedColor") as string}:</span>
@@ -108,7 +108,7 @@ export default function CartPage() {
                         )}
                         <div className="flex items-center justify-between">
                           <span className="text-xl font-bold text-gray-900">
-                            {item.product.price.toLocaleString("fr-FR")} {t("common.currency") as string}
+                            {(item.product.price || 0).toLocaleString("fr-FR")} {t("common.currency") as string}
                           </span>
 
                           {/* Quantity Controls */}
@@ -136,7 +136,7 @@ export default function CartPage() {
 
                       <div className="text-right">
                         <div className="text-lg font-bold text-gray-900 mb-2">
-                          {(item.product.price * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
+                          {((item.product.price || 0) * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
                         </div>
                         <Button
                           variant="ghost"

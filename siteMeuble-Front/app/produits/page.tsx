@@ -22,7 +22,6 @@ import type { RootState, AppDispatch } from "@/store/store"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
-import ProductsDebug from "@/components/debug/ProductsDebug"
 
 const ITEMS_PER_PAGE = 9
 const PAGINATION_THRESHOLD = 9
@@ -107,10 +106,10 @@ export default function ProductsPage() {
           comparison = a.name.localeCompare(b.name)
           break
         case "price":
-          comparison = a.price - b.price
+          comparison = (a.price || 0) - (b.price || 0)
           break
         case "rating":
-          comparison = a.rating - b.rating
+          comparison = (a.rating || 0) - (b.rating || 0)
           break
       }
       return sortOrder === "asc" ? comparison : -comparison
@@ -172,7 +171,7 @@ export default function ProductsPage() {
   }
 
   const handleAddToCart = (product: Product, quantity = 1) => {
-    dispatch(addToCart(product))
+    dispatch(addToCart({ product }))
     toast.success(t("common.addedToCart", { product: product.name }))
   }
 
@@ -474,7 +473,6 @@ export default function ProductsPage() {
       />
 
       {/* Debug Component - Remove in production */}
-      <ProductsDebug />
     </div>
   )
 }

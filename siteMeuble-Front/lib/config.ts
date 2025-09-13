@@ -27,12 +27,3 @@ export const API_CONFIG = {
   }
 } as const;
 
-// Debug function to check environment variables
-export const debugEnvVars = () => {
-  if (typeof window !== 'undefined') {
-    console.log('Environment Variables Debug:');
-    console.log('NEXT_PUBLIC_API_URL:', process.env.NEXT_PUBLIC_API_URL);
-    console.log('API_CONFIG.baseUrl:', API_CONFIG.baseUrl);
-    console.log('API_CONFIG.apiUrl:', API_CONFIG.apiUrl);
-  }
-};

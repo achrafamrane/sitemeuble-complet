@@ -23,23 +23,17 @@ const initialState: WilayasState = {
 // API Base URL
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
-// Debug: Log the API URL
-console.log('API_BASE_URL:', API_BASE_URL);
-console.log('NEXT_PUBLIC_API_URL env var:', process.env.NEXT_PUBLIC_API_URL);
 
 // Async thunks
 export const fetchWilayas = createAsyncThunk(
   'wilayas/fetchWilayas',
   async (_, { rejectWithValue }) => {
     try {
-      console.log('Fetching wilayas from:', `${API_BASE_URL}/wilayas`);
       const response = await fetch(`${API_BASE_URL}/wilayas`);
-      console.log('Response status:', response.status);
       if (!response.ok) {
         throw new Error(`Failed to fetch wilayas: ${response.status} ${response.statusText}`);
       }
       const data = await response.json();
-      console.log('Wilayas data received:', data);
       return data;
     } catch (error) {
       console.error('Error fetching wilayas:', error);
@@ -135,7 +129,6 @@ const wilayasSlice = createSlice({
         state.loading = false;
         state.wilayas = action.payload;
         state.error = null;
-        console.log('Wilayas loaded successfully:', action.payload.length, 'wilayas');
       })
       .addCase(fetchWilayas.rejected, (state, action) => {
         state.loading = false;

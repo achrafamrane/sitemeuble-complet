@@ -94,14 +94,13 @@ function OrderFormContent() {
         ...data,
         productId: product.id,
         productName: product.name,
-        productPrice: product.price,
+        productPrice: product.price || 0,
         selectedColor: selectedColor,
         quantity: parseInt(quantity || "1"),
-        totalPrice: product.price * parseInt(quantity || "1"),
+        totalPrice: (product.price || 0) * parseInt(quantity || "1"),
         orderType: orderType
       }
 
-      console.log("Order data:", orderData)
 
       // Call real API
       const orderPayload = {
@@ -138,7 +137,6 @@ function OrderFormContent() {
       }
 
       const result = await response.json()
-      console.log('Order created successfully:', result)
 
       setOrderSuccess(true)
       toast.success(t("orderForm.orderSuccess"))
