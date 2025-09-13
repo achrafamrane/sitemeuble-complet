@@ -57,11 +57,16 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
     // Fetch reviews and statistics when component mounts
     dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
     dispatch(fetchProductReviewStatistics(productId))
+    setLocalCurrentPage(1) // Reset local page to 1 when product changes
   }, [dispatch, productId])
+
+  // Sync local page with Redux state
+  useEffect(() => {
+    setLocalCurrentPage(currentPage + 1) // Convert 0-based to 1-based
+  }, [currentPage])
 
 
   const handleRatingFilter = (rating: string) => {
-    setLocalCurrentPage(1) // Reset to first page
     if (rating === "all") {
       setSelectedRating(null)
       dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
@@ -70,6 +75,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
       setSelectedRating(ratingNum)
       dispatch(fetchProductReviewsByRating({ productId, rating: ratingNum, page: 0, size: 3, reset: true }))
     }
+    setLocalCurrentPage(1) // Reset to first page after filter change
   }
 
   const handlePageChange = (page: number) => {
@@ -262,8 +268,8 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
           Current Page: {currentPage} | Local Page: {localCurrentPage} | Loading: {loading ? 'Yes' : 'No'}
         </div> */}
 
-        {/* Pagination */}
-        {totalPages > 1 && (
+        {/* Pagination - Only show when there are more than 3 reviews */}
+        {totalElements > 3 && totalPages > 1 && (
           <div className="flex flex-col items-center gap-4 py-6">
             <ProductPagination
               currentPage={localCurrentPage}
@@ -276,12 +282,12 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
           </div>
         )}
         
-        {/* Show message when no pagination 
-        {totalPages <= 1 && reviews.length > 0 && (
+        {/* Show message when no pagination needed */}
+        {totalElements <= 3 && reviews.length > 0 && (
           <div className="text-center py-4 text-gray-600">
-            Showing all {reviews.length} reviews (no pagination needed)
+            {t("reviews.showingAllReviews", { count: reviews.length })}
           </div>
-        )}*/}
+        )}
       </div>
     )
   }

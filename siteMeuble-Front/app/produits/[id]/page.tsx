@@ -88,7 +88,7 @@ export default function ProductDetailsPage() {
       const stats: Record<string, number> = {}
       for (const similarProduct of allSimilarProducts) {
         try {
-          const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/reviews/product/${similarProduct.id}/statistics`)
+          const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}/reviews/product/${similarProduct.id}/statistics`)
           if (response.ok) {
             const data = await response.json()
             stats[similarProduct.id] = data.totalReviews || 0

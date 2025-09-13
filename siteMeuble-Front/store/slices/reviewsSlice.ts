@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
 import type { Review, ReviewFormData, ReviewStatistics } from "@/types/review"
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api"
 
 interface ReviewsState {
   reviews: Review[]
@@ -44,7 +44,7 @@ export const fetchProductReviews = createAsyncThunk(
     reset?: boolean 
   }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}?page=${page}&size=${size}`)
+      const response = await fetch(`${API_BASE_URL}/reviews/product/${productId}?page=${page}&size=${size}`)
       if (!response.ok) {
         throw new Error('Failed to fetch reviews')
       }
@@ -91,7 +91,7 @@ export const fetchProductReviewStatistics = createAsyncThunk(
   'reviews/fetchProductReviewStatistics',
   async (productId: string, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}/statistics`)
+      const response = await fetch(`${API_BASE_URL}/reviews/product/${productId}/statistics`)
       if (!response.ok) {
         // If no reviews exist, return empty statistics instead of error
         if (response.status === 404) {
@@ -115,7 +115,7 @@ export const submitReview = createAsyncThunk(
   'reviews/submitReview',
   async (reviewData: ReviewFormData, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews`, {
+      const response = await fetch(`${API_BASE_URL}/reviews`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -168,7 +168,7 @@ export const fetchProductReviewsByRating = createAsyncThunk(
     reset?: boolean 
   }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}/rating/${rating}?page=${page}&size=${size}`)
+      const response = await fetch(`${API_BASE_URL}/reviews/product/${productId}/rating/${rating}?page=${page}&size=${size}`)
       if (!response.ok) {
         throw new Error('Failed to fetch reviews by rating')
       }
