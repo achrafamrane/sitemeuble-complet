@@ -57,7 +57,7 @@ public class Product {
     
     @Min(value = 0, message = "Le nombre d'avis ne peut pas être négatif")
     @Column(name = "review_count")
-    private Integer reviews = 0;
+    private Integer reviewCount = 0;
     
     @Column(name = "is_featured")
     private Boolean featured = false;
@@ -98,6 +98,10 @@ public class Product {
     @Column(name = "ideal_use")
     private String idealUse;
     
+    @Enumerated(EnumType.STRING)
+    @Column(name = "condition_paiement", nullable = false)
+    private ConditionPaiement conditionPaiement = ConditionPaiement.APRES_LIVRAISON;
+    
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
@@ -113,4 +117,7 @@ public class Product {
     
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<PackProduct> packProducts = new ArrayList<>();
+    
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Review> reviews = new ArrayList<>();
 }

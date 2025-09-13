@@ -1,0 +1,13 @@
+spring:
+  profiles: dev
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    tryItOutEnabled: true
+  show-actuator: true
+  packages-to-scan: com.amrane.site_backend.controller

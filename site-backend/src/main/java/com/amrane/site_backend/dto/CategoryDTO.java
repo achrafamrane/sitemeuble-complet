@@ -1,23 +1,32 @@
 package com.amrane.site_backend.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+@Schema(description = "Category Data Transfer Object")
 public class CategoryDTO {
 
+    @Schema(description = "Unique identifier of the category", example = "1")
     private Long id;
 
+    @Schema(description = "Name of the category", example = "Living Room Furniture", required = true)
     @NotBlank(message = "Category name is required")
     private String name;
 
+    @Schema(description = "Detailed description of the category", example = "High-quality furniture for your living room")
     private String description;
 
+    @Schema(description = "URL to the category's image", example = "https://example.com/images/living-room.jpg")
     private String image;
 
+    @Schema(description = "URL to the category's icon", example = "https://example.com/icons/living-room.png")
     private String icon;
 
+    @Schema(description = "Number of products in this category", example = "42")
     private Integer productCount = 0;
 
+    @Schema(description = "URL-friendly version of the category name", example = "living-room-furniture", required = true)
     @NotBlank(message = "Category slug is required")
     @Size(min = 2, max = 100, message = "Slug must be between 2 and 100 characters")
     private String slug;

@@ -28,12 +28,16 @@ public class MappingService {
         dto.setCategory(product.getCategory() != null ? product.getCategory().getSlug() : null);
         dto.setInStock(product.getInStock());
         dto.setRating(product.getRating());
-        dto.setReviews(product.getReviews());
+        dto.setReviewCount(product.getReviewCount());
         dto.setFeatured(product.getFeatured());
         dto.setAvailableColors(product.getAvailableColors() != null ?
                               product.getAvailableColors().stream()
                                      .map(this::toColorDTO)
                                      .collect(Collectors.toList()) : null);
+        
+        // Debug logging
+        System.out.println("Mapping product: " + product.getName() + ", colors count: " + 
+                          (product.getAvailableColors() != null ? product.getAvailableColors().size() : 0));
         dto.setSpecifications(product.getSpecifications());
         dto.setFeatures(product.getFeatures() != null ? 
                        List.of(product.getFeatures().split(", ")) : null);
@@ -45,6 +49,7 @@ public class MappingService {
         dto.setStyle(product.getStyle());
         dto.setStorage(product.getStorage());
         dto.setIdealUse(product.getIdealUse());
+        dto.setConditionPaiement(product.getConditionPaiement() != null ? product.getConditionPaiement().name() : null);
         
         return dto;
     }

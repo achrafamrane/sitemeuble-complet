@@ -18,12 +18,13 @@ export default function CategoriesSection() {
 
   return (
     <section className="py-16 bg-white">
+      {/* Main container with responsive padding 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
+          initial={{ opacity: 0, y: 20 }} // Start invisible and 20px below
+          whileInView={{ opacity: 1, y: 0 }} // Animate to visible and original position
+          transition={{ duration: 0.6 }} // Animation duration
+          viewport={{ once: true }} // Only animate once when in view
           className="text-center mb-12"
         >
           <h2 className="section-title font-bold text-gray-900 mb-4">{t("categories.title")}</h2>
@@ -36,7 +37,7 @@ export default function CategoriesSection() {
               key={category.id}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
+              transition={{ duration: 0.6, delay: index * 0.1 }} // Stagger animation with delay
               viewport={{ once: true }}
             >
               <Link href={`/categories/${category.id}`}>
@@ -75,7 +76,7 @@ export default function CategoriesSection() {
             </Link>
           </Button>
         </motion.div>
-      </div>
+      </div>*/}
     </section>
   )
 }

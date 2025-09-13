@@ -30,6 +30,8 @@ function OrderFormContent() {
 
   const productId = searchParams.get("productId")
   const orderType = searchParams.get("type") // 'cart' or 'direct'
+  const selectedColor = searchParams.get("color")
+  const quantity = searchParams.get("quantity") || "1"
   const isRTL = i18n.language === "ar"
 
   const [selectedWilaya, setSelectedWilaya] = useState("")
@@ -80,13 +82,27 @@ function OrderFormContent() {
 
   const onSubmit = async (data: OrderFormData) => {
     if (!product) {
-      toast.error("Produit non trouvé")
+      toast.error(t("orderForm.productNotFound"))
       return
     }
 
     setLoading(true)
 
     try {
+      // Prepare order data with color and quantity
+      const orderData = {
+        ...data,
+        productId: product.id,
+        productName: product.name,
+        productPrice: product.price,
+        selectedColor: selectedColor,
+        quantity: parseInt(quantity || "1"),
+        totalPrice: product.price * parseInt(quantity || "1"),
+        orderType: orderType
+      }
+
+      console.log("Order data:", orderData)
+
       // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 2000))
 
@@ -98,7 +114,7 @@ function OrderFormContent() {
         router.push("/commandes")
       }, 3000)
     } catch (error) {
-      toast.error("Erreur lors de la création de la commande")
+      toast.error(t("orderForm.errorCreatingOrder"))
     } finally {
       setLoading(false)
     }
@@ -109,10 +125,10 @@ function OrderFormContent() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
           <ShoppingBag className="w-24 h-24 text-gray-400 mx-auto mb-6" />
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">Produit non trouvé</h1>
-          <p className="text-xl text-gray-600 mb-8">Le produit que vous recherchez n'existe pas.</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("orderForm.productNotFound")}</h1>
+          <p className="text-xl text-gray-600 mb-8">{t("orderForm.productNotFoundDescription")}</p>
           <Button asChild className="btn-primary">
-            <a href="/produits">{t("orderForm.backToProducts")}</a>
+            <a href="/produits">{t("common.backToProducts")}</a>
           </Button>
         </motion.div>
       </div>
@@ -315,6 +331,22 @@ function OrderFormContent() {
                     <div className="flex-1">
                       <h4 className="font-medium text-gray-900 text-sm">{product.name}</h4>
                       <p className="text-gray-600 text-xs line-clamp-2">{product.description}</p>
+                      {selectedColor && (
+                        <div className="flex items-center mt-2">
+                          <span className="text-xs text-gray-600 mr-2">{t("common.color")}:</span>
+                          <div
+                            className="w-4 h-4 rounded-full border border-gray-300"
+                            style={{ backgroundColor: selectedColor }}
+                            title={selectedColor}
+                          />
+                          <span className="text-xs text-gray-600 ml-2">{selectedColor}</span>
+                        </div>
+                      )}
+                      {quantity && quantity !== "1" && (
+                        <div className="mt-1">
+                          <span className="text-xs text-gray-600">{t("common.quantity")}: {quantity}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -326,6 +358,12 @@ function OrderFormContent() {
                     <span>{t("common.price")}</span>
                     <span>{product.price.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
                   </div>
+                  {quantity && quantity !== "1" && (
+                    <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
+                      <span>{t("common.quantity")}</span>
+                      <span>{quantity}</span>
+                    </div>
+                  )}
                   <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
                     <span className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
                       <Truck className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
@@ -338,7 +376,7 @@ function OrderFormContent() {
                     className={`flex justify-between text-lg font-bold text-gray-900 ${isRTL ? "flex-row-reverse" : ""}`}
                   >
                     <span>{t("common.total")}</span>
-                    <span>{product.price.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
+                    <span>{(product.price * parseInt(quantity || "1")).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
                   </div>
                 </div>
 

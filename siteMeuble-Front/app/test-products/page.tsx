@@ -68,7 +68,7 @@ export default function TestProductsPage() {
                       {product.price} DA • {product.category} • {product.inStock ? 'In Stock' : 'Out of Stock'}
                     </div>
                     <div className="text-sm text-gray-500">
-                      Rating: {product.rating} ({product.reviews} reviews)
+                      Rating: {product.rating} ({product.reviewCount} reviews)
                     </div>
                     {product.featured && (
                       <div className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded mt-1 inline-block">

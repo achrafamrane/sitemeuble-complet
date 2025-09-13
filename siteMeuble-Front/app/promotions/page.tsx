@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
 import Link from "next/link"
@@ -43,8 +43,8 @@ export default function PromotionsPage() {
   const copyCode = (code: string) => {
     navigator.clipboard.writeText(code)
     toast({
-      title: "Code copié !",
-      description: `Le code ${code} a été copié dans le presse-papiers.`,
+      title: t("promotions.codeCopied"),
+      description: t("promotions.codeMessage", { code }),
     })
   }
 
@@ -143,7 +143,7 @@ export default function PromotionsPage() {
                   {isExpired(promotion.validUntil) && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                       <Badge variant="destructive" className="text-lg px-4 py-2">
-                        Expiré
+                        {t("promotions.expired")}
                       </Badge>
                     </div>
                   )}
@@ -188,7 +188,7 @@ export default function PromotionsPage() {
 
                   {promotion.minOrderAmount && (
                     <div className="text-xs text-gray-500 mb-4">
-                      Commande minimum: {promotion.minOrderAmount.toLocaleString()}DA
+                      {t("promotions.minOrder")}: {promotion.minOrderAmount.toLocaleString()}{t("common.currency")}
                     </div>
                   )}
 

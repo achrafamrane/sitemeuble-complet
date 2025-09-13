@@ -72,7 +72,7 @@ GET /api/products/search?search=canapé&category=canapes&minPrice=50000&maxPrice
     "category": "canapes",
     "inStock": true,
     "rating": 4.5,
-    "reviews": 24,
+    "reviewCount": 24,
     "featured": true,
     "availableColors": [
       {

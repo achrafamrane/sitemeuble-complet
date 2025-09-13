@@ -12,7 +12,7 @@ spring:
   # Configuration JPA/Hibernate
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create-drop
     show-sql: true
     properties:
       hibernate:
@@ -32,6 +32,18 @@ spring:
   validation:
     enabled: true
 
+# Configuration Swagger/OpenAPI
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    tryItOutEnabled: true
+  show-actuator: true
+  packages-to-scan: com.amrane.site_backend.controller
+
 # Configuration de la base de données pour différents environnements
 ---
 spring:
@@ -46,7 +58,7 @@ spring:
     
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     show-sql: true
 
 ---

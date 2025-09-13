@@ -2,6 +2,13 @@ package com.amrane.site_backend.controller;
 
 import com.amrane.site_backend.dto.CategoryDTO;
 import com.amrane.site_backend.service.CategoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,14 +23,19 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/categories")
 @CrossOrigin(origins = {"http://localhost:3000", "http://localhost:3001"})
+@Tag(name = "Category Management", description = "Operations pertaining to categories in the furniture store")
 public class CategoryController {
     
     @Autowired
     private CategoryService categoryService;
     
-    /**
-     * Get all categories ordered by name
-     */
+    @Operation(summary = "Get all categories", description = "Retrieves all categories ordered by name")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved categories",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     @GetMapping
     public ResponseEntity<List<CategoryDTO>> getAllCategories() {
         try {
@@ -38,20 +50,26 @@ public class CategoryController {
         }
     }
     
-    /**
-     * Get all categories ordered by product count (most popular first)
-     */
+    @Operation(summary = "Get popular categories", description = "Retrieves all categories ordered by product count (most popular first)")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved popular categories",
+                content = @Content(mediaType = "application/json", 
+                schema = @Schema(implementation = CategoryDTO.class)))
     @GetMapping("/popular")
     public ResponseEntity<List<CategoryDTO>> getPopularCategories() {
         List<CategoryDTO> categories = categoryService.getCategoriesOrderedByProductCount();
         return ResponseEntity.ok(categories);
     }
     
-    /**
-     * Get category by ID
-     */
+    @Operation(summary = "Get category by ID", description = "Retrieves a specific category by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved the category",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Category not found")
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<CategoryDTO> getCategoryById(@PathVariable Long id) {
+    public ResponseEntity<CategoryDTO> getCategoryById(
+            @Parameter(description = "ID of the category to retrieve") @PathVariable Long id) {
         Optional<CategoryDTO> category = categoryService.getCategoryById(id);
         return category.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -76,11 +94,17 @@ public class CategoryController {
         return ResponseEntity.ok(categories);
     }
     
-    /**
-     * Create a new category
-     */
+    @Operation(summary = "Create a new category", description = "Creates a new category in the system")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Category successfully created",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid input data")
+    })
     @PostMapping
-    public ResponseEntity<CategoryDTO> createCategory(@Valid @RequestBody CategoryDTO categoryDTO) {
+    public ResponseEntity<CategoryDTO> createCategory(
+            @Parameter(description = "Category data to create", required = true) 
+            @Valid @RequestBody CategoryDTO categoryDTO) {
         try {
             CategoryDTO createdCategory = categoryService.createCategory(categoryDTO);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdCategory);
@@ -89,11 +113,19 @@ public class CategoryController {
         }
     }
     
-    /**
-     * Update an existing category
-     */
+    @Operation(summary = "Update an existing category", description = "Updates an existing category by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Category successfully updated",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Category not found"),
+        @ApiResponse(responseCode = "400", description = "Invalid input data")
+    })
     @PutMapping("/{id}")
-    public ResponseEntity<CategoryDTO> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryDTO categoryDTO) {
+    public ResponseEntity<CategoryDTO> updateCategory(
+            @Parameter(description = "ID of the category to update") @PathVariable Long id,
+            @Parameter(description = "Updated category data", required = true) 
+            @Valid @RequestBody CategoryDTO categoryDTO) {
         try {
             CategoryDTO updatedCategory = categoryService.updateCategory(id, categoryDTO);
             return ResponseEntity.ok(updatedCategory);
@@ -102,11 +134,14 @@ public class CategoryController {
         }
     }
     
-    /**
-     * Delete a category
-     */
+    @Operation(summary = "Delete a category", description = "Deletes an existing category by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "204", description = "Category successfully deleted"),
+        @ApiResponse(responseCode = "404", description = "Category not found")
+    })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteCategory(
+            @Parameter(description = "ID of the category to delete") @PathVariable Long id) {
         try {
             categoryService.deleteCategory(id);
             return ResponseEntity.noContent().build();

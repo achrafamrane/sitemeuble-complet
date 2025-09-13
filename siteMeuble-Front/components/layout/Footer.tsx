@@ -109,7 +109,7 @@ export default function Footer() {
                 {isRTL ? "سياسة الخصوصية" : "Politique de confidentialité"}
               </Link>
               <Link href="#" className="text-gray-400 hover:text-yellow-400 text-sm transition-colors duration-200">
-                {isRTL ? "التسليم والإرجاع" : "Livraison & Retours"}
+                {t("footer.deliveryAndReturns")}
               </Link>
             </div>
           </div>

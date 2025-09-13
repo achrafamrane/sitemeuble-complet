@@ -6,6 +6,7 @@ import packsReducer from "./slices/packsSlice"
 import cartReducer from "./slices/cartSlice"
 import ordersReducer from "./slices/ordersSlice"
 import wilayasReducer from "./slices/wilayasSlice"
+import reviewsReducer from "./slices/reviewsSlice"
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     cart: cartReducer,
     orders: ordersReducer,
     wilayas: wilayasReducer,
+    reviews: reviewsReducer,
   },
 })
 

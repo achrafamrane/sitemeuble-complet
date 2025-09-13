@@ -12,7 +12,7 @@ export interface Product {
   category: string
   inStock: boolean
   rating: number
-  reviews: number
+  reviewCount: number
   featured?: boolean
   availableColors?: Array<{
     name: string
@@ -28,6 +28,7 @@ export interface Product {
   style?: string
   storage?: string
   idealUse?: string
+  conditionPaiement?: string
 }
 
 interface ProductsState {
@@ -106,7 +107,7 @@ export const fetchProducts = createAsyncThunk("products/fetchProducts", async (_
         category: item.category,
         inStock: item.inStock,
         rating: item.rating,
-        reviews: item.reviews,
+        reviewCount: item.reviewCount,
         featured: item.featured,
         availableColors: item.availableColors || [],
         specifications: item.specifications,

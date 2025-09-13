@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Image from "next/image"
-import { ShoppingCart, Star, Zap, Heart, Share2, Minus, Plus } from "lucide-react"
+import { ShoppingCart, Star, Zap, Heart, Share2, Minus, Plus, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -33,6 +33,19 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
   const discountPercentage = hasDiscount ? Math.round(((product.price - displayPrice) / product.price) * 100) : 0
 
   const images = product.images || [product.image]
+
+  const getPaymentConditionText = (conditionPaiement: string) => {
+    switch (conditionPaiement) {
+      case 'APRES_LIVRAISON':
+        return t("common.paymentAfterDelivery")
+      case 'SUR_COMMANDE':
+        return t("common.paymentOnOrder")
+      case 'AVANT_LIVRAISON':
+        return t("common.paymentBeforeDelivery")
+      default:
+        return t("common.paymentCondition")
+    }
+  }
 
   const handleAddToCart = () => {
     if (onAddToCart && product) {
@@ -145,7 +158,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                 ))}
               </div>
               <span className="text-sm text-gray-600">
-                {product.rating} ({product.reviews} {t("common.reviews")})
+                {product.rating} ({product.reviewCount} {t("common.reviews")})
               </span>
             </div>
 
@@ -263,6 +276,16 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                   <p className="text-sm text-red-600 font-medium">{t("common.outOfStock")}</p>
                 )}
               </div>
+
+              {/* Payment Condition */}
+              {product.conditionPaiement && (
+                <div className="text-center">
+                  <p className="text-sm text-gray-600 flex items-center justify-center gap-1">
+                    <RefreshCw className="w-4 h-4" />
+                    {getPaymentConditionText(product.conditionPaiement)}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>

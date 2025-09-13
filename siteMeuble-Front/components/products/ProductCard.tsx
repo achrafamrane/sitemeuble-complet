@@ -5,7 +5,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ShoppingCart, Star, Zap, Eye } from "lucide-react"
+import { ShoppingCart, Star, Zap, Eye, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -24,6 +24,19 @@ function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps)
 
   const displayPrice = product.discountPrice || product.price
   const hasDiscount = product.discountPrice && product.discountPrice < product.price
+
+  const getPaymentConditionText = (conditionPaiement: string) => {
+    switch (conditionPaiement) {
+      case 'APRES_LIVRAISON':
+        return t("common.paymentAfterDelivery")
+      case 'SUR_COMMANDE':
+        return t("common.paymentOnOrder")
+      case 'AVANT_LIVRAISON':
+        return t("common.paymentBeforeDelivery")
+      default:
+        return t("common.paymentCondition")
+    }
+  }
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -106,7 +119,7 @@ function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps)
             </div>
           </div>
 
-          <CardContent className="p-6">
+          <CardContent className="p-3">
             {/* Product Name */}
             <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors duration-200">
               {product.name}
@@ -125,7 +138,7 @@ function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps)
                 ))}
               </div>
               <span className="text-sm text-gray-600 ml-2">
-                ({product.reviews} {t("common.reviews")})
+                ({product.reviewCount} {t("common.reviews")})
               </span>
             </div>
 
@@ -146,6 +159,16 @@ function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps)
               </div>
             </div>
 
+            {/* Payment Condition */}
+            {product.conditionPaiement && (
+              <div className="mb-3">
+                <p className="text-sm text-gray-600 flex items-center gap-1">
+                  <RefreshCw className="w-4 h-4" />
+                  {getPaymentConditionText(product.conditionPaiement)}
+                </p>
+              </div>
+            )}
+
             {/* Colors */}
             {product.availableColors && product.availableColors.length > 0 && (
               <div className="flex items-center gap-1 mb-3">
@@ -165,22 +188,24 @@ function ProductCard({ product, onAddToCart, onQuickPreview }: ProductCardProps)
             )}
 
             {/* Action Buttons */}
-            <div className="flex gap-2">
+            <div className="flex gap-1">
               <Button
                 onClick={handleAddToCart}
                 disabled={!product.inStock}
-                className="flex-1 bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 transition-all duration-200"
+                size="sm"
+                className="flex-1 bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 transition-all duration-200 text-xs px-1 py-1"
               >
-                <ShoppingCart className="w-4 h-4 mr-2" />
+                <ShoppingCart className="w-3 h-3 mr-1" />
                 {t("common.addToCart")}
               </Button>
 
               <Button
                 onClick={handleOrderNow}
                 disabled={!product.inStock}
-                className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white transition-all duration-200"
+                size="sm"
+                className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white transition-all duration-200 text-xs px-1 py-1"
               >
-                <Zap className="w-4 h-4 mr-2" />
+                <Zap className="w-3 h-3 mr-1" />
                 {t("common.orderNow")}
               </Button>
             </div>

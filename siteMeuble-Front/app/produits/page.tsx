@@ -15,13 +15,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import ProductCard from "@/components/products/ProductCard"
 import QuickPreview from "@/components/products/QuickPreview"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
-import { Pagination } from "@/components/ui/pagination"
+import ProductPagination from "@/components/ui/ProductPagination"
 import { fetchProducts, setFilters, setSorting, clearFilters, type Product } from "@/store/slices/productsSlice"
 import type { RootState, AppDispatch } from "@/store/store"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-const ITEMS_PER_PAGE = 12
+const ITEMS_PER_PAGE = 9
 
 export default function ProductsPage() {
   const dispatch = useDispatch<AppDispatch>()
@@ -316,7 +316,7 @@ export default function ProductsPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8"
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"
               >
                 {paginatedProducts.map((product, index) => (
                   <motion.div
@@ -332,8 +332,11 @@ export default function ProductsPage() {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex justify-center">
-                  <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+                <div className="flex flex-col items-center gap-4">
+                  <div className="text-sm text-gray-600">
+                    {t("common.page")} {currentPage} {t("common.of")} {totalPages} - {t("common.showingResults", { count: filteredAndSortedProducts.length })}
+                  </div>
+                  <ProductPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
                 </div>
               )}
             </>

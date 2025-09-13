@@ -22,7 +22,7 @@ public class ProductDTO {
     private String category;
     private Boolean inStock;
     private BigDecimal rating;
-    private Integer reviews;
+    private Integer reviewCount;
     private Boolean featured;
     private List<ColorDTO> availableColors;
     private String specifications;
@@ -35,4 +35,5 @@ public class ProductDTO {
     private String style;
     private String storage;
     private String idealUse;
+    private String conditionPaiement;
 }

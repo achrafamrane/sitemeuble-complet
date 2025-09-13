@@ -3,12 +3,14 @@ package com.amrane.site_backend.config;
 import com.amrane.site_backend.entity.*;
 import com.amrane.site_backend.dto.*;
 import com.amrane.site_backend.service.*;
+import com.amrane.site_backend.repository.ProductColorRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -29,6 +31,12 @@ public class DataInitializer implements CommandLineRunner {
     
     @Autowired
     private WilayaService wilayaService;
+    
+    @Autowired
+    private ProductColorRepository productColorRepository;
+    
+    @Autowired
+    private ReviewService reviewService;
     
     @Override
     public void run(String... args) throws Exception {
@@ -65,6 +73,15 @@ public class DataInitializer implements CommandLineRunner {
             }
         } catch (Exception e) {
             System.err.println("DataInitializer: Error checking wilayas: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        try {
+            // Create sample reviews
+            System.out.println("DataInitializer: Creating sample reviews...");
+            createSampleReviews();
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error creating sample reviews: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -174,7 +191,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 220 x 160 x 85 cm\nMatériau: Tissu polyester\nPoids: 45 kg\nGarantie: 2 ans",
                        "Coussins déhoussables, Structure en bois massif, Mousse haute densité, Pieds antidérapants",
                        "220 x 160 x 85 cm", "Tissu polyester", null, null, null, "Moderne", null, "Salon, séjour",
-                       canapes, null, null, null, null),
+                       ConditionPaiement.APRES_LIVRAISON, canapes, null, null, null, null, null),
             
             new Product(null, "Table basse en verre trempé",
                        "Table basse élégante avec plateau en verre trempé et pieds en métal chromé. Design moderne et minimaliste qui s'adapte à tous les intérieurs.",
@@ -183,7 +200,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 120 x 60 x 45 cm\nMatériau: Verre trempé, métal chromé\nPoids: 25 kg\nGarantie: 1 an",
                        "Verre sécurit, Pieds antidérapants, Facile à nettoyer, Design moderne",
                        "120 x 60 x 45 cm", "Verre trempé, métal chromé", null, null, null, "Minimaliste", null, "Salon, bureau",
-                       tablesBasses, null, null, null, null),
+                       ConditionPaiement.SUR_COMMANDE, tablesBasses, null, null, null, null, null),
             
             new Product(null, "Armoire 3 portes avec miroir",
                        "Grande armoire avec 3 portes, étagères ajustables et barre de penderie. Une porte avec miroir intégré pour plus de praticité.",
@@ -192,7 +209,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 180 x 200 x 60 cm\nMatériau: Panneau de particules mélaminé\nPoids: 85 kg\nGarantie: 3 ans",
                        "3 portes battantes, Étageres ajustables, Barre de penderie, Miroir intégré",
                        "180 x 200 x 60 cm", "Panneau de particules mélaminé", "3 portes", "Armoire penderie", null, "Classique", null, "Chambre, dressing",
-                       armoires, null, null, null, null),
+                       ConditionPaiement.AVANT_LIVRAISON, armoires, null, null, null, null, null),
             
             new Product(null, "Bureau d'angle ergonomique",
                        "Bureau d'angle spacieux avec tiroirs et espace de rangement optimisé. Idéal pour le télétravail ou les étudiants.",
@@ -201,7 +218,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 140 x 120 x 75 cm\nMatériau: MDF laqué\nPoids: 35 kg\nGarantie: 2 ans",
                        "Forme en L, 3 tiroirs, Passe-câbles, Surface anti-rayures",
                        "140 x 120 x 75 cm", "MDF laqué", "3 tiroirs", null, null, "Moderne", "Tiroirs et étagères", "Bureau, étude",
-                       bureaux, null, null, null, null),
+                       ConditionPaiement.SUR_COMMANDE, bureaux, null, null, null, null, null),
             
             new Product(null, "Ensemble chambre complète",
                        "Ensemble complet pour chambre : lit 160x200, 2 chevets, commode et armoire. Style moderne et élégant.",
@@ -210,7 +227,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Lit: 160 x 200 cm\nArmoire: 180 x 200 x 60 cm\nCommode: 120 x 80 x 45 cm\nMatériau: Panneau de particules mélaminé\nGarantie: 5 ans",
                        "Lit avec tête de lit, 2 tables de chevet, Commode 6 tiroirs, Armoire 3 portes",
                        "Lit: 160 x 200 cm", "Panneau de particules mélaminé", "Commode 6 tiroirs, Armoire 3 portes", null, null, "Moderne", "Armoire et commode", "Chambre à coucher",
-                       chambres, null, null, null, null),
+                       ConditionPaiement.APRES_LIVRAISON, chambres, null, null, null, null, null),
             
             new Product(null, "Ensemble salon complet",
                        "Ensemble salon : canapé 3 places, 2 fauteuils, table basse et meuble TV. Harmonie parfaite pour votre salon.",
@@ -219,11 +236,13 @@ public class DataInitializer implements CommandLineRunner {
                        "Canapé: 200 x 90 x 85 cm\nFauteuils: 80 x 90 x 85 cm (x2)\nTable basse: 120 x 60 x 45 cm\nMeuble TV: 150 x 45 x 50 cm\nMatériau: Tissu et bois massif\nGarantie: 3 ans",
                        "Canapé 3 places, 2 fauteuils assortis, Table basse, Meuble TV avec rangements",
                        "Canapé: 200 x 90 x 85 cm", "Tissu et bois massif", null, null, null, "Moderne", "Meuble TV avec rangements", "Salon, séjour",
-                       ensembles, null, null, null, null)
+                       ConditionPaiement.APRES_LIVRAISON, ensembles, null, null, null, null, null)
         };
         
         for (Product product : products) {
-            productService.createProduct(product);
+            Product savedProduct = productService.createProduct(product);
+            // Add colors to the product
+            addColorsToProduct(savedProduct);
         }
     }
     
@@ -644,5 +663,140 @@ public class DataInitializer implements CommandLineRunner {
         }
         
         System.out.println("Wilayas initialisées: " + successCount + " succès, " + errorCount + " erreurs");
+    }
+    
+    /**
+     * Add colors to a product based on its category
+     */
+    private void addColorsToProduct(Product product) {
+        if (product == null) return;
+        
+        try {
+            // Define colors based on product category or name
+            List<ProductColor> colors = new ArrayList<>();
+            
+            // Common furniture colors
+            if (product.getName().toLowerCase().contains("canapé") || 
+                product.getName().toLowerCase().contains("fauteuil")) {
+                // Sofa colors
+                colors.add(new ProductColor(null, "Gris", "#808080", product));
+                colors.add(new ProductColor(null, "Beige", "#F5F5DC", product));
+                colors.add(new ProductColor(null, "Bleu", "#4169E1", product));
+                colors.add(new ProductColor(null, "Marron", "#8B4513", product));
+                colors.add(new ProductColor(null, "Noir", "#000000", product));
+            } else if (product.getName().toLowerCase().contains("table")) {
+                // Table colors
+                colors.add(new ProductColor(null, "Chêne", "#D2B48C", product));
+                colors.add(new ProductColor(null, "Chêne foncé", "#8B4513", product));
+                colors.add(new ProductColor(null, "Blanc", "#FFFFFF", product));
+                colors.add(new ProductColor(null, "Noir", "#000000", product));
+                colors.add(new ProductColor(null, "Verre", "#E6F3FF", product));
+            } else if (product.getName().toLowerCase().contains("armoire") || 
+                       product.getName().toLowerCase().contains("commode")) {
+                // Wardrobe colors
+                colors.add(new ProductColor(null, "Chêne clair", "#D2B48C", product));
+                colors.add(new ProductColor(null, "Chêne foncé", "#8B4513", product));
+                colors.add(new ProductColor(null, "Blanc", "#FFFFFF", product));
+                colors.add(new ProductColor(null, "Noir", "#000000", product));
+                colors.add(new ProductColor(null, "Gris", "#808080", product));
+            } else if (product.getName().toLowerCase().contains("bureau")) {
+                // Desk colors
+                colors.add(new ProductColor(null, "Chêne", "#D2B48C", product));
+                colors.add(new ProductColor(null, "Blanc", "#FFFFFF", product));
+                colors.add(new ProductColor(null, "Noir", "#000000", product));
+                colors.add(new ProductColor(null, "Gris", "#808080", product));
+            } else if (product.getName().toLowerCase().contains("lit") || 
+                       product.getName().toLowerCase().contains("chambre")) {
+                // Bedroom colors
+                colors.add(new ProductColor(null, "Chêne clair", "#D2B48C", product));
+                colors.add(new ProductColor(null, "Chêne foncé", "#8B4513", product));
+                colors.add(new ProductColor(null, "Blanc", "#FFFFFF", product));
+                colors.add(new ProductColor(null, "Gris", "#808080", product));
+                colors.add(new ProductColor(null, "Beige", "#F5F5DC", product));
+            } else {
+                // Default colors for other products
+                colors.add(new ProductColor(null, "Chêne", "#D2B48C", product));
+                colors.add(new ProductColor(null, "Blanc", "#FFFFFF", product));
+                colors.add(new ProductColor(null, "Noir", "#000000", product));
+                colors.add(new ProductColor(null, "Gris", "#808080", product));
+            }
+            
+            // Save colors directly to the database
+            for (ProductColor color : colors) {
+                ProductColor savedColor = productColorRepository.save(color);
+                System.out.println("Saved color: " + savedColor.getName() + " (" + savedColor.getHex() + ") for product: " + product.getName());
+            }
+            
+            System.out.println("Added " + colors.size() + " colors to product: " + product.getName());
+            
+        } catch (Exception e) {
+            System.err.println("Error adding colors to product " + product.getName() + ": " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    private void createSampleReviews() {
+        try {
+            // Get some products to add reviews to
+            List<Product> products = productService.getAllProducts(org.springframework.data.domain.PageRequest.of(0, 5)).getContent();
+            
+            if (products.isEmpty()) {
+                System.out.println("No products found to add reviews to");
+                return;
+            }
+            
+            // Sample review data
+            String[][] reviewData = {
+                {"Ahmed Benali", "ahmed.benali@email.com", "5", "Excellent produit, très satisfait de mon achat. Qualité parfaite et livraison rapide."},
+                {"Fatima Zohra", "fatima.zohra@email.com", "4", "Très bon rapport qualité-prix. Le produit correspond exactement à la description."},
+                {"Mohamed Amine", "mohamed.amine@email.com", "5", "Service client excellent, produit de très bonne qualité. Je recommande vivement."},
+                {"Aicha Boudjemaa", "aicha.boudjemaa@email.com", "4", "Bon produit, livraison dans les temps. Petit bémol sur l'emballage mais le produit est intact."},
+                {"Karim Bouzid", "karim.bouzid@email.com", "5", "Parfait ! Exactement ce que je cherchais. Qualité exceptionnelle et prix raisonnable."},
+                {"Nour El Houda", "nour.elhouda@email.com", "4", "Très satisfaite de mon achat. Le produit est robuste et bien fini."},
+                {"Omar Cherif", "omar.cherif@email.com", "5", "Excellent service et produit de qualité. Je vais certainement recommander à mes amis."},
+                {"Samira Khelil", "samira.khelil@email.com", "3", "Produit correct mais pourrait être amélioré. Dans l'ensemble satisfaite."},
+                {"Youssef Ben", "youssef.ben@email.com", "5", "Parfait ! Livraison rapide et produit conforme à mes attentes. Merci beaucoup."},
+                {"Leila Mansouri", "leila.mansouri@email.com", "4", "Bon produit, bon service client. Je recommande cette boutique."}
+            };
+            
+            int reviewCount = 0;
+            
+            for (Product product : products) {
+                // Add 2-3 reviews per product
+                int reviewsPerProduct = 2 + (int)(Math.random() * 2); // 2-3 reviews
+                
+                for (int i = 0; i < reviewsPerProduct && reviewCount < reviewData.length; i++) {
+                    String[] reviewInfo = reviewData[reviewCount % reviewData.length];
+                    
+                    try {
+                        // Create ReviewDTO
+                        com.amrane.site_backend.dto.ReviewDTO reviewDTO = new com.amrane.site_backend.dto.ReviewDTO();
+                        reviewDTO.setProductId(product.getId());
+                        reviewDTO.setCustomerName(reviewInfo[0]);
+                        reviewDTO.setCustomerEmail(reviewInfo[1]);
+                        reviewDTO.setRating(Integer.parseInt(reviewInfo[2]));
+                        reviewDTO.setComment(reviewInfo[3]);
+                        
+                        // Create the review
+                        com.amrane.site_backend.dto.ReviewDTO createdReview = reviewService.createReview(reviewDTO);
+                        
+                        // Approve the review immediately for testing
+                        reviewService.approveReview(createdReview.getId());
+                        
+                        reviewCount++;
+                        System.out.println("Created and approved review " + reviewCount + " for product: " + product.getName());
+                        
+                    } catch (Exception e) {
+                        System.err.println("Error creating review for product " + product.getName() + ": " + e.getMessage());
+                    }
+                }
+            }
+            
+            System.out.println("Created " + reviewCount + " sample reviews");
+            
+        } catch (Exception e) {
+            System.err.println("Error in createSampleReviews: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 }

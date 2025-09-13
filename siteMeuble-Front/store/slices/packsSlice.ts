@@ -42,7 +42,7 @@ const mockPacks: Pack[] = [
       "Canapé 3 places en tissu",
       "Table basse en verre trempé",
       "Meuble TV avec rangements",
-      "Livraison et montage inclus",
+      "common.deliveryAndAssemblyIncluded",
     ],
     category: "salon",
     isAvailable: true,

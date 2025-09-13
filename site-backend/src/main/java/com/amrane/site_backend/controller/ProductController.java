@@ -6,6 +6,13 @@ import com.amrane.site_backend.entity.ProductColor;
 import com.amrane.site_backend.entity.ProductImage;
 import com.amrane.site_backend.service.MappingService;
 import com.amrane.site_backend.service.ProductService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,6 +31,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/products")
 @CrossOrigin(origins = "*")
+@Tag(name = "Product Management", description = "Operations pertaining to products in the furniture store")
 public class ProductController {
     
     @Autowired
@@ -32,12 +40,19 @@ public class ProductController {
     @Autowired
     private MappingService mappingService;
     
+    @Operation(summary = "Get all products", description = "Returns a paginated list of all products")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved products",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = ProductDTO.class))),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     @GetMapping
     public ResponseEntity<Page<ProductDTO>> getAllProducts(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of items per page") @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Field to sort by") @RequestParam(defaultValue = "id") String sortBy,
+            @Parameter(description = "Sort direction (asc/desc)") @RequestParam(defaultValue = "asc") String sortDir) {
         
         try {
             System.out.println("Getting all products...");
@@ -92,16 +107,31 @@ public class ProductController {
         return ResponseEntity.ok(productDTOs);
     }
     
+    @Operation(summary = "Search products", description = "Search products with various filters")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved filtered products",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = ProductDTO.class)))
+    })
     @GetMapping("/search")
     public ResponseEntity<Page<ProductDTO>> searchProducts(
+            @Parameter(description = "Search term for product name/description") 
             @RequestParam(required = false) String search,
+            @Parameter(description = "Category to filter by") 
             @RequestParam(required = false) String category,
+            @Parameter(description = "Minimum price") 
             @RequestParam(required = false) BigDecimal minPrice,
+            @Parameter(description = "Maximum price") 
             @RequestParam(required = false) BigDecimal maxPrice,
+            @Parameter(description = "Filter for in-stock products") 
             @RequestParam(required = false) Boolean inStock,
+            @Parameter(description = "Page number (0-based)") 
             @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of items per page") 
             @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Field to sort by") 
             @RequestParam(defaultValue = "name") String sortBy,
+            @Parameter(description = "Sort direction (asc/desc)") 
             @RequestParam(defaultValue = "asc") String sortDir) {
         
         Sort sort = sortDir.equalsIgnoreCase("desc") ? 
@@ -136,8 +166,17 @@ public class ProductController {
         return ResponseEntity.ok(productDTOs);
     }
     
+    @Operation(summary = "Get product by ID", description = "Returns a single product by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved the product",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = ProductDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Product not found")
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<ProductDTO> getProductById(@PathVariable Long id) {
+    public ResponseEntity<ProductDTO> getProductById(
+            @Parameter(description = "ID of the product to retrieve", required = true) 
+            @PathVariable Long id) {
         Optional<Product> product = productService.getProductById(id);
         return product.map(p -> ResponseEntity.ok(mappingService.toProductDTO(p)))
                       .orElse(ResponseEntity.notFound().build());
@@ -152,8 +191,17 @@ public class ProductController {
         return ResponseEntity.ok(productDTOs);
     }
     
+    @Operation(summary = "Create a new product", description = "Creates a new product in the system")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Product successfully created",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = Product.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid input data")
+    })
     @PostMapping
-    public ResponseEntity<Product> createProduct(@Valid @RequestBody Product product) {
+    public ResponseEntity<Product> createProduct(
+            @Parameter(description = "Product to create", required = true) 
+            @Valid @RequestBody Product product) {
         try {
             Product createdProduct = productService.createProduct(product);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdProduct);

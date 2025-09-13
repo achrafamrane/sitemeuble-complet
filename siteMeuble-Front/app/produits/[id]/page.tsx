@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
-import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star } from "lucide-react"
+import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -14,6 +14,7 @@ import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
+import ReviewsSection from "@/components/reviews/ReviewsSection"
 import { fetchProducts, selectProductById } from "@/store/slices/productsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 
@@ -29,6 +30,37 @@ export default function ProductDetailsPage() {
 
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined)
   const [quantity, setQuantity] = useState(1)
+  const [currentPage, setCurrentPage] = useState(1)
+  const productsPerPage = 4
+
+  // Get all similar products from the same category (excluding current product)
+  const allSimilarProducts = products
+    .filter(p => p.category === product?.category && p.id !== productId)
+
+  // Calculate pagination
+  const totalPages = Math.ceil(allSimilarProducts.length / productsPerPage)
+  const startIndex = (currentPage - 1) * productsPerPage
+  const endIndex = startIndex + productsPerPage
+  const similarProducts = allSimilarProducts.slice(startIndex, endIndex)
+
+  // Pagination handlers
+  const goToPage = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const getPaymentConditionText = (conditionPaiement: string) => {
+    switch (conditionPaiement) {
+      case 'APRES_LIVRAISON':
+        return t("common.paymentAfterDelivery")
+      case 'SUR_COMMANDE':
+        return t("common.paymentOnOrder")
+      case 'AVANT_LIVRAISON':
+        return t("common.paymentBeforeDelivery")
+      default:
+        return t("common.paymentCondition")
+    }
+  }
 
   useEffect(() => {
     if (products.length === 0) {
@@ -37,15 +69,19 @@ export default function ProductDetailsPage() {
   }, [dispatch, products.length])
 
   useEffect(() => {
-    if (product && product.availableColors && product.availableColors.length > 0) {
-      setSelectedColor(product.availableColors[0].hex)
+    if (product) {
+      console.log("Product data:", product)
+      console.log("Available colors:", product.availableColors)
+      if (product.availableColors && product.availableColors.length > 0) {
+        setSelectedColor(product.availableColors[0].hex)
+      }
     }
   }, [product])
 
   const handleAddToCart = () => {
     if (!product) return
 
-    if (product.availableColors && !selectedColor) {
+    if (product.availableColors && product.availableColors.length > 0 && !selectedColor) {
       toast.error(t("common.selectColor"))
       return
     }
@@ -59,7 +95,7 @@ export default function ProductDetailsPage() {
   const handleOrderNow = () => {
     if (!product) return
 
-    if (product.availableColors && !selectedColor) {
+    if (product.availableColors && product.availableColors.length > 0 && !selectedColor) {
       toast.error(t("common.selectColor"))
       return
     }
@@ -116,7 +152,7 @@ export default function ProductDetailsPage() {
           <div className="lg:w-1/2 p-4 lg:p-8 flex items-center justify-center bg-gray-100">
             <Carousel className="w-full max-w-md">
               <CarouselContent>
-                {product.images.map((img, index) => (
+                {(product.images || [product.image]).map((img, index) => (
                   <CarouselItem key={index}>
                     <div className="flex aspect-square items-center justify-center p-2">
                       <Image
@@ -146,7 +182,7 @@ export default function ProductDetailsPage() {
                 ))}
               </div>
               <span className="ml-2 text-gray-600">
-                {product.rating} ({product.reviews} {t("common.reviews")})
+                {product.rating} ({product.reviewCount} {t("common.reviews")})
               </span>
             </div>
 
@@ -175,20 +211,22 @@ export default function ProductDetailsPage() {
               </p>
               <p className="text-gray-600 flex items-center gap-2 mt-2">
                 <RefreshCw className="w-5 h-5" />
-                {t("common.returns")}
+                {product.conditionPaiement ? getPaymentConditionText(product.conditionPaiement) : t("common.paymentCondition")}
               </p>
             </div>
 
             {product.availableColors && product.availableColors.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">{t("common.colorsAvailable")}</h3>
-                <div className="flex gap-3">
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                  {t("common.colorsAvailable")} <span className="text-red-500">*</span>
+                </h3>
+                <div className="flex gap-3 flex-wrap">
                   {product.availableColors.map((color) => (
                     <button
                       key={color.hex}
-                      className={`w-10 h-10 rounded-full border-2 ${
-                        selectedColor === color.hex ? "border-yellow-500 ring-2 ring-yellow-300" : "border-gray-300"
-                      } focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 transition-all duration-200`}
+                      className={`w-12 h-12 rounded-full border-2 ${
+                        selectedColor === color.hex ? "border-yellow-500 ring-2 ring-yellow-300" : "border-gray-300 hover:border-gray-400"
+                      } focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 transition-all duration-200 shadow-sm hover:shadow-md`}
                       style={{ backgroundColor: color.hex }}
                       onClick={() => setSelectedColor(color.hex)}
                       aria-label={color.name}
@@ -196,6 +234,12 @@ export default function ProductDetailsPage() {
                     />
                   ))}
                 </div>
+                 {/* Specifications 
+               {selectedColor && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    {t("common.selectedColor")}: <span className="font-medium">{selectedColor}</span>
+                  </p>
+                )}*/}
               </div>
             )}
 
@@ -257,7 +301,7 @@ export default function ProductDetailsPage() {
                 </ul>
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Spécifications</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-4">{t("common.specifications")}</h3>
                 <ul className="space-y-2">
                   <li>
                     <strong>{t("common.dimensions")}:</strong> {product.dimensions}
@@ -285,6 +329,183 @@ export default function ProductDetailsPage() {
             </div>
           </div>
         </motion.div>
+      </div>
+
+     
+
+      {/* Similar Products Section - At the bottom of the page */}
+      {allSimilarProducts.length > 0 && (
+        <div className="bg-gray-50 py-16">
+          <div className="container mx-auto px-4">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">{t("common.relatedProducts")}</h2>
+              <p className="text-gray-600 text-center mb-8">
+                {t("common.showingResults", { count: allSimilarProducts.length })} - {t("common.page")} {currentPage} {t("common.of")} {totalPages}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {similarProducts.map((similarProduct) => (
+                  <motion.div
+                    key={similarProduct.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 }}
+                    className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300 cursor-pointer"
+                    onClick={() => router.push(`/produits/${similarProduct.id}`)}
+                  >
+                    <div className="relative h-48 w-full">
+                      <Image
+                        src={similarProduct.image}
+                        alt={similarProduct.name}
+                        fill
+                        className="object-cover"
+                      />
+                      {!similarProduct.inStock && (
+                        <div className="absolute top-2 right-2">
+                          <Badge variant="destructive" className="text-xs">
+                            {t("common.outOfStock")}
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2">
+                        {similarProduct.name}
+                      </h3>
+                      <div className="flex items-center mb-2">
+                        <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                        <span className="text-sm text-gray-600 ml-1">
+                          {similarProduct.rating} ({similarProduct.reviewCount} {t("common.reviews")})
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          {similarProduct.discountPrice ? (
+                            <>
+                              <span className="text-lg font-bold text-gray-900">
+                                {similarProduct.discountPrice.toLocaleString("fr-FR")} {t("common.currency")}
+                              </span>
+                              <span className="text-sm text-gray-500 line-through">
+                                {similarProduct.price.toLocaleString("fr-FR")} {t("common.currency")}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-lg font-bold text-gray-900">
+                              {similarProduct.price.toLocaleString("fr-FR")} {t("common.currency")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-3 flex space-x-2">
+                        <Button
+                          size="sm"
+                          className="flex-1"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            // Add to cart logic here
+                            toast.success(t("common.addToCart"))
+                          }}
+                        >
+                          {t("common.addToCart")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/produits/${similarProduct.id}`)
+                          }}
+                        >
+                          {t("common.viewDetails")}
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+              
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex justify-center items-center mt-8 space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="flex items-center space-x-1"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>{t("common.previous")}</span>
+                  </Button>
+                  
+                  <div className="flex space-x-1">
+                    {(() => {
+                      const maxVisiblePages = 5
+                      const startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2))
+                      const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1)
+                      const pages = []
+                      
+                      for (let i = startPage; i <= endPage; i++) {
+                        pages.push(i)
+                      }
+                      
+                      return pages.map((page) => (
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => goToPage(page)}
+                          className="w-10 h-10"
+                        >
+                          {page}
+                        </Button>
+                      ))
+                    })()}
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className="flex items-center space-x-1"
+                  >
+                    <span>{t("common.next")}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+                
+              )}
+     
+            </motion.div>
+          </div>
+        </div>
+      )}
+
+      {/* No Similar Products Message */}
+      {allSimilarProducts.length === 0 && (
+        <div className="bg-gray-50 py-16">
+          <div className="container mx-auto px-4">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-center"
+            >
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">{t("common.relatedProducts")}</h2>
+              <p className="text-gray-600 text-lg">{t("common.noProductsFound")}</p>
+            </motion.div>
+          </div>
+        </div>
+      )}
+                {/* Reviews Section */}
+                <div className="bg-white py-16">
+        <div className="container mx-auto px-4">
+          <ReviewsSection productId={productId} productName={product.name} />
+        </div>
       </div>
     </div>
   )

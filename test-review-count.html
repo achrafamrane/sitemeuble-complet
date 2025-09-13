@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Review Count API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; background-color: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Review Count API</h1>
+    <p>This page tests the review count functionality in the SiteMeuble backend API.</p>
+    
+    <div class="test-section">
+        <h3>1. Test Products API</h3>
+        <button onclick="testProducts()">Test Products Endpoint</button>
+        <div id="products-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>2. Test Single Product API</h3>
+        <button onclick="testSingleProduct()">Test Single Product (ID: 1)</button>
+        <div id="single-product-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. Test Featured Products API</h3>
+        <button onclick="testFeaturedProducts()">Test Featured Products</button>
+        <div id="featured-products-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>4. Test Reviews API</h3>
+        <button onclick="testReviews()">Test Reviews for Product 1</button>
+        <div id="reviews-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>5. Test Review Statistics API</h3>
+        <button onclick="testReviewStatistics()">Test Review Statistics for Product 1</button>
+        <div id="review-statistics-result"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080/api';
+        
+        async function testProducts() {
+            const resultDiv = document.getElementById('products-result');
+            resultDiv.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/products`);
+                const products = await response.json();
+                
+                if (Array.isArray(products) && products.length > 0) {
+                    const firstProduct = products[0];
+                    const hasReviewCount = 'reviewCount' in firstProduct;
+                    const reviewCountValue = firstProduct.reviewCount;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="${hasReviewCount ? 'success' : 'error'}">
+                            <h4>${hasReviewCount ? '✅ SUCCESS' : '❌ ERROR'}</h4>
+                            <p><strong>Status:</strong> ${hasReviewCount ? 'reviewCount field found!' : 'reviewCount field missing!'}</p>
+                            <p><strong>First Product Review Count:</strong> ${reviewCountValue}</p>
+                            <p><strong>Total Products:</strong> ${products.length}</p>
+                            <details>
+                                <summary>View First Product Data</summary>
+                                <pre>${JSON.stringify(firstProduct, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="error"><h4>❌ ERROR</h4><p>No products found or invalid response format</p></div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>❌ ERROR</h4><p>Failed to fetch products: ${error.message}</p></div>`;
+            }
+        }
+        
+        async function testSingleProduct() {
+            const resultDiv = document.getElementById('single-product-result');
+            resultDiv.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/products/1`);
+                const product = await response.json();
+                
+                if (product && product.id) {
+                    const hasReviewCount = 'reviewCount' in product;
+                    const reviewCountValue = product.reviewCount;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="${hasReviewCount ? 'success' : 'error'}">
+                            <h4>${hasReviewCount ? '✅ SUCCESS' : '❌ ERROR'}</h4>
+                            <p><strong>Status:</strong> ${hasReviewCount ? 'reviewCount field found!' : 'reviewCount field missing!'}</p>
+                            <p><strong>Product Name:</strong> ${product.name}</p>
+                            <p><strong>Review Count:</strong> ${reviewCountValue}</p>
+                            <p><strong>Rating:</strong> ${product.rating}</p>
+                            <details>
+                                <summary>View Product Data</summary>
+                                <pre>${JSON.stringify(product, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="error"><h4>❌ ERROR</h4><p>Product not found or invalid response format</p></div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>❌ ERROR</h4><p>Failed to fetch product: ${error.message}</p></div>`;
+            }
+        }
+        
+        async function testFeaturedProducts() {
+            const resultDiv = document.getElementById('featured-products-result');
+            resultDiv.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/products/featured`);
+                const products = await response.json();
+                
+                if (Array.isArray(products)) {
+                    const hasReviewCount = products.length > 0 && 'reviewCount' in products[0];
+                    const reviewCounts = products.map(p => p.reviewCount).filter(count => count !== undefined);
+                    
+                    resultDiv.innerHTML = `
+                        <div class="${hasReviewCount ? 'success' : 'error'}">
+                            <h4>${hasReviewCount ? '✅ SUCCESS' : '❌ ERROR'}</h4>
+                            <p><strong>Status:</strong> ${hasReviewCount ? 'reviewCount field found!' : 'reviewCount field missing!'}</p>
+                            <p><strong>Featured Products Count:</strong> ${products.length}</p>
+                            <p><strong>Review Counts:</strong> ${reviewCounts.join(', ')}</p>
+                            <details>
+                                <summary>View Featured Products Data</summary>
+                                <pre>${JSON.stringify(products, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="error"><h4>❌ ERROR</h4><p>Invalid response format</p></div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>❌ ERROR</h4><p>Failed to fetch featured products: ${error.message}</p></div>`;
+            }
+        }
+        
+        async function testReviews() {
+            const resultDiv = document.getElementById('reviews-result');
+            resultDiv.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/reviews/product/1`);
+                const reviews = await response.json();
+                
+                if (Array.isArray(reviews)) {
+                    const hasReviews = reviews.length > 0;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="${hasReviews ? 'success' : 'error'}">
+                            <h4>${hasReviews ? '✅ SUCCESS' : '❌ NO REVIEWS'}</h4>
+                            <p><strong>Status:</strong> ${hasReviews ? 'Reviews found!' : 'No reviews found for this product'}</p>
+                            <p><strong>Reviews Count:</strong> ${reviews.length}</p>
+                            ${hasReviews ? `
+                                <p><strong>First Review:</strong></p>
+                                <ul>
+                                    <li><strong>Customer:</strong> ${reviews[0].customerName}</li>
+                                    <li><strong>Rating:</strong> ${reviews[0].rating}/5</li>
+                                    <li><strong>Comment:</strong> ${reviews[0].comment.substring(0, 100)}...</li>
+                                    <li><strong>Approved:</strong> ${reviews[0].approved ? 'Yes' : 'No'}</li>
+                                </ul>
+                            ` : ''}
+                            <details>
+                                <summary>View All Reviews Data</summary>
+                                <pre>${JSON.stringify(reviews, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="error"><h4>❌ ERROR</h4><p>Invalid response format</p></div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>❌ ERROR</h4><p>Failed to fetch reviews: ${error.message}</p></div>`;
+            }
+        }
+        
+        async function testReviewStatistics() {
+            const resultDiv = document.getElementById('review-statistics-result');
+            resultDiv.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/reviews/product/1/statistics`);
+                const statistics = await response.json();
+                
+                if (statistics && typeof statistics === 'object') {
+                    const hasStats = statistics.totalReviews > 0;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="${hasStats ? 'success' : 'error'}">
+                            <h4>${hasStats ? '✅ SUCCESS' : '❌ NO STATISTICS'}</h4>
+                            <p><strong>Status:</strong> ${hasStats ? 'Statistics found!' : 'No review statistics available'}</p>
+                            <p><strong>Total Reviews:</strong> ${statistics.totalReviews || 0}</p>
+                            <p><strong>Average Rating:</strong> ${statistics.averageRating || 0}</p>
+                            <p><strong>Rating Distribution:</strong></p>
+                            <ul>
+                                ${Object.entries(statistics.ratingCounts || {}).map(([rating, count]) => 
+                                    `<li>${rating} stars: ${count} reviews</li>`
+                                ).join('')}
+                            </ul>
+                            <details>
+                                <summary>View Statistics Data</summary>
+                                <pre>${JSON.stringify(statistics, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="error"><h4>❌ ERROR</h4><p>Invalid response format</p></div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error"><h4>❌ ERROR</h4><p>Failed to fetch review statistics: ${error.message}</p></div>`;
+            }
+        }
+    </script>
+</body>
+</html>

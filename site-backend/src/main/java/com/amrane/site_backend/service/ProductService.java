@@ -122,7 +122,7 @@ public class ProductService {
         product.setImage(productDetails.getImage());
         product.setInStock(productDetails.getInStock());
         product.setRating(productDetails.getRating());
-        product.setReviews(productDetails.getReviews());
+        // Note: reviewCount should not be updated from input - it's calculated from actual reviews
         product.setFeatured(productDetails.getFeatured());
         product.setSpecifications(productDetails.getSpecifications());
         product.setFeatures(productDetails.getFeatures());
@@ -134,6 +134,7 @@ public class ProductService {
         product.setStyle(productDetails.getStyle());
         product.setStorage(productDetails.getStorage());
         product.setIdealUse(productDetails.getIdealUse());
+        product.setConditionPaiement(productDetails.getConditionPaiement());
         product.setCategory(category);
         
         return productRepository.save(product);
