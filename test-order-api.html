@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Order API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test Order API</h1>
+        <p>This form tests the order creation API endpoint.</p>
+        
+        <form id="orderForm">
+            <h3>Delivery Information</h3>
+            <div class="grid">
+                <div class="form-group">
+                    <label for="deliveryNom">Last Name *</label>
+                    <input type="text" id="deliveryNom" name="deliveryNom" value="Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="deliveryPrenom">First Name *</label>
+                    <input type="text" id="deliveryPrenom" name="deliveryPrenom" value="John" required>
+                </div>
+            </div>
+            
+            <div class="grid">
+                <div class="form-group">
+                    <label for="deliveryEmail">Email *</label>
+                    <input type="email" id="deliveryEmail" name="deliveryEmail" value="john.doe@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="deliveryTelephone">Phone *</label>
+                    <input type="tel" id="deliveryTelephone" name="deliveryTelephone" value="0555123456" required>
+                </div>
+            </div>
+            
+            <div class="grid">
+                <div class="form-group">
+                    <label for="deliveryWilaya">Wilaya *</label>
+                    <input type="text" id="deliveryWilaya" name="deliveryWilaya" value="Alger" required>
+                </div>
+                <div class="form-group">
+                    <label for="deliveryCommune">Commune *</label>
+                    <input type="text" id="deliveryCommune" name="deliveryCommune" value="Bab Ezzouar" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="deliveryAdresse">Address *</label>
+                <textarea id="deliveryAdresse" name="deliveryAdresse" rows="3" required>Cité 5 Juillet, Bloc A, Appartement 12</textarea>
+            </div>
+            
+            <h3>Order Items</h3>
+            <div class="form-group">
+                <label for="productId">Product ID *</label>
+                <input type="number" id="productId" name="productId" value="1" required>
+            </div>
+            
+            <div class="grid">
+                <div class="form-group">
+                    <label for="quantity">Quantity *</label>
+                    <input type="number" id="quantity" name="quantity" value="2" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="unitPrice">Unit Price *</label>
+                    <input type="number" id="unitPrice" name="unitPrice" value="89900" step="0.01" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="total">Total *</label>
+                <input type="number" id="total" name="total" value="179800" step="0.01" required>
+            </div>
+            
+            <button type="submit">Create Order</button>
+        </form>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        document.getElementById('orderForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const orderData = {
+                total: parseFloat(formData.get('total')),
+                shippingCost: 0,
+                deliveryNom: formData.get('deliveryNom'),
+                deliveryPrenom: formData.get('deliveryPrenom'),
+                deliveryEmail: formData.get('deliveryEmail'),
+                deliveryTelephone: formData.get('deliveryTelephone'),
+                deliveryWilaya: formData.get('deliveryWilaya'),
+                deliveryCommune: formData.get('deliveryCommune'),
+                deliveryAdresse: formData.get('deliveryAdresse'),
+                items: [{
+                    productId: parseInt(formData.get('productId')),
+                    quantity: parseInt(formData.get('quantity')),
+                    unitPrice: parseFloat(formData.get('unitPrice')),
+                    totalPrice: parseFloat(formData.get('total'))
+                }]
+            };
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Creating order...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(orderData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <h3>Order Created Successfully!</h3>
+                            <p><strong>Order Number:</strong> ${result.orderNumber}</p>
+                            <p><strong>Total:</strong> ${result.order.total} DZD</p>
+                            <p><strong>Status:</strong> ${result.order.status}</p>
+                            <p><strong>Created At:</strong> ${new Date(result.order.createdAt).toLocaleString()}</p>
+                            <pre>${JSON.stringify(result, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <h3>Error Creating Order</h3>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <p><strong>Message:</strong> ${result.message}</p>
+                            <pre>${JSON.stringify(result, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <h3>Network Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        });
+        
+        // Auto-calculate total when quantity or unit price changes
+        document.getElementById('quantity').addEventListener('input', calculateTotal);
+        document.getElementById('unitPrice').addEventListener('input', calculateTotal);
+        
+        function calculateTotal() {
+            const quantity = parseInt(document.getElementById('quantity').value) || 0;
+            const unitPrice = parseFloat(document.getElementById('unitPrice').value) || 0;
+            const total = quantity * unitPrice;
+            document.getElementById('total').value = total.toFixed(2);
+        }
+    </script>
+</body>
+</html>

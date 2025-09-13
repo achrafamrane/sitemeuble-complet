@@ -6,6 +6,7 @@ import { Providers } from "./providers"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import { Toaster } from "sonner"
+import { COMPANY_CONFIG } from "@/lib/config"
 
 const roboto = Roboto({
   weight: ["300", "400", "500", "700"],
@@ -16,8 +17,8 @@ const roboto = Roboto({
 
 export const metadata: Metadata = {
   title: {
-    default: "Amrane Meuble - Élégance et Confort | أمران للأثاث - الأناقة والراحة",
-    template: "%s | Amrane Meuble",
+    default: `${COMPANY_CONFIG.name} - Élégance et Confort | أمران للأثاث - الأناقة والراحة`,
+    template: `%s | ${COMPANY_CONFIG.name}`,
   },
   description:
     "Découvrez notre collection exclusive de meubles de luxe. Canapés, tables, armoires et plus encore. Livraison gratuite en Algérie. | اكتشفوا مجموعتنا الحصرية من الأثاث الفاخر. شحن مجاني في الجزائر.",
@@ -42,9 +43,9 @@ export const metadata: Metadata = {
     "الجزائر",
     "شحن مجاني",
   ],
-  authors: [{ name: "Amrane Meuble" }],
-  creator: "Amrane Meuble",
-  publisher: "Amrane Meuble",
+  authors: [{ name: COMPANY_CONFIG.name }],
+  creator: COMPANY_CONFIG.name,
+  publisher: COMPANY_CONFIG.name,
   formatDetection: {
     email: false,
     address: false,
@@ -59,25 +60,25 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Amrane Meuble - Élégance et Confort",
+    title: `${COMPANY_CONFIG.name} - Élégance et Confort`,
     description: "Collection exclusive de meubles de luxe en Algérie",
     type: "website",
     locale: "fr_DZ",
     alternateLocale: ["ar_DZ"],
     url: "https://amrane-meuble.com",
-    siteName: "Amrane Meuble",
+    siteName: COMPANY_CONFIG.name,
     images: [
       {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Amrane Meuble - Collection de meubles de luxe",
+        alt: `${COMPANY_CONFIG.name} - Collection de meubles de luxe`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Amrane Meuble - Élégance et Confort",
+    title: `${COMPANY_CONFIG.name} - Élégance et Confort`,
     description: "Collection exclusive de meubles de luxe en Algérie",
     images: ["/og-image.jpg"],
   },

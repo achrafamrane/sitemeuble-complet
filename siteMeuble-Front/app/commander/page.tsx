@@ -103,8 +103,42 @@ function OrderFormContent() {
 
       console.log("Order data:", orderData)
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      // Call real API
+      const orderPayload = {
+        total: orderData.totalPrice,
+        shippingCost: 0,
+        deliveryNom: data.lastName,
+        deliveryPrenom: data.firstName,
+        deliveryEmail: data.email,
+        deliveryTelephone: data.phone.replace(/\D/g, ''), // Remove non-digits
+        deliveryWilaya: data.wilaya,
+        deliveryCommune: data.commune,
+        deliveryAdresse: data.address,
+        items: [{
+          productId: parseInt(product.id),
+          quantity: orderData.quantity,
+          unitPrice: (product.price || 0).toString(),
+          totalPrice: (orderData.totalPrice || 0).toString(),
+          selectedColor: selectedColor ? product.availableColors?.find(c => c.hex === selectedColor)?.name : undefined
+        }]
+      }
+
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(orderPayload),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        console.error('Order creation error:', errorData)
+        throw new Error(errorData.message || 'Erreur lors de la création de la commande')
+      }
+
+      const result = await response.json()
+      console.log('Order created successfully:', result)
 
       setOrderSuccess(true)
       toast.success(t("orderForm.orderSuccess"))
@@ -112,7 +146,7 @@ function OrderFormContent() {
       // Redirect after success
       setTimeout(() => {
         router.push("/commandes")
-      }, 3000)
+      }, 3000) 
     } catch (error) {
       toast.error(t("orderForm.errorCreatingOrder"))
     } finally {
@@ -217,7 +251,7 @@ function OrderFormContent() {
                         type="email"
                         {...register("email")}
                         className="mt-1 form-input"
-                        placeholder="votre@email.com"
+                        placeholder={t("orderForm.emailPlaceholder")}
                       />
                       {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>}
                     </div>
@@ -226,7 +260,7 @@ function OrderFormContent() {
                       <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
                         {t("orderForm.phone")} *
                       </Label>
-                      <Input id="phone" {...register("phone")} className="mt-1 form-input" placeholder="0555 123 456" />
+                      <Input id="phone" {...register("phone")} className="mt-1 form-input" placeholder={t("orderForm.phonePlaceholder")} />
                       {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>}
                     </div>
                   </div>
@@ -248,8 +282,8 @@ function OrderFormContent() {
                           <SelectValue placeholder={t("orderForm.selectWilaya")} />
                         </SelectTrigger>
                         <SelectContent>
-                          {wilayas.map((wilaya) => (
-                            <SelectItem key={wilaya.id} value={wilaya.code}>
+                          {wilayas.map((wilaya, index) => (
+                            <SelectItem key={`commander-wilaya-${wilaya.id || 'unknown'}-${wilaya.code || 'unknown'}-${index}`} value={wilaya.code}>
                               {wilaya.code} - {wilaya.name}
                             </SelectItem>
                           ))}
@@ -267,8 +301,8 @@ function OrderFormContent() {
                           <SelectValue placeholder={t("orderForm.selectCommune")} />
                         </SelectTrigger>
                         <SelectContent>
-                          {availableCommunes.map((commune) => (
-                            <SelectItem key={commune} value={commune}>
+                          {availableCommunes.map((commune, index) => (
+                            <SelectItem key={`commander-commune-${selectedWilaya || 'none'}-${commune}-${index}`} value={commune}>
                               {commune}
                             </SelectItem>
                           ))}
@@ -286,7 +320,7 @@ function OrderFormContent() {
                       id="address"
                       {...register("address")}
                       className="mt-1 form-input"
-                      placeholder="Numéro, rue, quartier..."
+                      placeholder={t("orderForm.addressPlaceholder")}
                     />
                     {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address.message}</p>}
                   </div>
@@ -333,7 +367,7 @@ function OrderFormContent() {
                       <p className="text-gray-600 text-xs line-clamp-2">{product.description}</p>
                       {selectedColor && (
                         <div className="flex items-center mt-2">
-                          <span className="text-xs text-gray-600 mr-2">{t("common.color")}:</span>
+                          <span className="text-xs text-gray-600 mr-2">{t("common.colors")}:</span>
                           <div
                             className="w-4 h-4 rounded-full border border-gray-300"
                             style={{ backgroundColor: selectedColor }}
@@ -387,7 +421,7 @@ function OrderFormContent() {
                   </div>
                   <div className={`flex items-center text-sm text-gray-700 mt-2 ${isRTL ? "flex-row-reverse" : ""}`}>
                     <Truck className={`w-5 h-5 text-blue-500 ${isRTL ? "ml-2" : "mr-2"}`} />
-                    <span>{t("orderForm.deliveryTime")}</span>
+                    <span>{t("orders.deliveryTimeText") as string}</span>
                   </div>
                 </div>
               </CardContent>

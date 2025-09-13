@@ -63,7 +63,7 @@ export const WilayaExample: React.FC = () => {
               <div className="flex gap-2 mt-2">
                 <Input
                   id="search"
-                  placeholder="Tapez le nom d'une wilaya..."
+                  placeholder={t("common.searchWilaya")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -85,7 +85,7 @@ export const WilayaExample: React.FC = () => {
               <WilayaSelect
                 value={selectedWilayaCode}
                 onValueChange={handleWilayaChange}
-                placeholder="Choisir une wilaya..."
+                placeholder={t("common.selectWilaya")}
                 className="w-full"
               />
             </div>
@@ -96,7 +96,7 @@ export const WilayaExample: React.FC = () => {
                 wilayaCode={selectedWilayaCode}
                 value={selectedCommune}
                 onValueChange={setSelectedCommune}
-                placeholder="Choisir une commune..."
+                placeholder={t("common.selectCommune")}
                 className="w-full"
               />
             </div>
@@ -124,9 +124,9 @@ export const WilayaExample: React.FC = () => {
                   <div>
                     <strong>Communes disponibles:</strong>
                     <div className="flex flex-wrap gap-1 mt-2">
-                      {communes.slice(0, 10).map((commune) => (
+                      {communes.slice(0, 10).map((commune, index) => (
                         <Badge 
-                          key={commune} 
+                          key={`commune-badge-${selectedWilayaCode || 'none'}-${commune}-${index}`} 
                           variant={commune === selectedCommune ? "default" : "secondary"}
                           className="text-xs"
                         >

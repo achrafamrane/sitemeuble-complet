@@ -47,7 +47,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
     const newErrors: Partial<ReviewFormData> = {}
 
     if (!formData.customerName.trim()) {
-      newErrors.customerName = "Le nom est obligatoire"
+      newErrors.customerName = t("validation.nameRequired")
     }
 
     if (!formData.customerEmail.trim()) {
@@ -61,7 +61,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
     }
 
     if (!formData.comment.trim()) {
-      newErrors.comment = "Le commentaire est obligatoire"
+      newErrors.comment = t("validation.commentRequired")
     } else if (formData.comment.trim().length < 10) {
       newErrors.comment = "Le commentaire doit contenir au moins 10 caractères"
     } else if (formData.comment.trim().length > 1000) {
@@ -144,7 +144,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
               type="text"
               value={formData.customerName}
               onChange={(e) => handleInputChange("customerName", e.target.value)}
-              placeholder="Votre nom complet"
+              placeholder={t("orderForm.fullName")}
               className={errors.customerName ? "border-red-500" : ""}
             />
             {errors.customerName && (
@@ -163,7 +163,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
               type="email"
               value={formData.customerEmail}
               onChange={(e) => handleInputChange("customerEmail", e.target.value)}
-              placeholder="votre@email.com"
+              placeholder={t("orderForm.emailPlaceholder")}
               className={errors.customerEmail ? "border-red-500" : ""}
             />
             {errors.customerEmail && (
@@ -193,7 +193,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
               id="comment"
               value={formData.comment}
               onChange={(e) => handleInputChange("comment", e.target.value)}
-              placeholder="Partagez votre expérience avec ce produit..."
+              placeholder={t("reviews.commentPlaceholder")}
               rows={4}
               maxLength={1000}
               className={errors.comment ? "border-red-500" : ""}

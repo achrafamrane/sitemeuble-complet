@@ -4,6 +4,7 @@ import type { Product } from "./productsSlice"
 export interface CartItem {
   product: Product
   quantity: number
+  selectedColor?: string
 }
 
 interface CartState {
@@ -30,13 +31,17 @@ const cartSlice = createSlice({
   name: "cart",
   initialState,
   reducers: {
-    addToCart: (state, action: PayloadAction<Product>) => {
-      const existingItem = state.items.find((item) => item.product.id === action.payload.id)
+    addToCart: (state, action: PayloadAction<{ product: Product; selectedColor?: string }>) => {
+      const { product, selectedColor } = action.payload
+      const existingItem = state.items.find((item) => 
+        item.product.id === product.id && 
+        item.selectedColor === selectedColor
+      )
 
       if (existingItem) {
         existingItem.quantity += 1
       } else {
-        state.items.push({ product: action.payload, quantity: 1 })
+        state.items.push({ product, quantity: 1, selectedColor })
       }
 
       const totals = calculateTotals(state.items)

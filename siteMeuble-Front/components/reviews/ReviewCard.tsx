@@ -49,13 +49,13 @@ export default function ReviewCard({ review }: ReviewCardProps) {
               ))}
             </div>
             
-            {/* Verified badge */}
+            {/* Verified badge 
             {review.verified && (
               <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
                 <Shield className="w-3 h-3 mr-1" />
                 Vérifié
               </Badge>
-            )}
+            )}*/}
           </div>
         </div>
 

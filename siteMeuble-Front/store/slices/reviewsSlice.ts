@@ -7,33 +7,61 @@ interface ReviewsState {
   reviews: Review[]
   statistics: ReviewStatistics | null
   loading: boolean
+  loadingMore: boolean
   error: string | null
   submitting: boolean
+  currentPage: number
+  totalPages: number
+  totalElements: number
+  hasMore: boolean
 }
 
 const initialState: ReviewsState = {
   reviews: [],
   statistics: null,
   loading: false,
+  loadingMore: false,
   error: null,
   submitting: false,
+  currentPage: 0,
+  totalPages: 0,
+  totalElements: 0,
+  hasMore: false,
 }
 
 // Async thunks
 export const fetchProductReviews = createAsyncThunk(
   'reviews/fetchProductReviews',
-  async (productId: string, { rejectWithValue }) => {
+  async ({ 
+    productId, 
+    page = 0, 
+    size = 3, 
+    reset = true 
+  }: { 
+    productId: string; 
+    page?: number; 
+    size?: number; 
+    reset?: boolean 
+  }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}`)
+      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}?page=${page}&size=${size}`)
       if (!response.ok) {
         throw new Error('Failed to fetch reviews')
       }
-      const backendReviews: any[] = await response.json()
+      const data = await response.json()
       
-      // Convert backend data to frontend format
-      const reviews: Review[] = backendReviews.map(review => ({
-        id: review.id.toString(),
-        productId: review.productId.toString(),
+      console.log('🔍 Backend Response:', data)
+      console.log('🔍 Response type:', typeof data)
+      console.log('🔍 Has content:', !!data.content)
+      console.log('🔍 Total pages:', data.totalPages)
+      console.log('🔍 Total elements:', data.totalElements)
+      
+      // Handle paginated response
+      const backendReviews = data.content || data
+      
+      const reviews: Review[] = Array.isArray(backendReviews) ? backendReviews.map(review => ({
+        id: review?.id?.toString() || 'unknown',
+        productId: review?.productId?.toString() || 'unknown',
         productName: review.productName || '',
         customerName: review.customerName,
         customerEmail: review.customerEmail,
@@ -43,9 +71,16 @@ export const fetchProductReviews = createAsyncThunk(
         approved: review.approved,
         createdAt: review.createdAt,
         updatedAt: review.updatedAt
-      }))
+      })) : []
       
-      return reviews
+      return {
+        reviews,
+        page: data.number !== undefined ? data.number : page,
+        totalPages: data.totalPages || 0,
+        totalElements: data.totalElements || reviews.length,
+        hasMore: data.number !== undefined ? data.number < (data.totalPages || 0) - 1 : false,
+        reset
+      }
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error')
     }
@@ -119,18 +154,31 @@ export const submitReview = createAsyncThunk(
 
 export const fetchProductReviewsByRating = createAsyncThunk(
   'reviews/fetchProductReviewsByRating',
-  async ({ productId, rating }: { productId: string; rating: number }, { rejectWithValue }) => {
+  async ({ 
+    productId, 
+    rating, 
+    page = 0, 
+    size = 3, 
+    reset = true 
+  }: { 
+    productId: string; 
+    rating: number; 
+    page?: number; 
+    size?: number; 
+    reset?: boolean 
+  }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}/rating/${rating}`)
+      const response = await fetch(`${API_BASE_URL}/api/reviews/product/${productId}/rating/${rating}?page=${page}&size=${size}`)
       if (!response.ok) {
         throw new Error('Failed to fetch reviews by rating')
       }
-      const backendReviews: any[] = await response.json()
+      const data = await response.json()
       
-      // Convert backend data to frontend format
-      const reviews: Review[] = backendReviews.map(review => ({
-        id: review.id.toString(),
-        productId: review.productId.toString(),
+      // Handle paginated response
+      const backendReviews = data.content || data
+      const reviews: Review[] = Array.isArray(backendReviews) ? backendReviews.map(review => ({
+        id: review?.id?.toString() || 'unknown',
+        productId: review?.productId?.toString() || 'unknown',
         productName: review.productName || '',
         customerName: review.customerName,
         customerEmail: review.customerEmail,
@@ -140,9 +188,16 @@ export const fetchProductReviewsByRating = createAsyncThunk(
         approved: review.approved,
         createdAt: review.createdAt,
         updatedAt: review.updatedAt
-      }))
+      })) : []
       
-      return reviews
+      return {
+        reviews,
+        page: data.number !== undefined ? data.number : page,
+        totalPages: data.totalPages || 0,
+        totalElements: data.totalElements || reviews.length,
+        hasMore: data.number !== undefined ? data.number < (data.totalPages || 0) - 1 : false,
+        reset
+      }
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error')
     }
@@ -157,6 +212,10 @@ const reviewsSlice = createSlice({
       state.reviews = []
       state.statistics = null
       state.error = null
+      state.currentPage = 0
+      state.totalPages = 0
+      state.totalElements = 0
+      state.hasMore = false
     },
     clearError: (state) => {
       state.error = null
@@ -165,16 +224,34 @@ const reviewsSlice = createSlice({
   extraReducers: (builder) => {
     builder
       // Fetch product reviews
-      .addCase(fetchProductReviews.pending, (state) => {
-        state.loading = true
+      .addCase(fetchProductReviews.pending, (state, action) => {
+        const { reset } = action.meta.arg || { reset: true }
+        if (reset) {
+          state.loading = true
+        } else {
+          state.loadingMore = true
+        }
         state.error = null
       })
       .addCase(fetchProductReviews.fulfilled, (state, action) => {
-        state.loading = false
-        state.reviews = action.payload
+        const { reviews, page, totalPages, totalElements, hasMore, reset } = action.payload
+        
+        if (reset) {
+          state.loading = false
+          state.reviews = reviews
+        } else {
+          state.loadingMore = false
+          state.reviews = [...state.reviews, ...reviews]
+        }
+        
+        state.currentPage = page
+        state.totalPages = totalPages
+        state.totalElements = totalElements
+        state.hasMore = hasMore
       })
       .addCase(fetchProductReviews.rejected, (state, action) => {
         state.loading = false
+        state.loadingMore = false
         state.error = action.payload as string
       })
       
@@ -208,16 +285,34 @@ const reviewsSlice = createSlice({
       })
       
       // Fetch reviews by rating
-      .addCase(fetchProductReviewsByRating.pending, (state) => {
-        state.loading = true
+      .addCase(fetchProductReviewsByRating.pending, (state, action) => {
+        const { reset } = action.meta.arg || { reset: true }
+        if (reset) {
+          state.loading = true
+        } else {
+          state.loadingMore = true
+        }
         state.error = null
       })
       .addCase(fetchProductReviewsByRating.fulfilled, (state, action) => {
-        state.loading = false
-        state.reviews = action.payload
+        const { reviews, page, totalPages, totalElements, hasMore, reset } = action.payload
+        
+        if (reset) {
+          state.loading = false
+          state.reviews = reviews
+        } else {
+          state.loadingMore = false
+          state.reviews = [...state.reviews, ...reviews]
+        }
+        
+        state.currentPage = page
+        state.totalPages = totalPages
+        state.totalElements = totalElements
+        state.hasMore = hasMore
       })
       .addCase(fetchProductReviewsByRating.rejected, (state, action) => {
         state.loading = false
+        state.loadingMore = false
         state.error = action.payload as string
       })
   },

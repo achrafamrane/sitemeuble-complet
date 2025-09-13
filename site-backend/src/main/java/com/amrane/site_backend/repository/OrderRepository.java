@@ -20,6 +20,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE o.deliveryEmail = :email ORDER BY o.createdAt DESC")
     List<Order> findByEmail(@Param("email") String email);
     
+    @Query("SELECT o FROM Order o WHERE o.deliveryEmail = :email ORDER BY o.createdAt DESC")
+    Page<Order> findByEmailPaged(@Param("email") String email, Pageable pageable);
+    
+    @Query("SELECT o FROM Order o WHERE o.deliveryTelephone = :phone ORDER BY o.createdAt DESC")
+    Page<Order> findByPhone(@Param("phone") String phone, Pageable pageable);
+    
     @Query("SELECT o FROM Order o WHERE o.status = :status")
     Page<Order> findByStatus(@Param("status") Order.OrderStatus status, Pageable pageable);
     

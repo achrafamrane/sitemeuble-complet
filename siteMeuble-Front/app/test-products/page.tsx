@@ -17,7 +17,7 @@ export default function TestProductsPage() {
     if (!hasFetched.current) {
       console.log('TestProductsPage - First time - loading products...');
       hasFetched.current = true;
-      dispatch(fetchProducts());
+      dispatch(fetchProducts({ page: 0, size: 100, reset: true }));
     } else {
       console.log('TestProductsPage - Already fetched - skipping');
     }

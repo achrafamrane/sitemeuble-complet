@@ -14,7 +14,7 @@ interface QuickPreviewProps {
   product: Product | null
   isOpen: boolean
   onClose: () => void
-  onAddToCart?: (product: Product, quantity: number) => void
+  onAddToCart?: (product: Product, quantity: number, selectedColor?: string) => void
 }
 
 export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: QuickPreviewProps) {
@@ -49,7 +49,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
 
   const handleAddToCart = () => {
     if (onAddToCart && product) {
-      onAddToCart(product, quantity)
+      onAddToCart(product, quantity, selectedColor)
     }
   }
 

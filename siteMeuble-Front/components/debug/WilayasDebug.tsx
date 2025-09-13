@@ -2,12 +2,14 @@
 
 import React, { useEffect } from 'react';
 import { useWilayas } from '../../hooks/useWilayas';
+import { API_CONFIG, debugEnvVars } from '../../lib/config';
 
 export const WilayasDebug: React.FC = () => {
   const { wilayas, loading, error, loadWilayas } = useWilayas();
 
   useEffect(() => {
     console.log('WilayasDebug - Component mounted, loading wilayas...');
+    debugEnvVars(); // Debug environment variables
     loadWilayas();
   }, [loadWilayas]);
 
@@ -29,7 +31,10 @@ export const WilayasDebug: React.FC = () => {
         </div>
         
         <div>
-          <strong>API URL:</strong> {process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}
+          <strong>API URL:</strong> {API_CONFIG.apiUrl}
+        </div>
+        <div>
+          <strong>Env Var:</strong> {process.env.NEXT_PUBLIC_API_URL || 'undefined'}
         </div>
         
         {wilayas.length > 0 && (

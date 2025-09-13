@@ -19,7 +19,7 @@ export default function CartPage() {
   const handleQuantityChange = (productId: string, newQuantity: number) => {
     if (newQuantity <= 0) {
       dispatch(removeFromCart(productId))
-      toast.success(t("cart.productRemoved"))
+      toast.success(t("cart.productRemoved") as string)
     } else {
       dispatch(updateQuantity({ id: productId, quantity: newQuantity }))
     }
@@ -27,12 +27,12 @@ export default function CartPage() {
 
   const handleRemoveItem = (productId: string, productName: string) => {
     dispatch(removeFromCart(productId))
-    toast.success(t("cart.itemRemoved", { productName }))
+    toast.success(t("cart.itemRemoved", { productName }) as string)
   }
 
   const handleClearCart = () => {
     dispatch(clearCart())
-    toast.success(t("cart.cartCleared"))
+    toast.success(t("cart.cartCleared") as string)
   }
 
   if (items.length === 0) {
@@ -45,11 +45,11 @@ export default function CartPage() {
           className="text-center"
         >
           <ShoppingBag className="w-24 h-24 text-gray-400 mx-auto mb-6" />
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("cart.empty")}</h1>
-          <p className="text-xl text-gray-600 mb-8">{t("cart.emptyDescription")}</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("cart.empty") as string}</h1>
+          <p className="text-xl text-gray-600 mb-8">{t("cart.emptyDescription") as string}</p>
           <Button asChild size="lg" className="bg-blue-600 hover:bg-blue-700">
             <Link href="/produits">
-              {t("common.discoverProducts")}
+              {t("common.discoverProducts") as string}
               <ArrowRight className="ml-2 w-5 h-5" />
             </Link>
           </Button>
@@ -64,7 +64,7 @@ export default function CartPage() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold text-gray-900">
-              {t("cart.title")} ({t("common.productsCount", { count: itemCount })})
+              {t("cart.title") as string} ({t("common.productsCount", { count: itemCount }) as string})
             </h1>
             <Button
               variant="outline"
@@ -72,7 +72,7 @@ export default function CartPage() {
               className="text-red-600 border-red-600 hover:bg-red-50 bg-transparent"
             >
               <Trash2 className="w-4 h-4 mr-2" />
-              {t("cart.clearCart")}
+              {t("cart.clearCart") as string}
             </Button>
           </div>
 
@@ -100,9 +100,15 @@ export default function CartPage() {
                       <div className="flex-1">
                         <h3 className="text-lg font-semibold text-gray-900 mb-1">{item.product.name}</h3>
                         <p className="text-gray-600 text-sm mb-2">{item.product.description.substring(0, 100)}...</p>
+                        {item.selectedColor && (
+                          <div className="flex items-center mb-2">
+                            <span className="text-gray-600 text-sm mr-2">{t("common.selectedColor") as string}:</span>
+                            <span className="text-gray-600 text-sm font-medium">{item.selectedColor}</span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between">
                           <span className="text-xl font-bold text-gray-900">
-                            {item.product.price.toLocaleString("fr-FR")} {t("common.currency")}
+                            {item.product.price.toLocaleString("fr-FR")} {t("common.currency") as string}
                           </span>
 
                           {/* Quantity Controls */}
@@ -130,7 +136,7 @@ export default function CartPage() {
 
                       <div className="text-right">
                         <div className="text-lg font-bold text-gray-900 mb-2">
-                          {(item.product.price * item.quantity).toLocaleString("fr-FR")} {t("common.currency")}
+                          {(item.product.price * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
                         </div>
                         <Button
                           variant="ghost"
@@ -155,26 +161,26 @@ export default function CartPage() {
                 transition={{ duration: 0.6, delay: 0.2 }}
                 className="bg-white rounded-lg shadow-md p-6 sticky top-8"
               >
-                <h2 className="text-xl font-bold text-gray-900 mb-6">{t("checkout.orderSummary")}</h2>
+                <h2 className="text-xl font-bold text-gray-900 mb-6">{t("checkout.orderSummary") as string}</h2>
 
                 <div className="space-y-4 mb-6">
                   <div className="flex justify-between">
                     <span className="text-gray-600">
-                      {t("cart.subtotal")} ({t("common.productsCount", { count: itemCount })})
+                      {t("cart.subtotal") as string} ({t("common.productsCount", { count: itemCount }) as string})
                     </span>
                     <span className="font-semibold">
-                      {total.toLocaleString("fr-FR")} {t("common.currency")}
+                      {total.toLocaleString("fr-FR")} {t("common.currency") as string}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-600">{t("cart.shipping")}</span>
-                    <span className="font-semibold text-green-600">{t("cart.freeShipping")}</span>
+                    <span className="text-gray-600">{t("cart.shipping") as string}</span>
+                    <span className="font-semibold text-green-600">{t("cart.freeShipping") as string}</span>
                   </div>
                   <div className="border-t pt-4">
                     <div className="flex justify-between text-lg font-bold">
-                      <span>{t("cart.total")}</span>
+                      <span>{t("cart.total") as string}</span>
                       <span>
-                        {total.toLocaleString("fr-FR")} {t("common.currency")}
+                        {total.toLocaleString("fr-FR")} {t("common.currency") as string}
                       </span>
                     </div>
                   </div>
@@ -182,19 +188,19 @@ export default function CartPage() {
 
                 <Button asChild size="lg" className="w-full bg-blue-600 hover:bg-blue-700 mb-4">
                   <Link href="/finaliser-commande">
-                    {t("cart.checkoutButton")}
+                    {t("cart.checkoutButton") as string}
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Link>
                 </Button>
 
                 <Button asChild variant="outline" size="lg" className="w-full bg-transparent">
-                  <Link href="/produits">{t("cart.continueShoppingButton")}</Link>
+                  <Link href="/produits">{t("cart.continueShoppingButton") as string}</Link>
                 </Button>
 
                 <div className="mt-6 text-center">
                   <div className="flex items-center justify-center space-x-4 text-sm text-gray-600">
-                    <span>✓ {t("checkout.paymentMethod")}</span>
-                    <span>✓ {t("cart.freeShipping")}</span>
+                    <span>✓ {t("checkout.paymentMethod") as string}</span>
+                    <span>✓ {t("cart.freeShipping") as string}</span>
                   </div>
                 </div>
               </motion.div>

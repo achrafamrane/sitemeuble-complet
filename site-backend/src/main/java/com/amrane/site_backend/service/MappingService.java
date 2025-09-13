@@ -1,7 +1,21 @@
 package com.amrane.site_backend.service;
 
-import com.amrane.site_backend.dto.*;
-import com.amrane.site_backend.entity.*;
+import com.amrane.site_backend.dto.CategoryDTO;
+import com.amrane.site_backend.dto.ColorDTO;
+import com.amrane.site_backend.dto.OrderAddressDTO;
+import com.amrane.site_backend.dto.OrderDTO;
+import com.amrane.site_backend.dto.OrderItemDTO;
+import com.amrane.site_backend.dto.PackDTO;
+import com.amrane.site_backend.dto.ProductDTO;
+import com.amrane.site_backend.dto.PromotionDTO;
+import com.amrane.site_backend.entity.Category;
+import com.amrane.site_backend.entity.Order;
+import com.amrane.site_backend.entity.OrderItem;
+import com.amrane.site_backend.entity.Pack;
+import com.amrane.site_backend.entity.Product;
+import com.amrane.site_backend.entity.ProductColor;
+import com.amrane.site_backend.entity.ProductImage;
+import com.amrane.site_backend.entity.Promotion;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -129,8 +143,9 @@ public class MappingService {
         dto.setOrderNumber(order.getOrderNumber());
         dto.setTotal(order.getTotal());
         dto.setShippingCost(order.getShippingCost());
-        dto.setStatus(order.getStatus());
+        dto.setStatus(order.getStatus() != null ? order.getStatus().name() : null);
         dto.setCreatedAt(order.getCreatedAt());
+        dto.setDeliveryDays(order.getDeliveryDays());
         
         // Convertir l'adresse
         OrderAddressDTO addressDTO = new OrderAddressDTO();

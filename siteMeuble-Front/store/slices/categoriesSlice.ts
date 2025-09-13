@@ -59,7 +59,7 @@ export const fetchCategories = createAsyncThunk("categories/fetchCategories", as
     const categories: Category[] = data.map((item: any, index: number) => {
       console.log(`🔄 Converting item ${index}:`, item);
       return {
-        id: item.id.toString(),
+        id: item?.id?.toString() || 'unknown',
         name: item.name,
         description: item.description,
         image: item.image,

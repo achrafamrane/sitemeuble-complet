@@ -1,6 +1,9 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
 import type { CartItem } from "./cartSlice"
 
+// API Base URL
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+
 export interface OrderAddress {
   nom: string
   prenom: string
@@ -11,88 +14,358 @@ export interface OrderAddress {
   adresse: string
 }
 
+export interface OrderItem {
+  id: string
+  product: {
+    id: string
+    name: string
+    price: number
+    description: string
+    category: string
+    image: string
+    inStock: boolean
+    rating: number
+    reviews: any[]
+  }
+  quantity: number
+  selectedColor?: string
+}
+
 export interface Order {
   id: string
-  items: CartItem[]
+  items: OrderItem[]
   total: number
   shippingCost: number
   status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled"
   createdAt: string
   address: OrderAddress
   orderNumber: string
+  deliveryDays: number
 }
 
 interface OrdersState {
   items: Order[]
   loading: boolean
   error: string | null
+  pagination: {
+    currentPage: number
+    totalPages: number
+    totalElements: number
+    hasNext: boolean
+    hasPrevious: boolean
+  }
 }
 
 const initialState: OrdersState = {
   items: [],
   loading: false,
   error: null,
+  pagination: {
+    currentPage: 0,
+    totalPages: 0,
+    totalElements: 0,
+    hasNext: false,
+    hasPrevious: false,
+  },
 }
 
-export const fetchOrders = createAsyncThunk("orders/fetchOrders", async () => {
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-  return [
-    {
-      id: "1",
-      items: [
-        {
-          id: "1",
+export const fetchOrders = createAsyncThunk(
+  "orders/fetchOrders", 
+  async ({ page = 0, size = 10 }: { page?: number; size?: number } = {}) => {
+    try {
+      console.log('🔗 Fetching orders from:', `${API_BASE_URL}/orders?page=${page}&size=${size}`)
+      console.log('🔗 API_BASE_URL:', API_BASE_URL)
+      
+      const response = await fetch(`${API_BASE_URL}/orders?page=${page}&size=${size}`)
+      
+      console.log('📡 Response status:', response.status)
+      console.log('📡 Response ok:', response.ok)
+      
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('❌ HTTP error response:', errorText)
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      
+      const data = await response.json()
+      console.log('📦 API response data:', data)
+      
+      if (!data || !Array.isArray(data.content)) {
+        console.error('❌ Invalid API response structure:', data)
+        throw new Error('Invalid response format from server')
+      }
+      
+      const orders: Order[] = data.content.map((order: any) => ({
+        id: order?.id?.toString() || 'unknown',
+        items: (order.items || []).map((item: any) => ({
+          id: item?.id?.toString() || 'unknown',
           product: {
-            id: "1",
-            name: "Canapé Moderne",
-            price: 89900,
-            description: "Canapé moderne et confortable",
-            category: "canapes",
-            image: "/placeholder.svg",
-            inStock: true,
-            rating: 4.5,
-            reviews: [],
+            id: item?.product?.id?.toString() || 'unknown',
+            name: item?.product?.name || 'Produit',
+            price: parseFloat(item?.product?.price || 0),
+            description: item?.product?.description || '',
+            category: item?.product?.category || '',
+            image: item?.product?.image || '/placeholder.svg',
+            inStock: item?.product?.inStock ?? true,
+            rating: item?.product?.rating || 0,
+            reviews: item?.product?.reviews || [],
           },
-          quantity: 1,
+          quantity: item?.quantity || 0,
+          selectedColor: item?.selectedColor,
+        })),
+        total: parseFloat(order?.total || 0),
+        shippingCost: parseFloat(order?.shippingCost || 0),
+        status: order?.status?.toLowerCase() || 'pending',
+        createdAt: order?.createdAt || new Date().toISOString(),
+        address: {
+          nom: order?.deliveryNom || '',
+          prenom: order?.deliveryPrenom || '',
+          email: order?.deliveryEmail || '',
+          telephone: order?.deliveryTelephone || '',
+          wilaya: order?.deliveryWilaya || '',
+          commune: order?.deliveryCommune || '',
+          adresse: order?.deliveryAdresse || '',
+        },
+        orderNumber: order?.orderNumber || 'unknown',
+        deliveryDays: order?.deliveryDays || 5,
+      }))
+      
+      return {
+        orders,
+        pagination: {
+          currentPage: data.number,
+          totalPages: data.totalPages,
+          totalElements: data.totalElements,
+          hasNext: !data.last,
+          hasPrevious: !data.first,
         }
-      ],
-      total: 89900,
-      shippingCost: 0,
-      status: "pending",
-      createdAt: new Date().toISOString(),
-      address: {
-        nom: "Doe",
-        prenom: "John",
-        email: "john@example.com",
-        telephone: "0555123456",
-        wilaya: "Alger",
-        commune: "Bab Ezzouar",
-        adresse: "Cité 5 Juillet"
-      },
-      orderNumber: "AM123456"
+      }
+    } catch (error) {
+      console.error('Error fetching orders:', error)
+      throw new Error('Erreur lors de la récupération des commandes')
     }
-  ] // Sample order for testing
-})
+  }
+)
 
 export const createOrder = createAsyncThunk(
   "orders/createOrder",
   async (orderData: { items: CartItem[]; total: number; address: OrderAddress }) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    try {
+      // Prepare order data for API
+      const orderPayload = {
+        total: orderData.total,
+        shippingCost: 0,
+        deliveryNom: orderData.address.nom,
+        deliveryPrenom: orderData.address.prenom,
+        deliveryEmail: orderData.address.email,
+        deliveryTelephone: orderData.address.telephone.replace(/\D/g, ''), // Remove non-digits
+        deliveryWilaya: orderData.address.wilaya,
+        deliveryCommune: orderData.address.commune,
+        deliveryAdresse: orderData.address.adresse,
+        items: orderData.items.map(item => ({
+          productId: parseInt(item.product.id),
+          quantity: item.quantity,
+          unitPrice: item.product.price.toString(),
+          totalPrice: (item.product.price * item.quantity).toString(),
+          selectedColor: item.selectedColor
+        }))
+      }
 
-    const orderNumber = `AM${Date.now().toString().slice(-6)}`
-    const newOrder: Order = {
-      id: Date.now().toString(),
-      items: orderData.items,
-      total: orderData.total,
-      shippingCost: 0,
-      status: "pending",
-      createdAt: new Date().toISOString(),
-      address: orderData.address,
-      orderNumber,
+      const response = await fetch(`${API_BASE_URL}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(orderPayload),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        console.error('Order creation error:', errorData)
+        throw new Error(errorData.message || 'Erreur lors de la création de la commande')
+      }
+
+      const result = await response.json()
+      console.log('✅ Order creation successful, response:', result)
+      
+      // Convert API response to frontend Order format
+      const newOrder: Order = {
+        id: result.orderId.toString(),
+        items: orderData.items.map(item => ({
+          id: `temp-${Date.now()}-${Math.random()}`,
+          product: {
+            id: item.product.id,
+            name: item.product.name,
+            price: item.product.price,
+            description: item.product.description || '',
+            category: item.product.category || '',
+            image: item.product.image || '/placeholder.svg',
+            inStock: item.product.inStock ?? true,
+            rating: item.product.rating || 0,
+            reviews: [],
+          },
+          quantity: item.quantity,
+          selectedColor: item.selectedColor,
+        })),
+        total: orderData.total,
+        shippingCost: 0,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        address: orderData.address,
+        orderNumber: result.orderNumber,
+        deliveryDays: 5, // Default delivery days
+      }
+
+      return newOrder
+    } catch (error) {
+      console.error('Error creating order:', error)
+      throw error
     }
-
-    return newOrder
   },
+)
+
+export const fetchOrdersByEmail = createAsyncThunk(
+  "orders/fetchOrdersByEmail",
+  async ({ email, page = 0, size = 5 }: { email: string; page?: number; size?: number }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/orders/email/${encodeURIComponent(email)}?page=${page}&size=${size}`)
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Erreur lors de la récupération des commandes')
+      }
+
+      const data = await response.json()
+      
+      // Check if data has the expected structure
+      if (!data || !Array.isArray(data.content)) {
+        console.error('Invalid API response structure:', data)
+        throw new Error('Invalid response format from server')
+      }
+      
+      // Convert API response to frontend format
+      const orders: Order[] = data.content.map((order: any) => ({
+        id: order?.id?.toString() || 'unknown',
+        items: (order.items || []).map((item: any) => ({
+          id: item?.id?.toString() || 'unknown',
+          product: {
+            id: item?.product?.id?.toString() || 'unknown',
+            name: item?.product?.name || 'Produit',
+            price: parseFloat(item?.product?.price || 0),
+            description: '',
+            category: item?.product?.category || '',
+            image: item?.product?.image || '/placeholder.svg',
+            inStock: item?.product?.inStock ?? true,
+            rating: 0,
+            reviews: [],
+          },
+          quantity: item?.quantity || 1,
+          selectedColor: item?.selectedColor,
+        })),
+        total: parseFloat(order?.total || 0),
+        shippingCost: parseFloat(order?.shippingCost || 0),
+        status: order?.status?.toLowerCase() || 'pending',
+        createdAt: order?.createdAt || new Date().toISOString(),
+        address: {
+          nom: order?.deliveryNom || '',
+          prenom: order?.deliveryPrenom || '',
+          email: order?.deliveryEmail || '',
+          telephone: order?.deliveryTelephone || '',
+          wilaya: order?.deliveryWilaya || '',
+          commune: order?.deliveryCommune || '',
+          adresse: order?.deliveryAdresse || '',
+        },
+        orderNumber: order?.orderNumber || 'unknown',
+        deliveryDays: order?.deliveryDays || 5,
+      }))
+
+      return {
+        orders,
+        pagination: {
+          currentPage: data.number,
+          totalPages: data.totalPages,
+          totalElements: data.totalElements,
+          hasNext: !data.last,
+          hasPrevious: !data.first,
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching orders by email:', error)
+      throw error
+    }
+  }
+)
+
+export const fetchOrdersByPhone = createAsyncThunk(
+  "orders/fetchOrdersByPhone",
+  async ({ phone, page = 0, size = 5 }: { phone: string; page?: number; size?: number }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/orders/phone/${encodeURIComponent(phone)}?page=${page}&size=${size}`)
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Erreur lors de la récupération des commandes')
+      }
+
+      const data = await response.json()
+      
+      // Check if data has the expected structure
+      if (!data || !Array.isArray(data.content)) {
+        console.error('Invalid API response structure:', data)
+        throw new Error('Invalid response format from server')
+      }
+      
+      // Convert API response to frontend format
+      const orders: Order[] = data.content.map((order: any) => ({
+        id: order?.id?.toString() || 'unknown',
+        items: (order.items || []).map((item: any) => ({
+          id: item?.id?.toString() || 'unknown',
+          product: {
+            id: item?.product?.id?.toString() || 'unknown',
+            name: item?.product?.name || 'Produit',
+            price: parseFloat(item?.product?.price || 0),
+            description: '',
+            category: item?.product?.category || '',
+            image: item?.product?.image || '/placeholder.svg',
+            inStock: item?.product?.inStock ?? true,
+            rating: 0,
+            reviews: [],
+          },
+          quantity: item?.quantity || 1,
+          selectedColor: item?.selectedColor,
+        })),
+        total: parseFloat(order?.total || 0),
+        shippingCost: parseFloat(order?.shippingCost || 0),
+        status: order?.status?.toLowerCase() || 'pending',
+        createdAt: order?.createdAt || new Date().toISOString(),
+        address: {
+          nom: order?.deliveryNom || '',
+          prenom: order?.deliveryPrenom || '',
+          email: order?.deliveryEmail || '',
+          telephone: order?.deliveryTelephone || '',
+          wilaya: order?.deliveryWilaya || '',
+          commune: order?.deliveryCommune || '',
+          adresse: order?.deliveryAdresse || '',
+        },
+        orderNumber: order?.orderNumber || 'unknown',
+        deliveryDays: order?.deliveryDays || 5,
+      }))
+
+      return {
+        orders,
+        pagination: {
+          currentPage: data.number,
+          totalPages: data.totalPages,
+          totalElements: data.totalElements,
+          hasNext: !data.last,
+          hasPrevious: !data.first,
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching orders by phone:', error)
+      throw error
+    }
+  }
 )
 
 const ordersSlice = createSlice({
@@ -105,6 +378,17 @@ const ordersSlice = createSlice({
         order.status = action.payload.status
       }
     },
+    clearOrders: (state) => {
+      state.items = []
+      state.error = null
+      state.pagination = {
+        currentPage: 0,
+        totalPages: 0,
+        totalElements: 0,
+        hasNext: false,
+        hasPrevious: false,
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -112,9 +396,11 @@ const ordersSlice = createSlice({
         state.loading = true
         state.error = null
       })
-      .addCase(fetchOrders.fulfilled, (state, action) => {
+      .addCase(fetchOrders.fulfilled, (state, action: PayloadAction<{ orders: Order[]; pagination: any }>) => {
         state.loading = false
-        state.items = action.payload
+        state.items = action.payload.orders
+        state.pagination = action.payload.pagination
+        state.error = null
       })
       .addCase(fetchOrders.rejected, (state, action) => {
         state.loading = false
@@ -124,7 +410,7 @@ const ordersSlice = createSlice({
         state.loading = true
         state.error = null
       })
-      .addCase(createOrder.fulfilled, (state, action) => {
+      .addCase(createOrder.fulfilled, (state, action: PayloadAction<Order>) => {
         state.loading = false
         state.items.unshift(action.payload)
       })
@@ -132,8 +418,36 @@ const ordersSlice = createSlice({
         state.loading = false
         state.error = action.error.message || "خطأ في إنشاء الطلب"
       })
+      .addCase(fetchOrdersByEmail.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchOrdersByEmail.fulfilled, (state, action: PayloadAction<{ orders: Order[]; pagination: any }>) => {
+        state.loading = false
+        state.items = action.payload.orders
+        state.pagination = action.payload.pagination
+        state.error = null
+      })
+      .addCase(fetchOrdersByEmail.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.error.message || "خطأ في تحميل الطلبات"
+      })
+      .addCase(fetchOrdersByPhone.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchOrdersByPhone.fulfilled, (state, action: PayloadAction<{ orders: Order[]; pagination: any }>) => {
+        state.loading = false
+        state.items = action.payload.orders
+        state.pagination = action.payload.pagination
+        state.error = null
+      })
+      .addCase(fetchOrdersByPhone.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.error.message || "خطأ في تحميل الطلبات"
+      })
   },
 })
 
-export const { updateOrderStatus } = ordersSlice.actions
+export const { updateOrderStatus, clearOrders } = ordersSlice.actions
 export default ordersSlice.reducer

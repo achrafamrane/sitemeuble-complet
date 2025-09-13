@@ -21,7 +21,7 @@ export default function HomePage() {
   const { loading: promotionsLoading } = useSelector((state: RootState) => state.promotions)
 
   useEffect(() => {
-    dispatch(fetchProducts())
+    dispatch(fetchProducts({ page: 0, size: 100, reset: true }))
     dispatch(fetchCategories())
     dispatch(fetchPromotions())
   }, [dispatch])

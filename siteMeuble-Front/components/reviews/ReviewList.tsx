@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner"
+import ProductPagination from "@/components/ui/ProductPagination"
 import ReviewCard from "./ReviewCard"
 import { fetchProductReviews, fetchProductReviewStatistics, fetchProductReviewsByRating } from "@/store/slices/reviewsSlice"
 import type { RootState, AppDispatch } from "@/store/store"
@@ -23,25 +24,73 @@ interface ReviewListProps {
 export default function ReviewList({ productId, productName }: ReviewListProps) {
   const { t } = useTranslation()
   const dispatch = useDispatch<AppDispatch>()
-  const { reviews, statistics, loading, error } = useSelector((state: RootState) => state.reviews)
+  const { 
+    reviews, 
+    statistics, 
+    loading, 
+    loadingMore,
+    error,
+    currentPage,
+    totalPages,
+    totalElements,
+    hasMore
+  } = useSelector((state: RootState) => state.reviews)
 
   const [selectedRating, setSelectedRating] = useState<number | null>(null)
   const [showStatistics, setShowStatistics] = useState(true)
+  const [localCurrentPage, setLocalCurrentPage] = useState(1)
+
+  // Debug logging
+  console.log('🔍 ReviewList Debug:', {
+    reviewsCount: reviews.length,
+    totalPages,
+    totalElements,
+    currentPage,
+    localCurrentPage,
+    loading,
+    error
+  })
+
+
 
   useEffect(() => {
     // Fetch reviews and statistics when component mounts
-    dispatch(fetchProductReviews(productId))
+    dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
     dispatch(fetchProductReviewStatistics(productId))
   }, [dispatch, productId])
 
+
   const handleRatingFilter = (rating: string) => {
+    setLocalCurrentPage(1) // Reset to first page
     if (rating === "all") {
       setSelectedRating(null)
-      dispatch(fetchProductReviews(productId))
+      dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
     } else {
       const ratingNum = parseInt(rating)
       setSelectedRating(ratingNum)
-      dispatch(fetchProductReviewsByRating({ productId, rating: ratingNum }))
+      dispatch(fetchProductReviewsByRating({ productId, rating: ratingNum, page: 0, size: 3, reset: true }))
+    }
+  }
+
+  const handlePageChange = (page: number) => {
+    setLocalCurrentPage(page)
+    const pageIndex = page - 1 // Convert to 0-based index
+    
+    if (selectedRating) {
+      dispatch(fetchProductReviewsByRating({ 
+        productId, 
+        rating: selectedRating, 
+        page: pageIndex, 
+        size: 3, 
+        reset: true 
+      }))
+    } else {
+      dispatch(fetchProductReviews({ 
+        productId, 
+        page: pageIndex, 
+        size: 3, 
+        reset: true 
+      }))
     }
   }
 
@@ -133,13 +182,13 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
         </div>
         <Select value={selectedRating?.toString() || "all"} onValueChange={handleRatingFilter}>
           <SelectTrigger className="w-48">
-            <SelectValue placeholder="Toutes les notes" />
+            <SelectValue placeholder={t("reviews.allRatings")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Toutes les notes</SelectItem>
+            <SelectItem value="all">{t("reviews.allRatings")}</SelectItem>
             {[5, 4, 3, 2, 1].map((rating) => (
               <SelectItem key={rating} value={rating.toString()}>
-                {rating} étoile{rating > 1 ? "s" : ""} ({statistics.ratingCounts[rating] || 0})
+                {rating} {t("reviews.star")}{rating > 1 ? "s" : ""} ({statistics.ratingCounts[rating] || 0})
               </SelectItem>
             ))}
           </SelectContent>
@@ -164,7 +213,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
             <p className="text-red-600">Une erreur s'est produite lors du chargement des avis.</p>
             <Button
               onClick={() => {
-                dispatch(fetchProductReviews(productId))
+                dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
                 dispatch(fetchProductReviewStatistics(productId))
               }}
               className="mt-4"
@@ -205,6 +254,34 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
         {reviews.map((review) => (
           <ReviewCard key={review.id} review={review} />
         ))}
+        
+        {/* Debug Info
+        <div className="bg-yellow-100 p-4 rounded-lg text-sm">
+          <strong>Debug Info:</strong><br/>
+          Reviews: {reviews.length} | Total Pages: {totalPages} | Total Elements: {totalElements}<br/>
+          Current Page: {currentPage} | Local Page: {localCurrentPage} | Loading: {loading ? 'Yes' : 'No'}
+        </div> */}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex flex-col items-center gap-4 py-6">
+            <ProductPagination
+              currentPage={localCurrentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+            <div className="text-sm text-gray-600">
+              {t("common.page")} {localCurrentPage} {t("common.of")} {totalPages} - {t("common.showingResults", { count: totalElements })}
+            </div>
+          </div>
+        )}
+        
+        {/* Show message when no pagination 
+        {totalPages <= 1 && reviews.length > 0 && (
+          <div className="text-center py-4 text-gray-600">
+            Showing all {reviews.length} reviews (no pagination needed)
+          </div>
+        )}*/}
       </div>
     )
   }
@@ -231,13 +308,14 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
               size="sm"
               onClick={() => setShowStatistics(!showStatistics)}
             >
-              {showStatistics ? "Masquer les statistiques" : "Afficher les statistiques"}
+              {showStatistics ? t("reviews.hideStatistics") : t("reviews.showStatistics")}
             </Button>
           </div>
         )}
         
         {renderReviews()}
       </div>
+
     </div>
   )
 }

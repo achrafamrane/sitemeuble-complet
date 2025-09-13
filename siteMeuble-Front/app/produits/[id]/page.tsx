@@ -16,6 +16,8 @@ import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
 import ReviewsSection from "@/components/reviews/ReviewsSection"
 import { fetchProducts, selectProductById } from "@/store/slices/productsSlice"
+import { fetchProductReviewStatistics, selectReviewStatistics } from "@/store/slices/reviewsSlice"
+import { addToCart } from "@/store/slices/cartSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 
 export default function ProductDetailsPage() {
@@ -27,21 +29,27 @@ export default function ProductDetailsPage() {
 
   const { items: products, loading, error } = useSelector((state: RootState) => state.products)
   const product = useSelector((state: RootState) => selectProductById(state, productId))
+  const reviewStatistics = useSelector((state: RootState) => selectReviewStatistics(state))
 
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined)
   const [quantity, setQuantity] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
+  const [similarProductsStats, setSimilarProductsStats] = useState<Record<string, number>>({})
   const productsPerPage = 4
+  const PAGINATION_THRESHOLD = 9
 
   // Get all similar products from the same category (excluding current product)
   const allSimilarProducts = products
     .filter(p => p.category === product?.category && p.id !== productId)
 
   // Calculate pagination
+  const shouldUsePagination = allSimilarProducts.length > PAGINATION_THRESHOLD
   const totalPages = Math.ceil(allSimilarProducts.length / productsPerPage)
   const startIndex = (currentPage - 1) * productsPerPage
   const endIndex = startIndex + productsPerPage
-  const similarProducts = allSimilarProducts.slice(startIndex, endIndex)
+  const similarProducts = shouldUsePagination 
+    ? allSimilarProducts.slice(startIndex, endIndex)
+    : allSimilarProducts
 
   // Pagination handlers
   const goToPage = (page: number) => {
@@ -64,9 +72,41 @@ export default function ProductDetailsPage() {
 
   useEffect(() => {
     if (products.length === 0) {
-      dispatch(fetchProducts())
+      dispatch(fetchProducts({ page: 0, size: 100, reset: true }))
     }
   }, [dispatch, products.length])
+
+  useEffect(() => {
+    if (productId) {
+      dispatch(fetchProductReviewStatistics(productId))
+    }
+  }, [dispatch, productId])
+
+  // Fetch review statistics for similar products
+  useEffect(() => {
+    const fetchSimilarProductsStats = async () => {
+      const stats: Record<string, number> = {}
+      for (const similarProduct of allSimilarProducts) {
+        try {
+          const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/reviews/product/${similarProduct.id}/statistics`)
+          if (response.ok) {
+            const data = await response.json()
+            stats[similarProduct.id] = data.totalReviews || 0
+          } else {
+            stats[similarProduct.id] = 0
+          }
+        } catch (error) {
+          console.error(`Error fetching stats for product ${similarProduct.id}:`, error)
+          stats[similarProduct.id] = 0
+        }
+      }
+      setSimilarProductsStats(stats)
+    }
+
+    if (allSimilarProducts.length > 0) {
+      fetchSimilarProductsStats()
+    }
+  }, [allSimilarProducts])
 
   useEffect(() => {
     if (product) {
@@ -86,8 +126,14 @@ export default function ProductDetailsPage() {
       return
     }
 
-    // Dispatch action to add to cart (assuming a cart slice exists)
-    // For now, just show a toast
+    // Find the selected color name
+    const selectedColorName = product.availableColors?.find(color => color.hex === selectedColor)?.name
+
+    // Dispatch action to add to cart with color information
+    dispatch(addToCart({ 
+      product, 
+      selectedColor: selectedColorName 
+    }))
     toast.success(t("common.addedToCart", { product: product.name }))
     console.log(`Added ${quantity} of ${product.name} (${selectedColor || "no color"}) to cart.`)
   }
@@ -182,7 +228,7 @@ export default function ProductDetailsPage() {
                 ))}
               </div>
               <span className="ml-2 text-gray-600">
-                {product.rating} ({product.reviewCount} {t("common.reviews")})
+                {product.rating} ({reviewStatistics?.totalReviews || 0} {t("common.reviews")})
               </span>
             </div>
 
@@ -378,7 +424,7 @@ export default function ProductDetailsPage() {
                       <div className="flex items-center mb-2">
                         <Star className="w-4 h-4 text-yellow-400 fill-current" />
                         <span className="text-sm text-gray-600 ml-1">
-                          {similarProduct.rating} ({similarProduct.reviewCount} {t("common.reviews")})
+                          {similarProduct.rating} ({similarProductsStats[similarProduct.id] || 0} {t("common.reviews")})
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
@@ -405,8 +451,8 @@ export default function ProductDetailsPage() {
                           className="flex-1"
                           onClick={(e) => {
                             e.stopPropagation()
-                            // Add to cart logic here
-                            toast.success(t("common.addToCart"))
+                            dispatch(addToCart({ product: similarProduct }))
+                            toast.success(t("common.addedToCart", { product: similarProduct.name }))
                           }}
                         >
                           {t("common.addToCart")}
@@ -428,7 +474,7 @@ export default function ProductDetailsPage() {
               </div>
               
               {/* Pagination Controls */}
-              {totalPages > 1 && (
+              {shouldUsePagination && totalPages > 1 && (
                 <div className="flex justify-center items-center mt-8 space-x-2">
                   <Button
                     variant="outline"

@@ -12,33 +12,71 @@ import { Switch } from "@/components/ui/switch"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import ProductCard from "@/components/products/ProductCard"
+import LazyProductCard from "@/components/products/LazyProductCard"
 import QuickPreview from "@/components/products/QuickPreview"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import ProductPagination from "@/components/ui/ProductPagination"
 import { fetchProducts, setFilters, setSorting, clearFilters, type Product } from "@/store/slices/productsSlice"
+import { addToCart } from "@/store/slices/cartSlice"
 import type { RootState, AppDispatch } from "@/store/store"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
+import ProductsDebug from "@/components/debug/ProductsDebug"
 
 const ITEMS_PER_PAGE = 9
+const PAGINATION_THRESHOLD = 9
 
 export default function ProductsPage() {
   const dispatch = useDispatch<AppDispatch>()
   const { t, i18n } = useTranslation()
-  const { items: products, loading, filters, sortBy, sortOrder } = useSelector((state: RootState) => state.products)
+  const { 
+    items: products, 
+    loading, 
+    loadingMore, 
+    hasMore, 
+    currentPage, 
+    totalElements,
+    error,
+    filters, 
+    sortBy, 
+    sortOrder 
+  } = useSelector((state: RootState) => state.products)
 
-  const [currentPage, setCurrentPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState(filters.search)
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [isQuickPreviewOpen, setIsQuickPreviewOpen] = useState(false)
+  const [isSearching, setIsSearching] = useState(false)
+  const [localCurrentPage, setLocalCurrentPage] = useState(1)
 
   const isRTL = i18n.language === "ar"
 
+  // Load more products function
+  const loadMoreProducts = () => {
+    if (!loadingMore && hasMore) {
+      dispatch(fetchProducts({ 
+        page: currentPage + 1, 
+        size: ITEMS_PER_PAGE, 
+        reset: false 
+      }))
+    }
+  }
+
+  // Infinite scroll hook
+  const { lastElementRef } = useInfiniteScroll({
+    hasMore,
+    isLoading: loadingMore,
+    onLoadMore: loadMoreProducts,
+    threshold: 200
+  })
+
   useEffect(() => {
-    dispatch(fetchProducts())
-  }, [dispatch])
+    // Only fetch if products are not already loaded
+    if (products.length === 0) {
+      dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
+    }
+  }, [dispatch, products.length])
 
   // Filter and sort products
   const filteredAndSortedProducts = useMemo(() => {
@@ -81,34 +119,50 @@ export default function ProductsPage() {
     return filtered
   }, [products, searchTerm, filters, sortBy, sortOrder])
 
-  // Pagination
+  // Pagination logic
   const totalPages = Math.ceil(filteredAndSortedProducts.length / ITEMS_PER_PAGE)
-  const paginatedProducts = filteredAndSortedProducts.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE,
-  )
+  const shouldUsePagination = filteredAndSortedProducts.length > PAGINATION_THRESHOLD
+  
+  // Get products for current page
+  const paginatedProducts = shouldUsePagination 
+    ? filteredAndSortedProducts.slice(
+        (localCurrentPage - 1) * ITEMS_PER_PAGE,
+        localCurrentPage * ITEMS_PER_PAGE
+      )
+    : filteredAndSortedProducts
+
+  const handlePageChange = (page: number) => {
+    setLocalCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const handleSearch = (value: string) => {
     setSearchTerm(value)
+    setIsSearching(true)
     dispatch(setFilters({ search: value }))
-    setCurrentPage(1)
+    setLocalCurrentPage(1) // Reset to first page
+    
+    // Simulate search delay for better UX
+    setTimeout(() => {
+      setIsSearching(false)
+    }, 300)
   }
 
   const handleFilterChange = (key: string, value: any) => {
     dispatch(setFilters({ [key]: value }))
-    setCurrentPage(1)
+    setLocalCurrentPage(1) // Reset to first page
   }
 
   const handleSortChange = (value: string) => {
     const [newSortBy, newSortOrder] = value.split("-") as [typeof sortBy, typeof sortOrder]
     dispatch(setSorting({ sortBy: newSortBy, sortOrder: newSortOrder }))
-    setCurrentPage(1)
+    setLocalCurrentPage(1) // Reset to first page
   }
 
   const handleClearFilters = () => {
     dispatch(clearFilters())
     setSearchTerm("")
-    setCurrentPage(1)
+    setLocalCurrentPage(1) // Reset to first page
     toast.success(t("common.success"))
   }
 
@@ -118,8 +172,8 @@ export default function ProductsPage() {
   }
 
   const handleAddToCart = (product: Product, quantity = 1) => {
-    // Add to cart logic here
-    toast.success(`${product.name} ${t("common.addToCart")}`)
+    dispatch(addToCart(product))
+    toast.success(t("common.addedToCart", { product: product.name }))
   }
 
   const categories = [
@@ -146,6 +200,7 @@ export default function ProductsPage() {
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col items-center justify-center py-16 text-center"
     >
+     
       <Package className="h-16 w-16 text-gray-300 mb-4" />
       <h3 className="text-lg font-semibold text-gray-600 mb-2">{t("common.noProductsFound")}</h3>
       <p className="text-gray-500 mb-4">{t("common.tryDifferentFilters")}</p>
@@ -203,8 +258,28 @@ export default function ProductsPage() {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
           <LoadingSpinner size="lg" />
+          <p className="text-gray-600 text-lg">{t("common.loading")}...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+          <div className="text-red-500 text-center">
+            <h2 className="text-xl font-semibold mb-2">{t("common.error")}</h2>
+            <p className="text-gray-600 mb-4">{error}</p>
+            <Button 
+              onClick={() => dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))}
+              variant="outline"
+            >
+              {t("common.retry")}
+            </Button>
+          </div>
         </div>
       </div>
     )
@@ -223,14 +298,19 @@ export default function ProductsPage() {
           <div className="flex flex-col lg:flex-row gap-4">
             {/* Search */}
             <div className="flex-1 relative">
-              <Search
-                className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? "right-3" : "left-3"}`}
-              />
+              {isSearching ? (
+                <LoadingSpinner size="sm" className={`absolute top-1/2 transform -translate-y-1/2 ${isRTL ? "right-3" : "left-3"}`} />
+              ) : (
+                <Search
+                  className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? "right-3" : "left-3"}`}
+                />
+              )}
               <Input
                 placeholder={t("products.searchPlaceholder")}
                 value={searchTerm}
                 onChange={(e) => handleSearch(e.target.value)}
                 className={isRTL ? "pr-10" : "pl-10"}
+                disabled={isSearching}
               />
             </div>
 
@@ -309,7 +389,14 @@ export default function ProductsPage() {
 
         {/* Products Grid */}
         <div className="flex-1">
-          {paginatedProducts.length === 0 ? (
+          {isSearching ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="flex flex-col items-center space-y-4">
+                <LoadingSpinner size="lg" />
+                <p className="text-gray-600">{t("common.searching")}...</p>
+              </div>
+            </div>
+          ) : filteredAndSortedProducts.length === 0 ? (
             <EmptyState />
           ) : (
             <>
@@ -319,24 +406,55 @@ export default function ProductsPage() {
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"
               >
                 {paginatedProducts.map((product, index) => (
-                  <motion.div
+                  <LazyProductCard
                     key={product.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <ProductCard product={product} onAddToCart={handleAddToCart} onQuickPreview={handleQuickPreview} />
-                  </motion.div>
+                    product={product}
+                    onAddToCart={handleAddToCart}
+                    onQuickPreview={handleQuickPreview}
+                    index={index}
+                  />
                 ))}
               </motion.div>
 
               {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex flex-col items-center gap-4">
+              {shouldUsePagination && totalPages > 1 && (
+                <div className="flex flex-col items-center gap-4 py-8">
+                  <ProductPagination
+                    currentPage={localCurrentPage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                  />
                   <div className="text-sm text-gray-600">
-                    {t("common.page")} {currentPage} {t("common.of")} {totalPages} - {t("common.showingResults", { count: filteredAndSortedProducts.length })}
+                    {t("common.page")} {localCurrentPage} {t("common.of")} {totalPages} - {t("common.showingResults", { count: filteredAndSortedProducts.length })}
                   </div>
-                  <ProductPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+                </div>
+              )}
+
+              {/* Infinite Scroll for small datasets */}
+              {!shouldUsePagination && hasMore && (
+                <div ref={lastElementRef} className="flex items-center justify-center py-8">
+                  {loadingMore ? (
+                    <div className="flex flex-col items-center space-y-4">
+                      <LoadingSpinner size="lg" />
+                      <p className="text-gray-600">{t("common.loadingMore")}...</p>
+                    </div>
+                  ) : (
+                    <Button
+                      onClick={loadMoreProducts}
+                      variant="outline"
+                      className="px-8 py-2"
+                    >
+                      {t("common.loadMore")}
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {/* Results Info for small datasets */}
+              {!shouldUsePagination && (
+                <div className="text-center text-sm text-gray-600 py-4">
+                  {t("common.showingResults", { count: filteredAndSortedProducts.length })}
+                  {totalElements > 0 && ` ${t("common.of")} ${totalElements}`}
                 </div>
               )}
             </>
@@ -354,6 +472,9 @@ export default function ProductsPage() {
         }}
         onAddToCart={handleAddToCart}
       />
+
+      {/* Debug Component - Remove in production */}
+      <ProductsDebug />
     </div>
   )
 }

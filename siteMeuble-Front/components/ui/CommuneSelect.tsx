@@ -67,7 +67,7 @@ export const CommuneSelect: React.FC<CommuneSelectProps> = ({
     return (
       <Select disabled>
         <SelectTrigger className={className}>
-          <SelectValue placeholder="Sélectionnez d'abord une wilaya" />
+          <SelectValue placeholder={t("common.selectWilayaFirst")} />
         </SelectTrigger>
       </Select>
     );
@@ -85,11 +85,11 @@ export const CommuneSelect: React.FC<CommuneSelectProps> = ({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled || communes.length === 0}>
       <SelectTrigger className={className}>
-        <SelectValue placeholder={communes.length === 0 ? "Aucune commune disponible" : placeholder} />
+        <SelectValue placeholder={communes.length === 0 ? t("common.noCommunesAvailable") : placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {communes.map((commune) => (
-          <SelectItem key={commune} value={commune}>
+        {communes.map((commune, index) => (
+          <SelectItem key={`commune-select-${wilayaCode || 'none'}-${commune}-${index}`} value={commune}>
             {commune}
           </SelectItem>
         ))}

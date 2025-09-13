@@ -90,6 +90,11 @@ logging:
   file:
     name: logs/site-backend.log
 
+# Configuration de l'entreprise
+company:
+  name: "Amrane Meuble"
+  watermark: "AMRANE MEUBLE"
+
 # Configuration CORS
 cors:
   allowed-origins: 

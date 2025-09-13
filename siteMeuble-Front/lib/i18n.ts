@@ -1,6 +1,7 @@
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 import LanguageDetector from "i18next-browser-languagedetector"
+import { COMPANY_CONFIG, DELIVERY_CONFIG } from "./config"
 
 const resources = {
   fr: {
@@ -31,7 +32,7 @@ const resources = {
 
       // Hero Section - Toutes les clés manquantes ajoutées
       hero: {
-        welcome: "Bienvenue chez Amrane Meuble",
+        welcome: `Bienvenue chez ${COMPANY_CONFIG.name}`,
         subtitle: "Élégance et Confort",
         description:
           "Découvrez notre collection exclusive de meubles de luxe. Canapés, tables, armoires et plus encore avec une livraison gratuite partout en Algérie.",
@@ -229,7 +230,7 @@ const resources = {
         processing: "Traitement en cours...",
         orderSummary: "Résumé de la commande",
         paymentMethod: "Paiement à la livraison",
-        deliveryTime: "Livraison sous 3-5 jours ouvrés",
+        deliveryTime: DELIVERY_CONFIG.deliveryText,
         cartEmptyError: "Votre panier est vide",
         orderSuccessTitle: "Commande confirmée!",
         orderSuccessMessage:
@@ -249,6 +250,8 @@ const resources = {
         wilayaRequired: "Veuillez sélectionner une wilaya",
         communeRequired: "Veuillez sélectionner une commune",
         addressMin: "L'adresse doit être plus détaillée",
+        nameRequired: "Le nom est obligatoire",
+        commentRequired: "Le commentaire est obligatoire",
       },
 
       // Orders
@@ -262,8 +265,43 @@ const resources = {
         orderDate: "Date de commande",
         orderStatus: "Statut",
         orderTotal: "Total",
+        total: "Total",
         orderDetails: "Détails de la commande",
         deliveryInfo: "Informations de livraison",
+        searchOrders: "Rechercher des commandes",
+        searchByEmail: "Par email",
+        searchByPhone: "Par téléphone",
+        email: "Email",
+        phone: "Téléphone",
+        enterEmail: "Entrez votre email",
+        enterPhone: "Entrez votre numéro de téléphone",
+        clear: "Effacer",
+        noOrdersFound: "Aucune commande trouvée",
+        tryDifferentSearch: "Essayez avec un autre email ou numéro de téléphone",
+        showing: "Affichage",
+        of: "sur",
+        orders: "commandes",
+        previous: "Précédent",
+        next: "Suivant",
+        customerInfo: "Informations client",
+        enterSearchDetails: "Rechercher vos commandes",
+        enterEmailOrPhone: "Entrez votre email ou numéro de téléphone pour voir vos commandes",
+        searchInstructions: "Sélectionnez le type de recherche et saisissez vos informations",
+        noOrdersAvailable: "Aucune commande disponible",
+        noOrdersDescription: "Il n'y a actuellement aucune commande dans le système",
+        showAllOrders: "Afficher toutes les commandes",
+        orderNumber: "Numéro de commande",
+        orderSummary: "Résumé de la commande",
+        deliveryDays: "Jours de livraison",
+        deliveryTime: "Délai de livraison",
+        estimatedDelivery: "Livraison estimée",
+        days: "jours",
+        workingDays: "jours ",
+        deliveryTimeText: DELIVERY_CONFIG.deliveryText,
+        downloadPdf: "Télécharger PDF",
+        downloadOrdersPdf: "Télécharger la liste des commandes",
+        generatingPdf: "Génération du PDF...",
+        pdfDownloaded: "PDF téléchargé avec succès",
       },
 
       // Common
@@ -317,6 +355,7 @@ const resources = {
         reviews: "avis",
         colors: "Couleurs",
         name: "Nom",
+        category: "Catégorie",
         priceAsc: "Prix croissant",
         priceDesc: "Prix décroissant",
         ratingDesc: "Mieux notés",
@@ -384,6 +423,19 @@ const resources = {
         showingResults: "Affichage de {{count}} produit",
         showingResults_plural: "Affichage de {{count}} produits",
         relatedProducts: "Produits similaires",
+        email: "Email",
+        address: "Adresse",
+        phone: "Téléphone",
+        retry: "Réessayer",
+        searching: "Recherche",
+        loadingMore: "Chargement",
+        loadMore: "Charger plus",
+        productsCount: "{{count}} produit",
+        productsCount_plural: "{{count}} produits",
+        noCommunesAvailable: "Aucune commune disponible",
+        selectWilayaFirst: "Sélectionnez d'abord une wilaya",
+        fullName: "Votre nom complet",
+        searchWilaya: "Tapez le nom d'une wilaya...",
       },
 
       // Order Form
@@ -405,7 +457,7 @@ const resources = {
         selectCommune: "Sélectionner une commune",
         paymentMethod: "Mode de paiement",
         paymentOnDelivery: "Paiement à la livraison",
-        deliveryTime: "Livraison sous 3-5 jours ouvrés",
+        deliveryTime: DELIVERY_CONFIG.deliveryText,
         processing: "Traitement en cours...",
         confirmOrder: "Confirmer la commande",
         orderSuccess: "Commande confirmée avec succès !",
@@ -423,17 +475,30 @@ const resources = {
         orderDirectly: "Commander directement",
         placeOrder: "Passer la commande",
         addToCartFirst: "Ajouter au panier d'abord",
+        emailPlaceholder: "votre@email.com",
+        phonePlaceholder: "0555 123 456",
+        addressPlaceholder: "Numéro, rue, quartier...",
       },
 
       // Footer
       footer: {
-        company: "Amrane Meuble",
+        company: COMPANY_CONFIG.name,
         description: "Votre partenaire de confiance pour un intérieur exceptionnel depuis plus de 15 ans.",
         quickLinks: "Liens rapides",
         customerService: "Service client",
         followUs: "Suivez-nous",
         allRightsReserved: "Tous droits réservés",
         deliveryAndReturns: "Livraison & Retours",
+      },
+
+      // Reviews
+      reviews: {
+        allRatings: "Toutes les notes",
+        showStatistics: "Afficher les statistiques",
+        hideStatistics: "Masquer les statistiques",
+        writeReview: "Laisser un avis",
+        commentPlaceholder: "Partagez votre expérience avec ce produit...",
+        star: "étoile",
       },
 
       // Testimonials
@@ -446,7 +511,7 @@ const resources = {
         testimonial2: {
           name: "Pierre Martin",
           location: "Oran", 
-          comment: "Livraison rapide et montage impeccable. Je recommande vivement Amrane Meuble.",
+          comment: `Livraison rapide et montage impeccable. Je recommande vivement ${COMPANY_CONFIG.name}.`,
         },
         testimonial3: {
           name: "Sophie Laurent",
@@ -682,7 +747,7 @@ const resources = {
         processing: "جاري المعالجة...",
         orderSummary: "ملخص الطلب",
         paymentMethod: "الدفع عند الاستلام",
-        deliveryTime: "التوصيل خلال 3-5 أيام عمل",
+        deliveryTime: DELIVERY_CONFIG.deliveryTextAr,
         cartEmptyError: "سلتك فارغة",
         orderSuccessTitle: "تم تأكيد الطلب!",
         orderSuccessMessage: "تم تسجيل طلبك بنجاح. ستتلقى رسالة تأكيد بالبريد الإلكتروني قريباً.",
@@ -701,6 +766,58 @@ const resources = {
         wilayaRequired: "الرجاء اختيار ولاية",
         communeRequired: "الرجاء اختيار بلدية",
         addressMin: "يجب أن يكون العنوان أكثر تفصيلاً",
+        nameRequired: "الاسم مطلوب",
+        commentRequired: "التعليق مطلوب",
+      },
+
+      // Orders
+      orders: {
+        myOrders: "طلباتي",
+        trackOrders: "تتبع طلباتك وحالتها",
+        noOrders: "ليس لديك طلبات بعد",
+        startShopping: "ابدأ التسوق الآن",
+        browseProducts: "تصفح المنتجات",
+        order: "طلب",
+        orderDate: "تاريخ الطلب",
+        orderStatus: "الحالة",
+        orderTotal: "المجموع",
+        total: "المجموع",
+        orderDetails: "تفاصيل الطلب",
+        deliveryInfo: "معلومات التوصيل",
+        searchOrders: "البحث في الطلبات",
+        searchByEmail: "بالبريد الإلكتروني",
+        searchByPhone: "برقم الهاتف",
+        email: "البريد الإلكتروني",
+        phone: "رقم الهاتف",
+        enterEmail: "أدخل بريدك الإلكتروني",
+        enterPhone: "أدخل رقم هاتفك",
+        clear: "مسح",
+        noOrdersFound: "لم يتم العثور على طلبات",
+        tryDifferentSearch: "جرب بريد إلكتروني أو رقم هاتف مختلف",
+        showing: "عرض",
+        of: "من",
+        orders: "طلبات",
+        previous: "السابق",
+        next: "التالي",
+        customerInfo: "معلومات العميل",
+        enterSearchDetails: "ابحث عن طلباتك",
+        enterEmailOrPhone: "أدخل بريدك الإلكتروني أو رقم هاتفك لرؤية طلباتك",
+        searchInstructions: "اختر نوع البحث وأدخل معلوماتك",
+        noOrdersAvailable: "لا توجد طلبات متاحة",
+        noOrdersDescription: "لا توجد حالياً أي طلبات في النظام",
+        showAllOrders: "عرض جميع الطلبات",
+        orderNumber: "رقم الطلب",
+        orderSummary: "ملخص الطلب",
+        deliveryDays: "أيام التوصيل",
+        deliveryTime: "وقت التوصيل",
+        estimatedDelivery: "التوصيل المتوقع",
+        days: "أيام",
+        workingDays: "أيام عمل",
+        deliveryTimeText: DELIVERY_CONFIG.deliveryTextAr,
+        downloadPdf: "تحميل PDF",
+        downloadOrdersPdf: "تحميل قائمة الطلبات",
+        generatingPdf: "جاري إنشاء PDF...",
+        pdfDownloaded: "تم تحميل PDF بنجاح",
       },
 
       // Common
@@ -749,6 +866,7 @@ const resources = {
         reviews: "تقييمات",
         colors: "الألوان",
         name: "الاسم",
+        category: "الفئة",
         priceAsc: "السعر تصاعدي",
         priceDesc: "السعر تنازلي",
         ratingDesc: "الأعلى تقييماً",
@@ -816,6 +934,19 @@ const resources = {
         showingResults: "عرض {{count}} منتج",
         showingResults_plural: "عرض {{count}} منتجات",
         relatedProducts: "منتجات مشابهة",
+        email: "البريد الإلكتروني",
+        address: "العنوان",
+        phone: "رقم الهاتف",
+        retry: "إعادة المحاولة",
+        searching: "البحث",
+        loadingMore: "جاري التحميل",
+        loadMore: "تحميل المزيد",
+        productsCount: "{{count}} منتج",
+        productsCount_plural: "{{count}} منتجات",
+        noCommunesAvailable: "لا توجد بلديات متاحة",
+        selectWilayaFirst: "اختر الولاية أولاً",
+        fullName: "اسمك الكامل",
+        searchWilaya: "اكتب اسم الولاية...",
       },
 
       // Order Form
@@ -837,7 +968,7 @@ const resources = {
         selectCommune: "اختر بلدية",
         paymentMethod: "طريقة الدفع",
         paymentOnDelivery: "الدفع عند الاستلام",
-        deliveryTime: "التوصيل خلال 3-5 أيام عمل",
+        deliveryTime: DELIVERY_CONFIG.deliveryTextAr,
         processing: "جاري المعالجة...",
         confirmOrder: "تأكيد الطلب",
         orderSuccess: "تم تأكيد الطلب بنجاح !",
@@ -855,6 +986,9 @@ const resources = {
         orderDirectly: "طلب مباشر",
         placeOrder: "تنفيذ الطلب",
         addToCartFirst: "إضافة إلى السلة أولاً",
+        emailPlaceholder: "بريدك@الإلكتروني.com",
+        phonePlaceholder: "0555 123 456",
+        addressPlaceholder: "الرقم، الشارع، الحي...",
       },
 
       // Footer
@@ -866,6 +1000,16 @@ const resources = {
         followUs: "تابعنا",
         allRightsReserved: "جميع الحقوق محفوظة",
         deliveryAndReturns: "التسليم والإرجاع",
+      },
+
+      // Reviews
+      reviews: {
+        allRatings: "جميع التقييمات",
+        showStatistics: "إظهار الإحصائيات",
+        hideStatistics: "إخفاء الإحصائيات",
+        writeReview: "كتابة تقييم",
+        commentPlaceholder: "شارك تجربتك مع هذا المنتج...",
+        star: "نجمة",
       },
 
       // Testimonials

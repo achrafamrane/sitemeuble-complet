@@ -48,8 +48,8 @@ export default function TestWilayasPage() {
             <div className="mt-6">
               <h2 className="text-xl font-semibold mb-4">Wilayas List:</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {wilayas.map((wilaya) => (
-                  <div key={wilaya.id} className="border p-4 rounded">
+                {wilayas.map((wilaya, index) => (
+                  <div key={`test-wilaya-${wilaya.id || 'unknown'}-${wilaya.code || 'unknown'}-${index}`} className="border p-4 rounded">
                     <div className="font-semibold">{wilaya.code} - {wilaya.name}</div>
                     <div className="text-sm text-gray-600">
                       {wilaya.communes.length} communes

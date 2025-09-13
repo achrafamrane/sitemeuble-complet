@@ -96,6 +96,15 @@ public class ReviewService {
     }
     
     /**
+     * Get reviews by rating for a product with pagination
+     */
+    @Transactional(readOnly = true)
+    public Page<ReviewDTO> getProductReviewsByRating(Long productId, Integer rating, Pageable pageable) {
+        Page<Review> reviews = reviewRepository.findByProductIdAndRatingAndApprovedTrueOrderByCreatedAtDesc(productId, rating, pageable);
+        return reviews.map(this::convertToDTO);
+    }
+    
+    /**
      * Get all pending reviews for admin
      */
     @Transactional(readOnly = true)

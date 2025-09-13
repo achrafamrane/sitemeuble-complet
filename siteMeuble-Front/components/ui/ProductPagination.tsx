@@ -13,7 +13,16 @@ interface ProductPaginationProps {
 export default function ProductPagination({ currentPage, totalPages, onPageChange }: ProductPaginationProps) {
   const { t } = useTranslation()
 
+  // Validate props
+  if (!totalPages || totalPages <= 0) return null
+  if (currentPage < 1 || currentPage > totalPages) return null
+
   const getVisiblePages = () => {
+    if (totalPages <= 7) {
+      // Show all pages if 7 or fewer
+      return Array.from({ length: totalPages }, (_, i) => i + 1)
+    }
+
     const delta = 2
     const range = []
     const rangeWithDots = []
@@ -22,17 +31,24 @@ export default function ProductPagination({ currentPage, totalPages, onPageChang
       range.push(i)
     }
 
+    // Always show first page
+    rangeWithDots.push(1)
+
+    // Add ellipsis if needed
     if (currentPage - delta > 2) {
-      rangeWithDots.push(1, "...")
-    } else {
-      rangeWithDots.push(1)
+      rangeWithDots.push("...")
     }
 
+    // Add middle range
     rangeWithDots.push(...range)
 
+    // Add ellipsis if needed
     if (currentPage + delta < totalPages - 1) {
-      rangeWithDots.push("...", totalPages)
-    } else {
+      rangeWithDots.push("...")
+    }
+
+    // Always show last page if more than 1 page
+    if (totalPages > 1) {
       rangeWithDots.push(totalPages)
     }
 
@@ -48,8 +64,8 @@ export default function ProductPagination({ currentPage, totalPages, onPageChang
       <Button
         variant="outline"
         size="sm"
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage === 1}
+        onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+        disabled={currentPage <= 1}
         className="flex items-center gap-1"
       >
         <ChevronLeft className="h-4 w-4" />
@@ -84,8 +100,8 @@ export default function ProductPagination({ currentPage, totalPages, onPageChang
       <Button
         variant="outline"
         size="sm"
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage === totalPages}
+        onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+        disabled={currentPage >= totalPages}
         className="flex items-center gap-1"
       >
         <span>{t("common.next")}</span>

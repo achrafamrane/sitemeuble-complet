@@ -8,6 +8,7 @@ import { motion } from "framer-motion"
 import type { RootState } from "@/store/store"
 import { Menu, X, ShoppingCart, Search, User, Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { COMPANY_CONFIG } from "@/lib/config"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher"
@@ -42,7 +43,7 @@ export default function Header() {
               <span className="text-white font-bold text-lg">AM</span>
             </div>
             <div>
-              <span className="text-2xl font-bold text-gray-900">{isRTL ? "أمران للأثاث" : "Amrane Meuble"}</span>
+              <span className="text-2xl font-bold text-gray-900">{isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name}</span>
               <div className="text-xs text-yellow-600 font-medium">{t("hero.subtitle")}</div>
             </div>
           </Link>

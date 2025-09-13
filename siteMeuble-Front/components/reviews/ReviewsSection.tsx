@@ -30,7 +30,7 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
           className="bg-yellow-500 hover:bg-yellow-600 text-white"
         >
           <Plus className="w-4 h-4 mr-2" />
-          {showReviewForm ? "Annuler" : "Laisser un avis"}
+          {showReviewForm ? t("common.cancel") : t("reviews.writeReview")}
         </Button>
       </div>
 

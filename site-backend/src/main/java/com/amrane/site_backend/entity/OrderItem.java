@@ -42,6 +42,9 @@ public class OrderItem {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
     
+    @Column(name = "selected_color")
+    private String selectedColor;
+    
     @PrePersist
     @PreUpdate
     public void calculateTotalPrice() {

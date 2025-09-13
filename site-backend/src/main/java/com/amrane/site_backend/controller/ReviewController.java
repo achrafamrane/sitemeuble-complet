@@ -52,33 +52,47 @@ public class ReviewController {
     }
     
     /**
-     * Get all reviews for a product
+     * Get all reviews for a product (with optional pagination)
      */
     @GetMapping("/product/{productId}")
-    @Operation(summary = "Obtenir les avis d'un produit", description = "Récupère tous les avis approuvés pour un produit spécifique")
-    public ResponseEntity<List<ReviewDTO>> getProductReviews(@PathVariable Long productId) {
-        List<ReviewDTO> reviews = reviewService.getProductReviews(productId);
-        return ResponseEntity.ok(reviews);
+    @Operation(summary = "Obtenir les avis d'un produit", description = "Récupère les avis approuvés pour un produit avec pagination optionnelle")
+    public ResponseEntity<?> getProductReviews(@PathVariable Long productId, Pageable pageable) {
+        // If pagination parameters are provided, return paginated response
+        if (pageable.getPageSize() != Integer.MAX_VALUE) {
+            Page<ReviewDTO> reviews = reviewService.getProductReviews(productId, pageable);
+            return ResponseEntity.ok(reviews);
+        } else {
+            // Return all reviews without pagination
+            List<ReviewDTO> reviews = reviewService.getProductReviews(productId);
+            return ResponseEntity.ok(reviews);
+        }
     }
     
     /**
-     * Get all reviews for a product with pagination
+     * Get all reviews for a product with pagination (dedicated endpoint)
      */
     @GetMapping("/product/{productId}/paged")
     @Operation(summary = "Obtenir les avis d'un produit avec pagination", description = "Récupère les avis approuvés pour un produit avec pagination")
-    public ResponseEntity<Page<ReviewDTO>> getProductReviews(@PathVariable Long productId, Pageable pageable) {
+    public ResponseEntity<Page<ReviewDTO>> getProductReviewsPaged(@PathVariable Long productId, Pageable pageable) {
         Page<ReviewDTO> reviews = reviewService.getProductReviews(productId, pageable);
         return ResponseEntity.ok(reviews);
     }
     
     /**
-     * Get reviews by rating for a product
+     * Get reviews by rating for a product (with optional pagination)
      */
     @GetMapping("/product/{productId}/rating/{rating}")
-    @Operation(summary = "Obtenir les avis par note", description = "Récupère les avis d'un produit filtrés par note")
-    public ResponseEntity<List<ReviewDTO>> getProductReviewsByRating(@PathVariable Long productId, @PathVariable Integer rating) {
-        List<ReviewDTO> reviews = reviewService.getProductReviewsByRating(productId, rating);
-        return ResponseEntity.ok(reviews);
+    @Operation(summary = "Obtenir les avis par note", description = "Récupère les avis d'un produit filtrés par note avec pagination optionnelle")
+    public ResponseEntity<?> getProductReviewsByRating(@PathVariable Long productId, @PathVariable Integer rating, Pageable pageable) {
+        // If pagination parameters are provided, return paginated response
+        if (pageable.getPageSize() != Integer.MAX_VALUE) {
+            Page<ReviewDTO> reviews = reviewService.getProductReviewsByRating(productId, rating, pageable);
+            return ResponseEntity.ok(reviews);
+        } else {
+            // Return all reviews without pagination
+            List<ReviewDTO> reviews = reviewService.getProductReviewsByRating(productId, rating);
+            return ResponseEntity.ok(reviews);
+        }
     }
     
     /**

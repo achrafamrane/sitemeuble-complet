@@ -10,6 +10,8 @@ import ProductCard from "@/components/products/ProductCard"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
 import { fetchProducts } from "@/store/slices/productsSlice"
+import { addToCart } from "@/store/slices/cartSlice"
+import { toast } from "sonner"
 
 export default function FeaturedProducts() {
   const { t, i18n } = useTranslation()
@@ -103,8 +105,8 @@ export default function FeaturedProducts() {
                 <ProductCard
                   product={product}
                   onAddToCart={(product) => {
-                    console.log("Add to cart:", product)
-                    // Ici vous pouvez ajouter la logique pour ajouter au panier
+                    dispatch(addToCart(product))
+                    toast.success(t("common.addedToCart", { product: product.name }))
                   }}
                 />
               </motion.div>

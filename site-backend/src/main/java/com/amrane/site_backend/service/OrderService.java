@@ -44,6 +44,38 @@ public class OrderService {
         return orderRepository.findByEmail(email);
     }
     
+    public Page<Order> getOrdersByEmail(String email, Pageable pageable) {
+        Page<Order> result = orderRepository.findByEmailPaged(email, pageable);
+        // Initialize lazy collections to avoid LazyInitializationException
+        result.getContent().forEach(this::initializeLazyCollections);
+        return result;
+    }
+    
+    public Page<Order> getOrdersByPhone(String phone, Pageable pageable) {
+        System.out.println("OrderService.getOrdersByPhone called with phone: " + phone);
+        try {
+            // Sanitize phone number to ensure it's only digits
+            String sanitizedPhone = phone.replaceAll("\\D", "");
+            System.out.println("Sanitized phone: " + sanitizedPhone);
+            
+            Page<Order> result = orderRepository.findByPhone(sanitizedPhone, pageable);
+            System.out.println("Repository returned " + result.getTotalElements() + " orders");
+            
+            if (result.getTotalElements() == 0) {
+                System.out.println("No orders found for phone: " + sanitizedPhone);
+            } else {
+                // Initialize lazy collections to avoid LazyInitializationException
+                result.getContent().forEach(this::initializeLazyCollections);
+            }
+            
+            return result;
+        } catch (Exception e) {
+            System.err.println("Error in OrderService.getOrdersByPhone: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
+    }
+    
     public Page<Order> getOrdersByStatus(Order.OrderStatus status, Pageable pageable) {
         return orderRepository.findByStatus(status, pageable);
     }
@@ -95,6 +127,15 @@ public class OrderService {
         return orderRepository.save(order);
     }
     
+    public Order updateOrderDeliveryDays(Long id, Integer deliveryDays) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Commande non trouvée avec l'ID: " + id));
+        
+        order.setDeliveryDays(deliveryDays);
+        
+        return orderRepository.save(order);
+    }
+    
     public Order updateOrder(Long id, Order orderDetails) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Commande non trouvée avec l'ID: " + id));
@@ -116,6 +157,20 @@ public class OrderService {
                 .orElseThrow(() -> new RuntimeException("Commande non trouvée avec l'ID: " + id));
         
         orderRepository.delete(order);
+    }
+    
+    private void initializeLazyCollections(Order order) {
+        if (order != null && order.getItems() != null) {
+            // Force initialization of lazy collection
+            order.getItems().size();
+            // Initialize each order item's product
+            order.getItems().forEach(item -> {
+                if (item.getProduct() != null) {
+                    // Force initialization of product lazy fields if any
+                    item.getProduct().getName();
+                }
+            });
+        }
     }
     
     private String generateOrderNumber() {

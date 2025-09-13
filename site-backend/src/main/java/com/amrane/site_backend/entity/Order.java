@@ -82,6 +82,11 @@ public class Order {
     @Column(name = "delivery_adresse", nullable = false)
     private String deliveryAdresse;
     
+    @Min(value = 1, message = "Le nombre de jours de livraison doit être au moins 1")
+    @Max(value = 30, message = "Le nombre de jours de livraison ne peut pas dépasser 30")
+    @Column(name = "delivery_days", nullable = false)
+    private Integer deliveryDays = 5; // Default 5 working days
+    
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
     

@@ -33,6 +33,12 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findByProductIdAndRatingAndApprovedTrueOrderByCreatedAtDesc(@Param("productId") Long productId, @Param("rating") Integer rating);
     
     /**
+     * Find all reviews by rating for a specific product with pagination
+     */
+    @Query("SELECT r FROM Review r WHERE r.product.id = :productId AND r.rating = :rating AND r.approved = true ORDER BY r.createdAt DESC")
+    Page<Review> findByProductIdAndRatingAndApprovedTrueOrderByCreatedAtDesc(@Param("productId") Long productId, @Param("rating") Integer rating, Pageable pageable);
+    
+    /**
      * Find all reviews by customer email
      */
     List<Review> findByCustomerEmailOrderByCreatedAtDesc(String customerEmail);
