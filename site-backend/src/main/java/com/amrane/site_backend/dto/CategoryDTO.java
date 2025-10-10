@@ -31,6 +31,9 @@ public class CategoryDTO {
     @Size(min = 2, max = 100, message = "Slug must be between 2 and 100 characters")
     private String slug;
 
+    @Schema(description = "Whether the category is active or not", example = "true")
+    private Boolean active = true;
+
     // Constructors
     public CategoryDTO() {}
 
@@ -42,6 +45,18 @@ public class CategoryDTO {
         this.icon = icon;
         this.productCount = productCount;
         this.slug = slug;
+        this.active = true;
+    }
+
+    public CategoryDTO(Long id, String name, String description, String image, String icon, Integer productCount, String slug, Boolean active) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.image = image;
+        this.icon = icon;
+        this.productCount = productCount;
+        this.slug = slug;
+        this.active = active;
     }
 
     // Getters and Setters
@@ -101,6 +116,14 @@ public class CategoryDTO {
         this.slug = slug;
     }
 
+    public Boolean getActive() {
+        return active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
+    }
+
     @Override
     public String toString() {
         return "CategoryDTO{" +
@@ -111,6 +134,7 @@ public class CategoryDTO {
                 ", icon='" + icon + '\'' +
                 ", productCount=" + productCount +
                 ", slug='" + slug + '\'' +
+                ", active=" + active +
                 '}';
     }
 }

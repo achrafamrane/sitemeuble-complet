@@ -112,6 +112,7 @@ public class CategoryService {
         existingCategory.setIcon(categoryDTO.getIcon());
         existingCategory.setProductCount(categoryDTO.getProductCount());
         existingCategory.setSlug(categoryDTO.getSlug());
+        existingCategory.setActive(categoryDTO.getActive());
 
         Category updatedCategory = categoryRepository.save(existingCategory);
         return convertToDTO(updatedCategory);
@@ -162,7 +163,8 @@ public class CategoryService {
                 category.getImage(),
                 category.getIcon(),
                 category.getProductCount(),
-                category.getSlug()
+                category.getSlug(),
+                category.getActive()
         );
     }
 
@@ -177,6 +179,112 @@ public class CategoryService {
         category.setIcon(categoryDTO.getIcon());
         category.setProductCount(categoryDTO.getProductCount());
         category.setSlug(categoryDTO.getSlug());
+        category.setActive(categoryDTO.getActive());
         return category;
+    }
+
+    /**
+     * Get all active categories ordered by name
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryDTO> getActiveCategories() {
+        List<Category> categories = categoryRepository.findAllByActiveTrueOrderByNameAsc();
+        return categories.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get all inactive categories ordered by name
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryDTO> getInactiveCategories() {
+        List<Category> categories = categoryRepository.findAllByActiveFalseOrderByNameAsc();
+        return categories.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get active categories ordered by product count (most popular first)
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryDTO> getActiveCategoriesOrderedByProductCount() {
+        List<Category> categories = categoryRepository.findAllByActiveTrueOrderByProductCountDesc();
+        return categories.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get active category by slug
+     */
+    @Transactional(readOnly = true)
+    public Optional<CategoryDTO> getActiveCategoryBySlug(String slug) {
+        return categoryRepository.findBySlugAndActiveTrue(slug)
+                .map(this::convertToDTO);
+    }
+
+    /**
+     * Search active categories by name or description
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryDTO> searchActiveCategories(String searchTerm) {
+        List<Category> categories = categoryRepository.searchActiveByNameOrDescription(searchTerm);
+        return categories.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Toggle category active status
+     */
+    public CategoryDTO toggleCategoryStatus(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Category not found with id: " + id));
+        
+        category.setActive(!category.getActive());
+        Category updatedCategory = categoryRepository.save(category);
+        return convertToDTO(updatedCategory);
+    }
+
+    /**
+     * Activate a category
+     */
+    public CategoryDTO activateCategory(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Category not found with id: " + id));
+        
+        category.setActive(true);
+        Category updatedCategory = categoryRepository.save(category);
+        return convertToDTO(updatedCategory);
+    }
+
+    /**
+     * Deactivate a category
+     */
+    public CategoryDTO deactivateCategory(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Category not found with id: " + id));
+        
+        category.setActive(false);
+        Category updatedCategory = categoryRepository.save(category);
+        return convertToDTO(updatedCategory);
+    }
+
+    /**
+     * Get count of active categories
+     */
+    @Transactional(readOnly = true)
+    public long getActiveCategoriesCount() {
+        return categoryRepository.countByActiveTrue();
+    }
+
+    /**
+     * Get count of inactive categories
+     */
+    @Transactional(readOnly = true)
+    public long getInactiveCategoriesCount() {
+        return categoryRepository.countByActiveFalse();
     }
 }

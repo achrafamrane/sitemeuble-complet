@@ -8,6 +8,7 @@ export interface Category {
   icon: string
   productCount: number
   slug: string
+  active: boolean
 }
 
 interface CategoriesState {
@@ -29,7 +30,7 @@ export const fetchCategories = createAsyncThunk("categories/fetchCategories", as
   try {
     
     const startTime = Date.now();
-    const response = await fetch(`${API_BASE_URL}/categories`);
+    const response = await fetch(`${API_BASE_URL}/categories/active`);
     const endTime = Date.now();
     
     
@@ -55,6 +56,7 @@ export const fetchCategories = createAsyncThunk("categories/fetchCategories", as
         icon: item.icon,
         productCount: item.productCount,
         slug: item.slug,
+        active: item.active !== undefined ? item.active : true, // Default to true if not provided
       };
     });
     

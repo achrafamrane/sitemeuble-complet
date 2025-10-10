@@ -47,7 +47,7 @@ export default function CartPage() {
           <ShoppingBag className="w-24 h-24 text-gray-400 mx-auto mb-6" />
           <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("cart.empty") as string}</h1>
           <p className="text-xl text-gray-600 mb-8">{t("cart.emptyDescription") as string}</p>
-          <Button asChild size="lg" className="bg-blue-600 hover:bg-blue-700">
+          <Button asChild size="lg">
             <Link href="/produits">
               {t("common.discoverProducts") as string}
               <ArrowRight className="ml-2 w-5 h-5" />
@@ -67,9 +67,8 @@ export default function CartPage() {
               {t("cart.title") as string} ({t("common.productsCount", { count: itemCount }) as string})
             </h1>
             <Button
-              variant="outline"
+              variant="destructive"
               onClick={handleClearCart}
-              className="text-red-600 border-red-600 hover:bg-red-50 bg-transparent"
             >
               <Trash2 className="w-4 h-4 mr-2" />
               {t("cart.clearCart") as string}
@@ -186,14 +185,14 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <Button asChild size="lg" className="w-full bg-blue-600 hover:bg-blue-700 mb-4">
+                <Button asChild size="lg" className="w-full mb-4">
                   <Link href="/finaliser-commande">
                     {t("cart.checkoutButton") as string}
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Link>
                 </Button>
 
-                <Button asChild variant="outline" size="lg" className="w-full bg-transparent">
+                <Button asChild variant="outline" size="lg" className="w-full">
                   <Link href="/produits">{t("cart.continueShoppingButton") as string}</Link>
                 </Button>
 

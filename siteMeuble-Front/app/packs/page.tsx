@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Search, Package, Star, ShoppingCart, Eye } from "lucide-react"
+import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 
 export default function PacksPage() {
   const { t, i18n } = useTranslation()
@@ -156,6 +157,14 @@ export default function PacksPage() {
                     </p>
                   </div>
 
+                  {/* Delivery Company */}
+                  <div className="mb-4">
+                    <DeliveryCompanyDisplay 
+                      deliveryCompany={pack.deliveryCompany}
+                      className="text-sm"
+                    />
+                  </div>
+
                   {/* Validity */}
                   {pack.validUntil && (
                     <div className="text-xs text-gray-500 mb-4">
@@ -165,7 +174,7 @@ export default function PacksPage() {
 
                   {/* Actions */}
                   <div className="flex gap-3">
-                    <Button asChild className="flex-1" disabled={!pack.isAvailable}>
+                    <Button variant="order" asChild className="flex-1" disabled={!pack.isAvailable}>
                       <Link href={`/commander?packId=${pack.id}&type=pack`}>
                         <ShoppingCart className="w-4 h-4 mr-2" />
                         {t("common.orderNow")}

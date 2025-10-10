@@ -1,6 +1,7 @@
 package com.amrane.site_backend.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -17,6 +18,9 @@ public class WilayaDTO {
     
     private List<String> communes;
     
+    @NotNull(message = "Region is required")
+    private String region;
+    
     // Constructors
     public WilayaDTO() {}
     
@@ -31,6 +35,21 @@ public class WilayaDTO {
         this.code = code;
         this.name = name;
         this.communes = communes;
+    }
+    
+    public WilayaDTO(Long id, String code, String name, List<String> communes, String region) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.communes = communes;
+        this.region = region;
+    }
+    
+    public WilayaDTO(String code, String name, List<String> communes, String region) {
+        this.code = code;
+        this.name = name;
+        this.communes = communes;
+        this.region = region;
     }
     
     // Getters and Setters
@@ -66,6 +85,14 @@ public class WilayaDTO {
         this.communes = communes;
     }
     
+    public String getRegion() {
+        return region;
+    }
+    
+    public void setRegion(String region) {
+        this.region = region;
+    }
+    
     @Override
     public String toString() {
         return "WilayaDTO{" +
@@ -73,6 +100,7 @@ public class WilayaDTO {
                 ", code='" + code + '\'' +
                 ", name='" + name + '\'' +
                 ", communes=" + communes +
+                ", region='" + region + '\'' +
                 '}';
     }
 }

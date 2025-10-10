@@ -13,12 +13,13 @@ export default function CategoriesSection() {
   const { items: categories } = useSelector((state: RootState) => state.categories)
   const isRTL = i18n.language === "ar"
 
-  // Get first 6 categories
-  const displayCategories = categories.slice(0, 6)
+  // Filter only active categories and get first 6
+  const activeCategories = categories.filter(category => category.active)
+  const displayCategories = activeCategories.slice(0, 6)
 
   return (
     <section className="py-16 bg-white">
-      {/* Main container with responsive padding 
+      {/* Main container with responsive padding */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }} // Start invisible and 20px below
@@ -76,7 +77,7 @@ export default function CategoriesSection() {
             </Link>
           </Button>
         </motion.div>
-      </div>*/}
+      </div>
     </section>
   )
 }

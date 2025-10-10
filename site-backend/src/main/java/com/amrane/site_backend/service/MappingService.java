@@ -64,6 +64,12 @@ public class MappingService {
         dto.setStorage(product.getStorage());
         dto.setIdealUse(product.getIdealUse());
         dto.setConditionPaiement(product.getConditionPaiement() != null ? product.getConditionPaiement().name() : null);
+        dto.setActive(product.getActive());
+        dto.setDeliveryCompany(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : null);
+        
+        // Debug logging for delivery company
+        System.out.println("MappingService: Product '" + product.getName() + "' delivery company: " + 
+                          (product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : "NULL"));
         
         return dto;
     }
@@ -84,6 +90,7 @@ public class MappingService {
         dto.setIcon(category.getIcon());
         dto.setProductCount(category.getProductCount());
         dto.setSlug(category.getSlug());
+        dto.setActive(category.getActive());
         
         return dto;
     }
@@ -131,6 +138,7 @@ public class MappingService {
         dto.setCategory(pack.getCategory());
         dto.setIsAvailable(pack.getIsAvailable());
         dto.setValidUntil(pack.getValidUntil());
+        dto.setDeliveryCompany(pack.getDeliveryCompany() != null ? pack.getDeliveryCompany().getName() : null);
         
         return dto;
     }
@@ -146,6 +154,7 @@ public class MappingService {
         dto.setStatus(order.getStatus() != null ? order.getStatus().name() : null);
         dto.setCreatedAt(order.getCreatedAt());
         dto.setDeliveryDays(order.getDeliveryDays());
+        dto.setDeliveryCompany(order.getDeliveryCompany() != null ? order.getDeliveryCompany().getName() : null);
         
         // Convertir l'adresse
         OrderAddressDTO addressDTO = new OrderAddressDTO();

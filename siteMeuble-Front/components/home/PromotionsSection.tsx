@@ -59,7 +59,7 @@ export default function PromotionsSection() {
                   </div>
                   <Button
                     asChild
-                    className="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-full transition-all duration-300 transform hover:scale-105"
+                    className="w-full"
                   >
                     <Link href="/promotions">
                       {t("promotions.takeAdvantage")}
@@ -81,7 +81,7 @@ export default function PromotionsSection() {
         >
           <Button
             asChild
-            className="bg-red-500 hover:bg-red-600 text-white font-semibold px-8 py-4 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg"
+            className="px-8 py-4"
           >
             <Link href="/promotions">
               {t("promotions.viewAllPromotions")}

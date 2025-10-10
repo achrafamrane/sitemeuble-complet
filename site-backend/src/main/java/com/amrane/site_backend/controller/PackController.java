@@ -1,7 +1,10 @@
 package com.amrane.site_backend.controller;
 
+import com.amrane.site_backend.dto.PackDTO;
 import com.amrane.site_backend.entity.Pack;
 import com.amrane.site_backend.service.PackService;
+import com.amrane.site_backend.service.MappingService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/packs")
@@ -19,47 +23,68 @@ public class PackController {
     @Autowired
     private PackService packService;
     
+    @Autowired
+    private MappingService mappingService;
+    
     @GetMapping
-    public ResponseEntity<List<Pack>> getAllPacks() {
+    public ResponseEntity<List<PackDTO>> getAllPacks() {
         List<Pack> packs = packService.getAllPacks();
-        return ResponseEntity.ok(packs);
+        List<PackDTO> packDTOs = packs.stream()
+                .map(mappingService::toPackDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(packDTOs);
     }
     
     @GetMapping("/available")
-    public ResponseEntity<List<Pack>> getAvailablePacks() {
+    public ResponseEntity<List<PackDTO>> getAvailablePacks() {
         List<Pack> packs = packService.getAvailablePacks();
-        return ResponseEntity.ok(packs);
+        List<PackDTO> packDTOs = packs.stream()
+                .map(mappingService::toPackDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(packDTOs);
     }
     
     @GetMapping("/valid")
-    public ResponseEntity<List<Pack>> getValidPacks() {
+    public ResponseEntity<List<PackDTO>> getValidPacks() {
         List<Pack> packs = packService.getValidPacks();
-        return ResponseEntity.ok(packs);
+        List<PackDTO> packDTOs = packs.stream()
+                .map(mappingService::toPackDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(packDTOs);
     }
     
     @GetMapping("/category/{category}")
-    public ResponseEntity<List<Pack>> getPacksByCategory(@PathVariable String category) {
+    public ResponseEntity<List<PackDTO>> getPacksByCategory(@PathVariable String category) {
         List<Pack> packs = packService.getPacksByCategory(category);
-        return ResponseEntity.ok(packs);
+        List<PackDTO> packDTOs = packs.stream()
+                .map(mappingService::toPackDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(packDTOs);
     }
     
     @GetMapping("/savings")
-    public ResponseEntity<List<Pack>> getPacksOrderBySavings() {
+    public ResponseEntity<List<PackDTO>> getPacksOrderBySavings() {
         List<Pack> packs = packService.getPacksOrderBySavings();
-        return ResponseEntity.ok(packs);
+        List<PackDTO> packDTOs = packs.stream()
+                .map(mappingService::toPackDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(packDTOs);
     }
     
     @GetMapping("/search")
-    public ResponseEntity<List<Pack>> searchPacksByName(@RequestParam String name) {
+    public ResponseEntity<List<PackDTO>> searchPacksByName(@RequestParam String name) {
         List<Pack> packs = packService.searchPacksByName(name);
-        return ResponseEntity.ok(packs);
+        List<PackDTO> packDTOs = packs.stream()
+                .map(mappingService::toPackDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(packDTOs);
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<Pack> getPackById(@PathVariable Long id) {
+    public ResponseEntity<PackDTO> getPackById(@PathVariable Long id) {
         Optional<Pack> pack = packService.getPackById(id);
-        return pack.map(ResponseEntity::ok)
-                   .orElse(ResponseEntity.notFound().build());
+        return pack.map(p -> ResponseEntity.ok(mappingService.toPackDTO(p)))
+                .orElse(ResponseEntity.notFound().build());
     }
     
     @PostMapping
@@ -124,6 +149,37 @@ public class PackController {
             return ResponseEntity.ok(pack);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
+        }
+    }
+    
+    @Operation(summary = "Get packs by delivery company", description = "Returns all available packs for a specific delivery company")
+    @GetMapping("/delivery-company/{deliveryCompanyName}")
+    public ResponseEntity<List<PackDTO>> getPacksByDeliveryCompany(@PathVariable String deliveryCompanyName) {
+        try {
+            List<Pack> packs = packService.getAllPacks();
+            List<PackDTO> packDTOs = packs.stream()
+                    .filter(pack -> pack.getDeliveryCompany() != null && 
+                            pack.getDeliveryCompany().getName().equalsIgnoreCase(deliveryCompanyName))
+                    .map(mappingService::toPackDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(packDTOs);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    @Operation(summary = "Get packs without delivery company", description = "Returns all available packs that don't have a delivery company assigned")
+    @GetMapping("/no-delivery-company")
+    public ResponseEntity<List<PackDTO>> getPacksWithoutDeliveryCompany() {
+        try {
+            List<Pack> packs = packService.getAllPacks();
+            List<PackDTO> packDTOs = packs.stream()
+                    .filter(pack -> pack.getDeliveryCompany() == null)
+                    .map(mappingService::toPackDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(packDTOs);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 }

@@ -3,9 +3,12 @@ package com.amrane.site_backend.config;
 import com.amrane.site_backend.entity.*;
 import com.amrane.site_backend.dto.*;
 import com.amrane.site_backend.service.*;
+import com.amrane.site_backend.repository.DeliveryCompanyRepository;
 import com.amrane.site_backend.repository.ProductColorRepository;
+import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -13,8 +16,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 @Component
+@org.springframework.context.annotation.DependsOn({"productService", "categoryService", "mappingService"})
 public class DataInitializer implements CommandLineRunner {
     
     @Autowired
@@ -38,6 +43,18 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private ReviewService reviewService;
     
+    @Autowired
+    private DeliveryCompanyService deliveryCompanyService;
+    
+    @Autowired
+    private DeliveryCompanyRepository deliveryCompanyRepository;
+    
+    @Autowired
+    private DeliveryPriceService deliveryPriceService;
+    
+    @Autowired
+    private WilayaRepository wilayaRepository;
+    
     @Override
     public void run(String... args) throws Exception {
         System.out.println("DataInitializer: Starting initialization...");
@@ -48,14 +65,50 @@ public class DataInitializer implements CommandLineRunner {
             List<CategoryDTO> existingCategories = categoryService.getAllCategories();
             System.out.println("DataInitializer: Found " + existingCategories.size() + " existing categories");
             
-            if (existingCategories.isEmpty()) {
-                System.out.println("DataInitializer: No categories found, initializing data...");
+            // Check if products exist
+            long productCount = productService.getActiveProductsCount();
+            System.out.println("DataInitializer: Found " + productCount + " existing products");
+            
+            if (existingCategories.isEmpty() || productCount == 0) {
+                System.out.println("DataInitializer: No categories or products found, initializing data...");
                 initializeData();
             } else {
-                System.out.println("DataInitializer: Categories already exist, skipping initialization");
+                System.out.println("DataInitializer: Categories and products already exist, skipping initialization");
             }
         } catch (Exception e) {
-            System.err.println("DataInitializer: Error checking categories: " + e.getMessage());
+            System.err.println("DataInitializer: Error checking categories/products: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        try {
+            // Check if products exist and create them if needed
+            long productCount = productService.getActiveProductsCount();
+            System.out.println("DataInitializer: Checking products - found " + productCount + " existing products");
+            
+            if (productCount == 0) {
+                System.out.println("DataInitializer: No products found, creating products...");
+                // Ensure categories exist before creating products
+                List<CategoryDTO> existingCategories = categoryService.getAllCategories();
+                if (existingCategories.isEmpty()) {
+                    System.out.println("DataInitializer: No categories found, creating categories first...");
+                    createCategories();
+                }
+                // Ensure delivery companies exist before creating products
+                long deliveryCompanyCount = deliveryCompanyService.getDeliveryCompaniesCount();
+                if (deliveryCompanyCount == 0) {
+                    System.out.println("DataInitializer: No delivery companies found, creating delivery companies first...");
+                    initializeDeliveryCompanies();
+                }
+                createProducts();
+                createPacks();
+            } else {
+                System.out.println("DataInitializer: Products already exist, skipping product creation");
+            }
+            
+            // Initialize delivery prices
+            initializeDeliveryPrices();
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error checking/creating products: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -73,6 +126,23 @@ public class DataInitializer implements CommandLineRunner {
             }
         } catch (Exception e) {
             System.err.println("DataInitializer: Error checking wilayas: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        try {
+            // Initialiser les compagnies de livraison si la base est vide
+            System.out.println("DataInitializer: Checking if delivery companies are empty...");
+            long deliveryCompanyCount = deliveryCompanyService.getDeliveryCompaniesCount();
+            System.out.println("DataInitializer: Found " + deliveryCompanyCount + " existing delivery companies");
+            
+            if (deliveryCompanyCount == 0) {
+                System.out.println("DataInitializer: No delivery companies found, initializing delivery companies...");
+                initializeDeliveryCompanies();
+            } else {
+                System.out.println("DataInitializer: Delivery companies already exist, skipping initialization");
+            }
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error checking delivery companies: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -122,6 +192,7 @@ public class DataInitializer implements CommandLineRunner {
         category.setIcon(categoryDTO.getIcon());
         category.setProductCount(categoryDTO.getProductCount());
         category.setSlug(categoryDTO.getSlug());
+        category.setActive(categoryDTO.getActive());
         return category;
     }
     
@@ -167,6 +238,8 @@ public class DataInitializer implements CommandLineRunner {
     }
     
     private void createProducts() {
+        System.out.println("DataInitializer: Starting product creation...");
+        
         // Récupérer les catégories - convert DTOs to entities for Product creation
         CategoryDTO canapesDTO = categoryService.getCategoryBySlug("canapes").orElse(null);
         CategoryDTO tablesBassesDTO = categoryService.getCategoryBySlug("tables-basses").orElse(null);
@@ -174,6 +247,19 @@ public class DataInitializer implements CommandLineRunner {
         CategoryDTO bureauxDTO = categoryService.getCategoryBySlug("bureaux").orElse(null);
         CategoryDTO chambresDTO = categoryService.getCategoryBySlug("chambres-a-coucher").orElse(null);
         CategoryDTO ensemblesDTO = categoryService.getCategoryBySlug("ensembles").orElse(null);
+        
+        // Check if all required categories exist
+        if (canapesDTO == null || tablesBassesDTO == null || armoiresDTO == null || 
+            bureauxDTO == null || chambresDTO == null || ensemblesDTO == null) {
+            System.err.println("DataInitializer: Error - Some categories are missing!");
+            System.err.println("Canapes: " + (canapesDTO != null ? "OK" : "MISSING"));
+            System.err.println("Tables basses: " + (tablesBassesDTO != null ? "OK" : "MISSING"));
+            System.err.println("Armoires: " + (armoiresDTO != null ? "OK" : "MISSING"));
+            System.err.println("Bureaux: " + (bureauxDTO != null ? "OK" : "MISSING"));
+            System.err.println("Chambres: " + (chambresDTO != null ? "OK" : "MISSING"));
+            System.err.println("Ensembles: " + (ensemblesDTO != null ? "OK" : "MISSING"));
+            return;
+        }
         
         // Convert DTOs to entities
         Category canapes = convertCategoryDTOToEntity(canapesDTO);
@@ -183,6 +269,10 @@ public class DataInitializer implements CommandLineRunner {
         Category chambres = convertCategoryDTOToEntity(chambresDTO);
         Category ensembles = convertCategoryDTOToEntity(ensemblesDTO);
         
+        // Get delivery companies for assignment
+        List<DeliveryCompanyDTO> deliveryCompanies = deliveryCompanyService.getAllDeliveryCompanies();
+        System.out.println("DataInitializer: Found " + deliveryCompanies.size() + " delivery companies for assignment");
+        
         Product[] products = {
             new Product(null, "Canapé d'angle moderne", 
                        "Canapé d'angle spacieux et confortable avec revêtement en tissu de haute qualité. Parfait pour les grands salons, il offre un excellent confort et un design contemporain.",
@@ -191,7 +281,34 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 220 x 160 x 85 cm\nMatériau: Tissu polyester\nPoids: 45 kg\nGarantie: 2 ans",
                        "Coussins déhoussables, Structure en bois massif, Mousse haute densité, Pieds antidérapants",
                        "220 x 160 x 85 cm", "Tissu polyester", null, null, null, "Moderne", null, "Salon, séjour",
-                       ConditionPaiement.APRES_LIVRAISON, canapes, null, null, null, null, null),
+                       ConditionPaiement.APRES_LIVRAISON, true, canapes, null, null, null, null, null, null),
+            
+            new Product(null, "Canapé 3 places en cuir", 
+                       "Canapé 3 places élégant en cuir véritable. Design classique et intemporel qui apporte du raffinement à votre salon.",
+                       new BigDecimal("95000"), new BigDecimal("85000"), new BigDecimal("95000"),
+                       "/placeholder.svg?height=400&width=400&text=Canapé+cuir", true, new BigDecimal("4.7"), 32, true,
+                       "Dimensions: 200 x 90 x 85 cm\nMatériau: Cuir véritable\nPoids: 55 kg\nGarantie: 3 ans",
+                       "Cuir véritable, Structure en bois massif, Mousse haute densité, Pieds en métal",
+                       "200 x 90 x 85 cm", "Cuir véritable", null, null, null, "Classique", null, "Salon, séjour",
+                       ConditionPaiement.APRES_LIVRAISON, true, canapes, null, null, null, null, null, null),
+            
+            new Product(null, "Canapé convertible 2 places", 
+                       "Canapé convertible 2 places qui se transforme en lit d'appoint. Idéal pour les petits espaces et les invités.",
+                       new BigDecimal("65000"), new BigDecimal("55000"), new BigDecimal("65000"),
+                       "/placeholder.svg?height=400&width=400&text=Canapé+convertible", true, new BigDecimal("4.3"), 19, true,
+                       "Dimensions: 160 x 90 x 85 cm (lit: 160 x 200 cm)\nMatériau: Tissu résistant\nPoids: 40 kg\nGarantie: 2 ans",
+                       "Mécanisme convertible, Tissu résistant, Mousse haute densité, Pieds antidérapants",
+                       "160 x 90 x 85 cm", "Tissu résistant", null, null, null, "Moderne", null, "Salon, chambre d'amis",
+                       ConditionPaiement.SUR_COMMANDE, true, canapes, null, null, null, null, null, null),
+            
+            new Product(null, "Canapé en L design", 
+                       "Canapé en L moderne avec design épuré. Parfait pour les espaces contemporains, il allie confort et esthétique.",
+                       new BigDecimal("78000"), new BigDecimal("68000"), new BigDecimal("78000"),
+                       "/placeholder.svg?height=400&width=400&text=Canapé+L", true, new BigDecimal("4.4"), 26, true,
+                       "Dimensions: 240 x 180 x 85 cm\nMatériau: Tissu microfibre\nPoids: 50 kg\nGarantie: 2 ans",
+                       "Forme en L, Tissu microfibre, Structure en bois massif, Mousse haute densité",
+                       "240 x 180 x 85 cm", "Tissu microfibre", null, null, null, "Moderne", null, "Salon, séjour",
+                       ConditionPaiement.APRES_LIVRAISON, true, canapes, null, null, null, null, null, null),
             
             new Product(null, "Table basse en verre trempé",
                        "Table basse élégante avec plateau en verre trempé et pieds en métal chromé. Design moderne et minimaliste qui s'adapte à tous les intérieurs.",
@@ -200,7 +317,25 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 120 x 60 x 45 cm\nMatériau: Verre trempé, métal chromé\nPoids: 25 kg\nGarantie: 1 an",
                        "Verre sécurit, Pieds antidérapants, Facile à nettoyer, Design moderne",
                        "120 x 60 x 45 cm", "Verre trempé, métal chromé", null, null, null, "Minimaliste", null, "Salon, bureau",
-                       ConditionPaiement.SUR_COMMANDE, tablesBasses, null, null, null, null, null),
+                       ConditionPaiement.SUR_COMMANDE, true, tablesBasses, null, null, null, null, null, null),
+            
+            new Product(null, "Table basse en bois massif",
+                       "Table basse en bois massif de chêne avec finition naturelle. Apporte chaleur et authenticité à votre salon.",
+                       new BigDecimal("35000"), new BigDecimal("30000"), new BigDecimal("35000"),
+                       "/placeholder.svg?height=400&width=400&text=Table+bois", true, new BigDecimal("4.6"), 22, true,
+                       "Dimensions: 130 x 70 x 45 cm\nMatériau: Bois de chêne massif\nPoids: 35 kg\nGarantie: 2 ans",
+                       "Bois massif, Finition naturelle, Pieds en bois, Surface traitée",
+                       "130 x 70 x 45 cm", "Bois de chêne massif", null, null, null, "Rustique", null, "Salon, séjour",
+                       ConditionPaiement.APRES_LIVRAISON, true, tablesBasses, null, null, null, null, null, null),
+            
+            new Product(null, "Table basse avec rangement",
+                       "Table basse moderne avec compartiments de rangement intégrés. Idéale pour organiser vos magazines et objets du quotidien.",
+                       new BigDecimal("28000"), null, new BigDecimal("28000"),
+                       "/placeholder.svg?height=400&width=400&text=Table+rangement", true, new BigDecimal("4.1"), 15, true,
+                       "Dimensions: 110 x 55 x 40 cm\nMatériau: MDF laqué\nPoids: 20 kg\nGarantie: 1 an",
+                       "Compartiments de rangement, MDF laqué, Pieds en métal, Design fonctionnel",
+                       "110 x 55 x 40 cm", "MDF laqué", null, null, null, "Moderne", "Compartiments de rangement", "Salon, bureau",
+                       ConditionPaiement.SUR_COMMANDE, true, tablesBasses, null, null, null, null, null, null),
             
             new Product(null, "Armoire 3 portes avec miroir",
                        "Grande armoire avec 3 portes, étagères ajustables et barre de penderie. Une porte avec miroir intégré pour plus de praticité.",
@@ -209,7 +344,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 180 x 200 x 60 cm\nMatériau: Panneau de particules mélaminé\nPoids: 85 kg\nGarantie: 3 ans",
                        "3 portes battantes, Étageres ajustables, Barre de penderie, Miroir intégré",
                        "180 x 200 x 60 cm", "Panneau de particules mélaminé", "3 portes", "Armoire penderie", null, "Classique", null, "Chambre, dressing",
-                       ConditionPaiement.AVANT_LIVRAISON, armoires, null, null, null, null, null),
+                       ConditionPaiement.AVANT_LIVRAISON, true, armoires, null, null, null, null, null, null),
             
             new Product(null, "Bureau d'angle ergonomique",
                        "Bureau d'angle spacieux avec tiroirs et espace de rangement optimisé. Idéal pour le télétravail ou les étudiants.",
@@ -218,7 +353,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Dimensions: 140 x 120 x 75 cm\nMatériau: MDF laqué\nPoids: 35 kg\nGarantie: 2 ans",
                        "Forme en L, 3 tiroirs, Passe-câbles, Surface anti-rayures",
                        "140 x 120 x 75 cm", "MDF laqué", "3 tiroirs", null, null, "Moderne", "Tiroirs et étagères", "Bureau, étude",
-                       ConditionPaiement.SUR_COMMANDE, bureaux, null, null, null, null, null),
+                       ConditionPaiement.SUR_COMMANDE, true, bureaux, null, null, null, null, null, null),
             
             new Product(null, "Ensemble chambre complète",
                        "Ensemble complet pour chambre : lit 160x200, 2 chevets, commode et armoire. Style moderne et élégant.",
@@ -227,7 +362,7 @@ public class DataInitializer implements CommandLineRunner {
                        "Lit: 160 x 200 cm\nArmoire: 180 x 200 x 60 cm\nCommode: 120 x 80 x 45 cm\nMatériau: Panneau de particules mélaminé\nGarantie: 5 ans",
                        "Lit avec tête de lit, 2 tables de chevet, Commode 6 tiroirs, Armoire 3 portes",
                        "Lit: 160 x 200 cm", "Panneau de particules mélaminé", "Commode 6 tiroirs, Armoire 3 portes", null, null, "Moderne", "Armoire et commode", "Chambre à coucher",
-                       ConditionPaiement.APRES_LIVRAISON, chambres, null, null, null, null, null),
+                       ConditionPaiement.APRES_LIVRAISON, true, chambres, null, null, null, null, null, null),
             
             new Product(null, "Ensemble salon complet",
                        "Ensemble salon : canapé 3 places, 2 fauteuils, table basse et meuble TV. Harmonie parfaite pour votre salon.",
@@ -236,14 +371,33 @@ public class DataInitializer implements CommandLineRunner {
                        "Canapé: 200 x 90 x 85 cm\nFauteuils: 80 x 90 x 85 cm (x2)\nTable basse: 120 x 60 x 45 cm\nMeuble TV: 150 x 45 x 50 cm\nMatériau: Tissu et bois massif\nGarantie: 3 ans",
                        "Canapé 3 places, 2 fauteuils assortis, Table basse, Meuble TV avec rangements",
                        "Canapé: 200 x 90 x 85 cm", "Tissu et bois massif", null, null, null, "Moderne", "Meuble TV avec rangements", "Salon, séjour",
-                       ConditionPaiement.APRES_LIVRAISON, ensembles, null, null, null, null, null)
+                       ConditionPaiement.APRES_LIVRAISON, true, ensembles, null, null, null, null, null, null)
         };
         
         for (Product product : products) {
-            Product savedProduct = productService.createProduct(product);
-            // Add colors to the product
-            addColorsToProduct(savedProduct);
+            try {
+                // Assign delivery company before creating the product
+                DeliveryCompanyDTO selectedCompany = selectDeliveryCompanyForProduct(product, deliveryCompanies);
+                if (selectedCompany != null) {
+                    Optional<DeliveryCompany> deliveryCompanyEntity = deliveryCompanyRepository.findByNameIgnoreCase(selectedCompany.getName());
+                    if (deliveryCompanyEntity.isPresent()) {
+                        product.setDeliveryCompany(deliveryCompanyEntity.get());
+                        System.out.println("DataInitializer: Pre-assigning delivery company '" + selectedCompany.getName() + "' to product: " + product.getName());
+                    }
+                }
+                
+                Product savedProduct = productService.createProduct(product);
+                System.out.println("DataInitializer: Successfully created product: " + savedProduct.getName());
+                
+                // Add colors to the product
+                addColorsToProduct(savedProduct);
+            } catch (Exception e) {
+                System.err.println("DataInitializer: Error creating product '" + product.getName() + "': " + e.getMessage());
+                e.printStackTrace();
+            }
         }
+        
+        System.out.println("DataInitializer: Product creation completed!");
     }
     
     private void createPromotions() {
@@ -294,38 +448,53 @@ public class DataInitializer implements CommandLineRunner {
     }
     
     private void createPacks() {
+        // Get delivery companies for assignment
+        List<DeliveryCompanyDTO> deliveryCompanies = deliveryCompanyService.getAllDeliveryCompanies();
+        System.out.println("DataInitializer: Found " + deliveryCompanies.size() + " delivery companies for pack assignment");
+        
         Pack[] packs = {
             new Pack(null, "Pack Salon Complet",
                     "Ensemble complet pour votre salon : canapé 3 places, table basse et meuble TV",
                     "/placeholder.svg?height=300&width=600&text=Pack+Salon",
                     new BigDecimal("199000"), new BigDecimal("159000"), new BigDecimal("40000"),
                     "Canapé 3 places en tissu, Table basse en verre trempé, Meuble TV avec rangements, Livraison et montage inclus",
-                    "salon", true, LocalDateTime.now().plusDays(60), null),
+                    "salon", true, LocalDateTime.now().plusDays(60), null, null),
             
             new Pack(null, "Pack Chambre Parentale",
                     "Tout le nécessaire pour une chambre moderne : lit, armoire et tables de chevet",
                     "/placeholder.svg?height=300&width=600&text=Pack+Chambre",
                     new BigDecimal("145000"), new BigDecimal("115000"), new BigDecimal("30000"),
                     "Lit 160x200 avec tête de lit, Armoire 3 portes, 2 tables de chevet assorties, Matelas inclus",
-                    "bedroom", true, null, null),
+                    "bedroom", true, null, null, null),
             
             new Pack(null, "Pack Bureau Professionnel",
                     "Espace de travail complet avec bureau, chaise et rangements",
                     "/placeholder.svg?height=300&width=600&text=Pack+Bureau",
                     new BigDecimal("89000"), new BigDecimal("69000"), new BigDecimal("20000"),
                     "Bureau d'angle avec tiroirs, Chaise ergonomique, Étageres murale, Lampe de bureau LED",
-                    "office", true, LocalDateTime.now().plusDays(30), null),
+                    "office", true, LocalDateTime.now().plusDays(30), null, null),
             
             new Pack(null, "Pack Cuisine Moderne",
                     "Éléments essentiels pour une cuisine fonctionnelle et moderne",
                     "/placeholder.svg?height=300&width=600&text=Pack+Cuisine",
                     new BigDecimal("250000"), new BigDecimal("199000"), new BigDecimal("51000"),
                     "Éléments hauts et bas, Plan de travail en quartz, Électroménager intégré, Installation comprise",
-                    "kitchen", false, null, null)
+                    "kitchen", false, null, null, null)
         };
         
         for (Pack pack : packs) {
-            packService.createPack(pack);
+            // Assign delivery company before creating the pack
+            DeliveryCompanyDTO selectedCompany = selectDeliveryCompanyForPack(pack, deliveryCompanies);
+            if (selectedCompany != null) {
+                Optional<DeliveryCompany> deliveryCompanyEntity = deliveryCompanyRepository.findByNameIgnoreCase(selectedCompany.getName());
+                if (deliveryCompanyEntity.isPresent()) {
+                    pack.setDeliveryCompany(deliveryCompanyEntity.get());
+                    System.out.println("DataInitializer: Pre-assigning delivery company '" + selectedCompany.getName() + "' to pack: " + pack.getName());
+                }
+            }
+            
+            Pack savedPack = packService.createPack(pack);
+            System.out.println("DataInitializer: Created pack: " + savedPack.getName());
         }
     }
     
@@ -351,27 +520,27 @@ public class DataInitializer implements CommandLineRunner {
                 "أولاد سعيد", "زاوية كنتة", "أولف", "تيمياوين", "تينركوك", "دلدول", "سالي", "أقبلي", 
                 "متارفة", "أولاد عيسى", "بودة", "أوقروت", "تالمين", "برج باجي مختار", "سبع", 
                 "أولاد أحمد تيمي", "فنوغيل", "تامنطيط", "تندوف"
-            )),
+            ), Region.SUD),
             new Wilaya("02", "الشلف", Arrays.asList(
                 "الشلف", "تنس", "بنايرية", "الكريمية", "تاجنة", "تاوقريت", "بني حواء", "صبحة", "حرشون", 
                 "أولاد فارس", "سيدي عكاشة", "بوقادير", "بني راشد", "تلعصة", "هرنفة", "وادي قوسين", 
                 "الظهرة", "أولاد عباس", "سنجاس", "زبوجة", "وادي سلي", "أبو الحسن", "المرسى", "الشطية", 
                 "سيدي عبد الرحمان", "موسادك", "الحجاج", "لبيض مجاجة", "وادي رهيو", "أولاد بن عبد القادر", 
                 "بوزغاية", "عين مران", "أم الدروع", "بريرة", "بني بوعتاب"
-            )),
+            ), Region.OUEST),
             new Wilaya("03", "الأغواط", Arrays.asList(
                 "الأغواط", "قصر الحيران", "بن ناصر بن شهرة", "سيدي مخلوف", "حاسي الدلاعة", "حاسي الرمل", 
                 "عين ماضي", "تاجموت", "الخنق", "قلتة سيدي سعد", "عين سيدي علي", "البيضاء", "بريدة", 
                 "الغيشة", "الحويطة", "سبقاق", "تاويالة", "تاجرونة", "أفلو", "العسافية", "وادي مرة", 
                 "وادي مزي", "سيدي بوزيد", "البيضاء"
-            )),
+            ), Region.SUD),
             new Wilaya("04", "أم البواقي", Arrays.asList(
                 "أم البواقي", "عين البيضاء", "عين مليلة", "بحير الشرقي", "العامرية", "سيقوس", "البلخي", 
                 "عين بابوش", "بريش", "أولاد حملة", "ضلعة", "عين كرشة", "هنشير تومغاني", "الجازية", 
                 "عين الديس", "فكيرينة", "سوق نعمان", "زورق", "الفجوج بوغرارة السعودي", "أولاد زواي", 
                 "بير الشهداء", "قصر صباحي", "وادي نيني", "مسكيانة", "عين فكرون", "رحبات", "عين الزيتون", 
                 "أولاد قاسم", "الحرملية"
-            )),
+            ), Region.EST),
             new Wilaya("05", "باتنة", Arrays.asList(
                 "باتنة", "غسيرة", "معافة", "مروانة", "سريانة", "منعة", "المعذر", "تازولت", "نقاوس", 
                 "قيقبة", "إينوغيسن", "عيون العصافير", "جرمة", "بيطام", "عبد القادر", "أريس", "كيمل", 
@@ -381,32 +550,32 @@ public class DataInitializer implements CommandLineRunner {
                 "بومقر", "بريكة", "جزار", "تكوت", "عين التوتة", "هيدوسة", "ثنية العابد", "وادي تاقة", 
                 "أولاد فاضل", "تيمقاد", "رأس العيون", "شير", "أولاد سي سليمان", "زانة البيضاء", "مدوكال", 
                 "أولاد عمار", "الحاسي", "لازرو", "بومية", "بولهيلات", "لمسن"
-            )),
+            ), Region.NORD),
             new Wilaya("06", "بجاية", Arrays.asList(
                 "بجاية", "أميزور", "فرعون", "تاوريرت إيغيل", "شلاطة", "تاموقرة", "تيمزريت", "سوق الثنين", 
                 "مسيسنة", "تينبدار", "تيشي", "سمعون", "كنديرة", "تيفرة", "إغرام", "أمالو", "إغيل علي", 
                 "فنايا", "تودجة", "درقينة", "سيدي عياد", "أوكاس", "بني جليل", "أدكار", "أكبو", "صدوق", 
                 "تازمالت", "آيت رزين", "شميني", "سوق أوفلة", "تاسكريوت", "تيبان", "تالة حمزة", "برباشة", 
                 "بني كسيلة", "أوزلاقن", "بوحمزة", "بني مليكش"
-            )),
+            ), Region.NORD),
             new Wilaya("07", "بسكرة", Arrays.asList(
                 "بسكرة", "سيدي عقبة", "شتمة", "مشونش", "الكنتارة", "عين ناقة", "زريبة الوادي", "الفيض", 
                 "تولقة", "ليوة", "ليشانة", "أولاد جلال", "سيدي خالد", "مليلي", "مزيرعة", "بوشقرون", 
                 "الغروس", "الوطاية", "جمورة", "عين زعطوط", "الحجيرة", "خنقة سيدي ناجي", "أورلال", 
-                "مخادمة", "الحوش", "برانيس", "برج بن عزوز", "مكونة", "دوسن", "الشعيبة", "أولاد حداد", 
-                "خنقة سيدي ناجي"
-            )),
+                "مخادمة", "الحوش", "برانيس", "برج بن عزوز", "مكونة", "دوسن", "الشعيبة", "أولاد حداد"
+
+            ), Region.NORD),
             new Wilaya("08", "بشار", Arrays.asList(
                 "بشار", "كنادسة", "لحمر", "بني عونيف", "تينودي", "أولاد خودير", "بوكايس", "مغويل", 
                 "تابلبالة", "إغلي", "تاغيت", "الواتة", "بني إخليف", "كرزاز", "كسابي", "تامترت", 
                 "بني عباس", "تينودي", "البيوض", "أولاد خودير", "أبادلة"
-            )),
+            ), Region.SUD),
             new Wilaya("09", "البليدة", Arrays.asList(
                 "البليدة", "الشريعة", "بوفاريك", "الأربعاء", "وادي العليق", "بوقرة", "غوراية", "عين رومانة", 
                 "الصومعة", "بوينان", "أولاد يعيش", "الشفة", "حمام ملوان", "بن خليل", "سوحان", "أولاد سلامة", 
                 "بني تامو", "بوعرفة", "مفتاح", "الريضان", "جبل الوحش", "العفرون", "الشبلي", "موزاية", 
                 "وادي العليق", "بني مراد"
-            )),
+            ), Region.NORD),
             new Wilaya("10", "البويرة", Arrays.asList(
                 "البويرة", "عين بسام", "بير غبالو", "برج أخريص", "الهاشمية", "سوق الخميس", "قادرية", "هنيف", 
                 "ديرة", "عين الحجل", "جعبة", "عين لالوي", "عين تركي", "غبالو", "بشلول", "الشريفة", "بويش", 
@@ -414,16 +583,16 @@ public class DataInitializer implements CommandLineRunner {
                 "سور الغزلان", "تاغزوت", "تاقديت", "عين بسام", "المقراني", "برج أروما", "حيزر", "معمورة", 
                 "وادي البردي", "أولاد راشد", "زبربر", "عين الحجل", "دشمية", "الخبوزية", "عين تركي", 
                 "آث منصور", "بودربالة", "بوقرام", "الأسنام", "حجيرة زرقة", "مزدور", "أولاد راشد", "تاغزوت"
-            )),
+            ), Region.NORD),
             new Wilaya("11", "تمنراست", Arrays.asList(
                 "تمنراست", "أباليسة", "إن قزام", "تين زواتين", "تينجروك", "إن أمناس", "إن صالح"
-            )),
+            ), Region.SUD),
             new Wilaya("12", "تبسة", Arrays.asList(
                 "تبسة", "بير العاتر", "الشريعة", "ستة", "الحويجبات", "صفصاف الوسرى", "حمامات", "نقرين", 
                 "بير مقدم", "الكويف", "مرسوط", "الوجلة", "بير دهب", "المريج", "بولحاف الدير", "بكارية", 
                 "بوخضرة", "الونزة", "العربي بن مهيدي", "الزوابي", "تليجان", "عين زرقة", "الما لبيود", 
                 "أم علي", "فركان", "قوريقر"
-            )),
+            ), Region.NORD),
             new Wilaya("13", "تلمسان", Arrays.asList(
                 "تلمسان", "منصورة", "شتوان", "ندرومة", "غزاوت", "رمشي", "بني صاف", "أولاد ميمون", "عمير", 
                 "عين طلوت", "صبرة", "هنايا", "مغنية", "حمام بوغرارة", "سبرة", "بوهلو", "سيدي عبد الله", 
@@ -432,7 +601,7 @@ public class DataInitializer implements CommandLineRunner {
                 "بني سميل", "عين فتاح", "الغور", "وادي لخضر", "عين يوسف", "زناتة", "سيدي جيلالي", 
                 "بني بحدل", "الفحول", "حونين", "تيانت", "أولاد ميمون", "عمير", "عين طلوت", "صبرة", 
                 "هنايا", "مغنية", "حمام بوغرارة", "سبرة"
-            )),
+            ), Region.OUEST),
             new Wilaya("14", "تيارت", Arrays.asList(
                 "تيارت", "مدروسة", "عين بوشقيف", "سيدي علي ملال", "عين زاريت", "عين دهب", "سيدي باختي", 
                 "مدروسة", "زمالة الأمير عبد القادر", "مادنة", "السبت", "ملاكو", "دحموني", "رحوية", "مهدية", 
@@ -443,12 +612,12 @@ public class DataInitializer implements CommandLineRunner {
                 "أغريبس", "إفليسن", "بونجيمة", "آيت يحيى موسى", "سوق الخميس", "آيت خليلي", "سيدي نعمان", 
                 "يبودرارن", "أغني غغران", "مزرانة", "إمسوهل", "تادميت", "آيت بومهدي", "أبي يوسف", 
                 "بني زكي", "آيت تودرت", "آيت واوتشوس", "أرباوات", "إيليلتن", "بوزيقان", "آيت أغوجانة"
-            )),
+            ), Region.NORD),
             new Wilaya("15", "تيزي وزو", Arrays.asList(
                 "تيزي وزو", "عين الحمام", "أقبيل", "فريحة", "سوامة", "مغتراس", "أردجن", "تيزي جنات", 
                 "بونوح", "دراع الميزان", "تيزي راشد", "زكري", "واغنون", "عين زاوية", "مكيرة", "آيت يحيى", 
                 "آيت محمد", "بني دوالة", "إيليلتن", "بوزيقان", "آيت أغوجانة"
-            )),
+            ), Region.NORD),
             new Wilaya("16", "الجزائر", Arrays.asList(
                 "الجزائر الوسط", "سيدي امحمد", "المدنية", "حامة الأنصار", "باب الوادي", "بولوغين", "القصبة", 
                 "وادي قريش", "بير مراد رايس", "البيار", "بوزريعة", "بئر خادم", "الحراش", "براقي", "وادي السمار", 
@@ -458,20 +627,20 @@ public class DataInitializer implements CommandLineRunner {
                 "عين طاية", "برج البحري", "المرسى", "هراوة", "الرويبة", "الرغاية", "عين بنيان", "سطاوالي", 
                 "زرالدة", "مهلمة", "الرحمانية", "سويدانية", "الشراقة", "أولاد فايت", "العاشور", "دراريا", 
                 "الدويرة", "بابا حسن", "خرايسية", "سولة"
-            )),
+            ), Region.NORD),
             new Wilaya("17", "الجلفة", Arrays.asList(
                 "الجلفة", "مسعد", "الغويديد", "حاسي بحبح", "عين معبد", "سد رحال", "فيض البطمة", "بيرين", 
                 "بويرة الأحداب", "زكار", "عين الخميس", "سيدي بايزيد", "مليليحة", "الإدريسية", "دويس", 
                 "حاسي الفحل", "مسياف", "قطارة", "عين الإبل", "عين أوسرة", "بن هار", "بن يعقوب", "الشارف", 
                 "دلدول", "دار الشيوخ", "عين الشهداء", "التاجين", "قويدر", "حاسي فدول", "سلمانة", "زعفران", 
                 "عمورة", "عين فكة", "تادميت", "الغيشة"
-            )),
+            ), Region.NORD),
             new Wilaya("18", "جيجل", Arrays.asList(
                 "جيجل", "إراقن", "الطاهير", "زيامة منصورية", "الطاهير", "الأمير عبد القادر", "شقفة", 
                 "شحنة", "الميلية", "سيدي معروف", "سطارة", "الأنصر", "سيدي عبد العزيز", "قاوس", "غبالة", 
                 "بوراوي بلهادف", "جيملة", "سلمى بن زيادة", "بودرية بني ياجيس", "قمار وادي أجدول", "تاسينة", 
                 "جيملة بني هبيبي", "برج الطاهر", "أولاد يحيى خدروش", "بوسيف أولاد عسكر", "أولاد رابح", "واجانة"
-            )),
+            ), Region.NORD),
             new Wilaya("19", "سطيف", Arrays.asList(
                 "سطيف", "عين الكبيرة", "دحماشة", "بابور", "قجال", "عين لحجر", "بوسلام", "بير العاتر", 
                 "بني عزيز", "أولاد عدوان", "روسفة", "أولاد صابور", "قنزت", "مزلوق", "بازر سخرة", "حمام السخنة", 
@@ -481,42 +650,42 @@ public class DataInitializer implements CommandLineRunner {
                 "حربيل", "الولجة", "تيزي نبشار", "أولاد سي سليمان", "بني فودة", "تاخودة", "آيت تيزي", 
                 "مكلة", "قيطة زرقة", "عين السبت", "حمام السخنة", "صالح باي", "عين أرنات", "عين أزال", 
                 "بني حجين", "بني وسين", "الحاسي", "أولاد براهم", "قصر الأبطال", "عمونة"
-            )),
+            ), Region.NORD),
             new Wilaya("20", "سعيدة", Arrays.asList(
                 "سعيدة", "دويس ثابت", "أولاد خالد", "مولاي العربي", "يوب", "هونت", "سيدي عمر", "سعيدة", 
                 "أولاد براهم", "تيرسين", "عين الحجل", "أولاد خالد", "سيدي بوبكر", "الحساسنة", "معمورة", 
                 "سيدي عمر", "عين سلطان"
-            )),
+            ), Region.NORD),
             new Wilaya("21", "سكيكدة", Arrays.asList(
                 "سكيكدة", "عين زويت", "الحدائق", "أزابة", "جندل سعيد محمد", "عين شرشار", "بكوش لخضر", 
                 "بن عزوز", "الس سبت", "قولو", "الشرايع", "كركرة", "أولاد عطية", "وادي الزهور", "الزيتونة", 
                 "العروش", "صالح بوشعور", "تمالوس", "عين بوزيان", "رمضان جمال", "بني ولبان", "فل فلة", 
                 "حمادي كرومة", "سيدي مزغيش", "بني بشير", "كنواع", "الغدير", "بوشتاتة", "أم الطوب", 
                 "عين كرشة", "حمادي كرومة", "ولجة بولبلوط", "مسيسين", "أولاد هبة", "خناق مايون", "الس سبت"
-            )),
+            ), Region.NORD),
             new Wilaya("22", "سيدي بلعباس", Arrays.asList(
                 "سيدي بلعباس", "تسالة", "سيدي براهيم", "مصطفى بن براهيم", "سيدي لحسن", "عين ثريد", 
                 "حاسي زهانة", "تينموني", "سيدي يعقوب", "لمطار", "تابية", "مرين", "رأس العين", "عين تندامين", 
                 "أمرناس", "تلاغ", "عين الإبل", "مولاي سليسة", "برج البحري", "مرحوم", "تفسور", "بيلعربي", 
                 "سهالة ثورة", "عين أدن", "سيدي خالد", "عين ثريد", "بناخيبة شلية", "وادي سفيون", "تينيرة", 
                 "مولاي سليسة", "برج البحري", "مرحوم"
-            )),
+            ), Region.NORD),
             new Wilaya("23", "عنابة", Arrays.asList(
                 "عنابة", "برحال", "عين الباردة", "الحدجار", "سرايدي", "عزابة", "بوحدجار", "الحجار", 
                 "الطارف", "بوثلجة", "عين عصفور", "الشط"
-            )),
+            ), Region.NORD),
             new Wilaya("24", "قالمة", Arrays.asList(
                 "قالمة", "بوحمدان", "نشماية", "بوحشانة", "بني مزلين", "حمام دباغ", "بوعاتي محمود", "خميسة", 
                 "عين حساينية", "روكنية", "دايرة", "بوحشانة", "عين العربي", "فجوج", "عين مخلوف", "حمام النبايل", 
                 "عين الصفراء", "عين بن بيضاء", "أولاد علي", "عين رقادة", "بلخير", "سلاوة عنونة", "عين صندل", 
                 "هليوبوليس", "عين لاروي", "مجاز الصفاء", "خزارة", "حمام مسخوطين", "بوعاتي محمود", "عين بوزيان", 
                 "عين الصفراء", "عين بن بيضاء", "أولاد علي", "عين رقادة", "بلخير"
-            )),
+            ), Region.NORD),
             new Wilaya("25", "قسنطينة", Arrays.asList(
                 "قسنطينة", "حامة بوزيان", "الخروب", "عين عبيد", "زيغود يوسف", "الحامة", "مسعود بوجريو", 
                 "بن بادس", "ديدوش مراد", "عين السمارة", "بني حميدان", "أولاد رحمون", "عزابة", "جبل الوحش", 
                 "عين عبيد", "الخروب", "حامة بوزيان"
-            )),
+            ), Region.EST),
             new Wilaya("26", "المدية", Arrays.asList(
                 "المدية", "أولاد أنتار", "سوقر", "سغوان", "البرواقية", "بوغار", "عين بوسيف", "عزيز", 
                 "الشلالة", "بن شكاو", "جواب", "سي المحجوب", "قصر البخاري", "أولاد دايد", "الحوضة", "تابلاط", 
@@ -526,115 +695,115 @@ public class DataInitializer implements CommandLineRunner {
                 "بوغزول", "خمس جوامع", "بوعيش", "مفتاح", "شنيقل", "عين القصير", "الدرعية", "تيزي المهدي", 
                 "بوغزول", "خمس جوامع", "بوعيش", "مفتاح", "شنيقل", "عين القصير", "الدرعية", "تيزي المهدي", 
                 "بوغزول", "خمس جوامع"
-            )),
+            ), Region.NORD),
             new Wilaya("27", "مستغانم", Arrays.asList(
                 "مستغانم", "فرناكة", "سيدي علي", "عين تادلس", "حاسي مماش", "سيرات", "عين نويسي", "مزغران", 
                 "صيادة", "وادي الخير", "عشعاشة", "حجاج", "طواهرية", "سيدي لخضر", "ستيدية", "أولاد مع الله", 
                 "صور الغزلان", "وادي الخير", "بوقيرات", "خير الدين", "عين بودينار", "مسرى", "بن عبد المالك رمضان", 
                 "عبد المالك رمضان", "حاسي مماش", "سيرات", "عين نويسي", "مزغران", "صيادة", "وادي الخير", 
                 "عشعاشة", "حجاج", "طواهرية", "سيدي لخضر"
-            )),
+            ), Region.NORD),
             new Wilaya("28", "المسيلة", Arrays.asList(
                 "المسيلة", "بوسعادة", "أولاد دراج", "الحوامد", "حمام الضلعة", "أولاد عدي الكراكدة", "بن سرور", 
                 "وادي الخير", "تارمونت", "المطارفة", "خبانة", "محمد بوضياف", "عين الحجل", "عين فارس", 
                 "عين الريش", "بئر فضة", "أولاد سيدي براهيم", "بربار", "سيدي عامر", "تامسة", "بن سرور", 
                 "وادي الخير", "تارمونت", "المطارفة", "خبانة", "محمد بوضياف", "عين الحجل", "عين فارس", 
                 "عين الريش", "بئر فضة", "أولاد سيدي براهيم", "بربار", "سيدي عامر", "تامسة"
-            )),
+            ), Region.NORD),
             new Wilaya("29", "معسكر", Arrays.asList(
                 "معسكر", "سيق", "تيزي", "عين فراس", "الحشم", "الحلوي", "الغروس", "سيدي قادة", "عين فكان", 
                 "الماموني", "فروحة", "الكرط", "سيدي عبد الجبار", "عوف", "بوحنيفية", "حاسي الغلة", "سيدي بوجنان", 
                 "مقطع الدوز", "الحشم", "الحلوي", "الغروس", "سيدي قادة", "عين فكان", "الماموني", "فروحة", 
                 "الكرط", "سيدي عبد الجبار", "عوف", "بوحنيفية", "حاسي الغلة", "سيدي بوجنان", "مقطع الدوز"
-            )),
+            ), Region.NORD),
             new Wilaya("30", "ورقلة", Arrays.asList(
                 "ورقلة", "عين البيضاء", "الحجيرة", "الرويسات", "انقوسة", "تيماسين", "تقرت", "تماسين", 
                 "المقارين", "الطيبات", "سيدي خويلد", "حاسي مسعود", "الحجيرة", "الرويسات", "انقوسة", 
                 "تيماسين", "تقرت", "تماسين", "المقارين", "الطيبات", "سيدي خويلد", "حاسي مسعود"
-            )),
+            ), Region.NORD),
             new Wilaya("31", "وهران", Arrays.asList(
                 "وهران", "السانيا", "عين الترك", "الكرمة", "بئر الجير", "حاسي بونيف", "حاسي مفسوخ", 
                 "مرسى الحجاج", "بوتليليس", "عين الكرمة", "الطاهير", "عين الترك", "الكرمة", "بئر الجير", 
                 "حاسي بونيف", "حاسي مفسوخ", "مرسى الحجاج", "بوتليليس", "عين الكرمة", "الطاهير"
-            )),
+            ), Region.NORD),
             new Wilaya("32", "البيض", Arrays.asList(
                 "البيض", "روقيبة", "الشقيق", "عين الصفراء", "مغرار", "الأبيض سيدي الشيخ", "بوقطب", 
                 "الكاف الأحمر", "مكمن بن عمار", "تيوت", "بريزينة", "الغاسول", "الشقيق", "عين الصفراء", 
                 "مغرار", "الأبيض سيدي الشيخ", "بوقطب", "الكاف الأحمر", "مكمن بن عمار", "تيوت", "بريزينة", "الغاسول"
-            )),
+            ), Region.NORD),
             new Wilaya("33", "إليزي", Arrays.asList(
                 "إليزي", "جانت", "برج عمر إدريس", "ديبديب", "إن أميناس", "جانت", "برج عمر إدريس", "ديبديب", "إن أميناس"
-            )),
+            ), Region.NORD),
             new Wilaya("34", "برج بوعريريج", Arrays.asList(
                 "برج بوعريريج", "رأس الوادي", "برج زمورة", "منصورة", "الحمادية", "عين تسرة", "برج الغدير", 
                 "بلعيمور", "الرابطة", "تقلعيت", "الحسناوة", "الماين", "تسامرت", "عين تاغروت", "غيلاسة", 
                 "الأشعاشنة", "الحمادية", "عين تسرة", "برج الغدير", "بلعيمور", "الرابطة", "تقلعيت", 
                 "الحسناوة", "الماين", "تسامرت", "عين تاغروت", "غيلاسة", "الأشعاشنة"
-            )),
+            ), Region.NORD),
             new Wilaya("35", "بومرداس", Arrays.asList(
                 "بومرداس", "الناصرية", "برج منايل", "الثنية", "تيجلابين", "شعبة العامر", "بودواو", "أفير", 
                 "سي مصطفى", "سوق الحد", "بني عمران", "الكورسو", "أولاد موسى", "لقاطة", "دلس", "زموري", 
                 "إيسر", "الناصرية", "برج منايل", "الثنية", "تيجلابين", "شعبة العامر", "بودواو", "أفير", 
                 "سي مصطفى", "سوق الحد", "بني عمران", "الكورسو", "أولاد موسى", "لقاطة", "دلس", "زموري", "إيسر"
-            )),
+            ), Region.NORD),
             new Wilaya("36", "الطارف", Arrays.asList(
                 "الطارف", "بوثلجة", "عين العسل", "القالة", "عين الكرمة", "بوحجار", "الشط", "زريزر", 
                 "شحاني", "بسباس", "بوقوس", "الدرعان", "عين العسل", "القالة", "عين الكرمة", "بوحجار", 
                 "الشط", "زريزر", "شحاني", "بسباس", "بوقوس", "الدرعان"
-            )),
+            ), Region.NORD),
             new Wilaya("37", "تندوف", Arrays.asList(
                 "تندوف", "أم العسل", "أم العسل"
-            )),
+            ), Region.NORD),
             new Wilaya("38", "تيسمسيلت", Arrays.asList(
                 "تيسمسيلت", "الأربعاء", "تحنة", "بوقايد", "لرجام", "سيدي العنتري", "أولاد بسام", "تينركوك", 
                 "لايون", "يوسفية", "سيدي بوتوشنت", "مليانة", "الأربعاء", "تحنة", "بوقايد", "لرجام", 
                 "سيدي العنتري", "أولاد بسام", "تينركوك", "لايون", "يوسفية", "سيدي بوتوشنت", "مليانة"
-            )),
+            ), Region.NORD),
             new Wilaya("39", "الوادي", Arrays.asList(
                 "الوادي", "قمار", "الرباح", "المقرن", "كوينين", "الطالب العربي", "حاسي خليفة", "تريفاوي", 
                 "المغير", "جامعة", "الدبيلة", "سيدي عون", "الرباح", "المقرن", "كوينين", "الطالب العربي", 
                 "حاسي خليفة", "تريفاوي", "المغير", "جامعة", "الدبيلة", "سيدي عون"
-            )),
+            ), Region.NORD),
             new Wilaya("40", "خنشلة", Arrays.asList(
                 "خنشلة", "متوسة", "كايس", "باغاي", "الحامة", "بوحمامة", "العوينات", "تاملوكة", "انسيغة", 
                 "أولاد رشاش", "الطوق", "يابوس", "خيران", "شليا", "متوسة", "كايس", "باغاي", "الحامة", 
                 "بوحمامة", "العوينات", "تاملوكة", "انسيغة", "أولاد رشاش", "الطوق", "يابوس", "خيران", "شليا"
-            )),
+            ), Region.NORD),
             new Wilaya("41", "سوق أهراس", Arrays.asList(
                 "سوق أهراس", "سدراتة", "الحدادة", "أولاد إدريس", "تيفاش", "زعروريا", "تاورة", "ماكن", 
                 "قسنطينة", "أم العظام", "بئر بوحوش", "مداوروش", "أولاد مؤمن", "سدراتة", "الحدادة", 
                 "أولاد إدريس", "تيفاش", "زعروريا", "تاورة", "ماكن", "قسنطينة", "أم العظام", "بئر بوحوش", 
                 "مداوروش", "أولاد مؤمن"
-            )),
+            ), Region.NORD),
             new Wilaya("42", "تيبازة", Arrays.asList(
                 "تيبازة", "الشفة", "منصورية", "بوركيكة", "دويرة", "سيدي راشد", "أحمد راشدي", "الناصرية", 
                 "بوهارون", "حجوط", "سيدي غيلاس", "بوعينان", "الشفة", "منصورية", "بوركيكة", "دويرة", 
                 "سيدي راشد", "أحمد راشدي", "الناصرية", "بوهارون", "حجوط", "سيدي غيلاس", "بوعينان"
-            )),
+            ), Region.NORD),
             new Wilaya("43", "ميلة", Arrays.asList(
                 "ميلة", "فرجيوة", "شلغوم العيد", "أولاد خلوف", "عين مليلة", "تاجنانت", "قرارم قوقة", 
                 "بوحاتم", "حمالة", "عين البيضاء", "تيبرقنت", "دراحي بوصلاح", "فرجيوة", "شلغوم العيد", 
                 "أولاد خلوف", "عين مليلة", "تاجنانت", "قرارم قوقة", "بوحاتم", "حمالة", "عين البيضاء", 
                 "تيبرقنت", "دراحي بوصلاح"
-            )),
+            ), Region.NORD),
             new Wilaya("44", "عين الدفلى", Arrays.asList(
                 "عين الدفلى", "خميس مليانة", "رويبة", "العطاف", "العبادية", "الصبحة", "بوركة", "الحجاج", 
                 "عين السلطان", "تاشتة زقاغة", "سيدي لخضر", "بوقيرة", "خميس مليانة", "رويبة", "العطاف", 
                 "العبادية", "الصبحة", "بوركة", "الحجاج", "عين السلطان", "تاشتة زقاغة", "سيدي لخضر", "بوقيرة"
-            )),
+            ), Region.NORD),
             new Wilaya("45", "النعامة", Arrays.asList(
                 "النعامة", "عين الصفراء", "مشرية", "القصدير", "أسلة", "تيوت", "صفيصيفة", "مكمن بن عمار", 
                 "عين الصفراء", "مشرية", "القصدير", "أسلة", "تيوت", "صفيصيفة", "مكمن بن عمار"
-            )),
+            ), Region.NORD),
             new Wilaya("46", "عين تموشنت", Arrays.asList(
                 "عين تموشنت", "الحمادنة", "حاسي الغلة", "حاسي الخمري", "سيدي بن عدة", "عين الكيحل", 
                 "السواني", "أولاد كيحل", "الأمير عبد القادر", "الحمادنة", "حاسي الغلة", "حاسي الخمري", 
                 "سيدي بن عدة", "عين الكيحل", "السواني", "أولاد كيحل", "الأمير عبد القادر"
-            )),
+            ), Region.NORD),
             new Wilaya("47", "غرداية", Arrays.asList(
                 "غرداية", "العطف", "بنورة", "بريان", "المنيعة", "ضاية بن ضحوة", "زلفانة", "سبسب", 
                 "العطف", "بنورة", "بريان", "المنيعة", "ضاية بن ضحوة", "زلفانة", "سبسب"
-            )),
+            ), Region.NORD),
             new Wilaya("48", "غليزان", Arrays.asList(
                 "غليزان", "وادي رهيو", "بلعسل بوزقزة", "سوق الحد", "الرمكة", "مندس", "سيدي محمد بن علي", 
                 "سيدي سعدة", "العامرة", "بوقادير", "وادي رهيو", "بلعسل بوزقزة", "سوق الحد", "الرمكة", 
@@ -651,10 +820,11 @@ public class DataInitializer implements CommandLineRunner {
                 wilayaDTO.setCode(wilaya.getCode());
                 wilayaDTO.setName(wilaya.getName());
                 wilayaDTO.setCommunes(wilaya.getCommunes());
+                wilayaDTO.setRegion(wilaya.getRegion() != null ? wilaya.getRegion().getDisplayName() : "NORD");
                 
                 wilayaService.createWilaya(wilayaDTO);
                 successCount++;
-                System.out.println("Wilaya créée: " + wilaya.getCode() + " - " + wilaya.getName());
+                System.out.println("Wilaya créée: " + wilaya.getCode() + " - " + wilaya.getName() + " - " + wilayaDTO.getRegion());
             } catch (Exception e) {
                 errorCount++;
                 System.err.println("Erreur lors de la création de la wilaya " + wilaya.getCode() + ": " + e.getMessage());
@@ -799,4 +969,391 @@ public class DataInitializer implements CommandLineRunner {
             e.printStackTrace();
         }
     }
+    
+    private void initializeDeliveryCompanies() {
+        System.out.println("Initialisation des compagnies de livraison...");
+        
+        try {
+            long count = deliveryCompanyService.getDeliveryCompaniesCount();
+            System.out.println("Nombre de compagnies de livraison existantes: " + count);
+            
+            if (count > 0) {
+                System.out.println("Les compagnies de livraison sont déjà initialisées, arrêt de l'initialisation.");
+                return;
+            }
+        } catch (Exception e) {
+            System.out.println("Erreur lors de la vérification des compagnies de livraison: " + e.getMessage());
+        }
+        
+        // Créer les compagnies de livraison
+        DeliveryCompanyDTO[] deliveryCompanies = {
+            new DeliveryCompanyDTO(null, "Yalidin", "Service de livraison rapide et fiable", "YALIDIN", true, 2, 500.0, 10000.0, "+213 123 456 789", "contact@yalidin.dz", "https://www.yalidin.dz"),
+            new DeliveryCompanyDTO(null, "Aramex", "Service de livraison express international", "ARAMEX", true, 3, 800.0, 15000.0, "+213 987 654 321", "contact@aramex.dz", "https://www.aramex.dz"),
+            new DeliveryCompanyDTO(null, "DHL", "Service de livraison express mondial", "DHL", true, 1, 1200.0, 20000.0, "+213 555 123 456", "contact@dhl.dz", "https://www.dhl.dz"),
+            new DeliveryCompanyDTO(null, "Colissimo", "Service de livraison postal", "COLISSIMO", true, 5, 300.0, 8000.0, "+213 444 789 012", "contact@colissimo.dz", "https://www.colissimo.dz"),
+            new DeliveryCompanyDTO(null, "Chronopost", "Service de livraison express", "CHRONOPOST", true, 2, 600.0, 12000.0, "+213 333 456 789", "contact@chronopost.dz", "https://www.chronopost.dz"),
+            new DeliveryCompanyDTO(null, "Livraison Express", "Service de livraison local express", "EXPRESS", true, 1, 400.0, 5000.0, "+213 222 345 678", "contact@express.dz", "https://www.express.dz")
+        };
+        
+        int successCount = 0;
+        int errorCount = 0;
+        
+        for (DeliveryCompanyDTO companyDTO : deliveryCompanies) {
+            try {
+                deliveryCompanyService.createDeliveryCompany(companyDTO);
+                successCount++;
+                System.out.println("Compagnie de livraison créée: " + companyDTO.getName());
+            } catch (Exception e) {
+                errorCount++;
+                System.err.println("Erreur lors de la création de la compagnie " + companyDTO.getName() + ": " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+        
+        System.out.println("Compagnies de livraison initialisées: " + successCount + " succès, " + errorCount + " erreurs");
+    }
+    
+    
+    /**
+     * Select appropriate delivery company for a product based on its characteristics
+     */
+    private DeliveryCompanyDTO selectDeliveryCompanyForProduct(Product product, List<DeliveryCompanyDTO> companies) {
+        // Assign delivery companies based on product characteristics
+        String productName = product.getName().toLowerCase();
+        BigDecimal price = product.getPrice();
+        
+        // High-end products (over 100,000 DA) get premium delivery
+        if (price.compareTo(new BigDecimal("100000")) > 0) {
+            return companies.stream()
+                    .filter(company -> "DHL".equals(company.getName()))
+                    .findFirst()
+                    .orElse(companies.get(0));
+        }
+        
+        // Furniture products get standard delivery
+        if (productName.contains("canapé") || productName.contains("table") || productName.contains("armoire")) {
+            return companies.stream()
+                    .filter(company -> "Yalidin".equals(company.getName()))
+                    .findFirst()
+                    .orElse(companies.get(0));
+        }
+        
+        // Office furniture gets express delivery
+        if (productName.contains("bureau") || productName.contains("chaise")) {
+            return companies.stream()
+                    .filter(company -> "Chronopost".equals(company.getName()))
+                    .findFirst()
+                    .orElse(companies.get(0));
+        }
+        
+        // Default to Yalidin for other products
+        return companies.stream()
+                .filter(company -> "Yalidin".equals(company.getName()))
+                .findFirst()
+                .orElse(companies.get(0));
+    }
+    
+    /**
+     * Select appropriate delivery company for a pack based on its characteristics
+     */
+    private DeliveryCompanyDTO selectDeliveryCompanyForPack(Pack pack, List<DeliveryCompanyDTO> companies) {
+        // Assign delivery companies based on pack characteristics
+        String packName = pack.getName().toLowerCase();
+        BigDecimal price = pack.getPackPrice();
+        
+        // High-value packs (over 150,000 DA) get premium delivery
+        if (price.compareTo(new BigDecimal("150000")) > 0) {
+            return companies.stream()
+                    .filter(company -> "DHL".equals(company.getName()))
+                    .findFirst()
+                    .orElse(companies.get(0));
+        }
+        
+        // Salon packs get standard delivery
+        if (packName.contains("salon")) {
+            return companies.stream()
+                    .filter(company -> "Yalidin".equals(company.getName()))
+                    .findFirst()
+                    .orElse(companies.get(0));
+        }
+        
+        // Kitchen packs get express delivery
+        if (packName.contains("cuisine")) {
+            return companies.stream()
+                    .filter(company -> "Aramex".equals(company.getName()))
+                    .findFirst()
+                    .orElse(companies.get(0));
+        }
+        
+        // Default to Yalidin for other packs
+        return companies.stream()
+                .filter(company -> "Yalidin".equals(company.getName()))
+                .findFirst()
+                .orElse(companies.get(0));
+    }
+    
+    /**
+     * Initialize delivery prices for products and packs
+     */
+    private void initializeDeliveryPrices() {
+        System.out.println("DataInitializer: Initializing delivery prices...");
+        
+        try {
+            // Get all products and packs
+            List<Product> products = productService.getAllProducts(PageRequest.of(0, 1000)).getContent();
+            List<Pack> packs = packService.getAllPacks();
+            List<Wilaya> wilayas = wilayaRepository.findAllByOrderByCodeAsc();
+            
+            System.out.println("DataInitializer: Found " + products.size() + " products, " + 
+                             packs.size() + " packs, " + wilayas.size() + " wilayas");
+            
+            int successCount = 0;
+            int errorCount = 0;
+            
+            // Create delivery prices for products
+            for (Product product : products) {
+                try {
+                    // Create delivery prices for each wilaya
+                    for (Wilaya wilaya : wilayas) {
+                        // Skip if delivery price already exists
+                        if (deliveryPriceService.getDeliveryPriceForProductAndWilaya(product.getId(), wilaya.getId()).isPresent()) {
+                            continue;
+                        }
+                        
+                        // Calculate delivery price based on product price and wilaya
+                        BigDecimal deliveryPrice = calculateDeliveryPriceForProduct(product, wilaya);
+                        
+                        // Calculate delivery estimation based on wilaya region
+                        int[] estimation = calculateDeliveryEstimation(wilaya.getRegion());
+                        
+                        // Create delivery price with estimation
+                        deliveryPriceService.createDeliveryPriceForProductAndWilaya(
+                            product.getId(), wilaya.getId(), deliveryPrice, estimation[0], estimation[1]);
+                        
+                        successCount++;
+                    }
+                } catch (Exception e) {
+                    System.err.println("Error creating delivery price for product " + product.getId() + ": " + e.getMessage());
+                    errorCount++;
+                }
+            }
+            
+            // Create delivery prices for packs
+            for (Pack pack : packs) {
+                try {
+                    // Create delivery prices for each wilaya
+                    for (Wilaya wilaya : wilayas) {
+                        // Skip if delivery price already exists
+                        if (deliveryPriceService.getDeliveryPriceForPackAndWilaya(pack.getId(), wilaya.getId()).isPresent()) {
+                            continue;
+                        }
+                        
+                        // Calculate delivery price based on pack price and wilaya
+                        BigDecimal deliveryPrice = calculateDeliveryPriceForPack(pack, wilaya);
+                        
+                        // Calculate delivery estimation based on wilaya region
+                        int[] estimation = calculateDeliveryEstimation(wilaya.getRegion());
+                        
+                        // Create delivery price with estimation
+                        deliveryPriceService.createDeliveryPriceForPackAndWilaya(
+                            pack.getId(), wilaya.getId(), deliveryPrice, estimation[0], estimation[1]);
+                        
+                        successCount++;
+                    }
+                } catch (Exception e) {
+                    System.err.println("Error creating delivery price for pack " + pack.getId() + ": " + e.getMessage());
+                    errorCount++;
+                }
+            }
+            
+            // Create region-based delivery prices for products (fallback)
+            createRegionBasedDeliveryPrices(products, packs);
+            
+            System.out.println("DataInitializer: Delivery prices initialized - " + successCount + " success, " + errorCount + " errors");
+            
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error initializing delivery prices: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Calculate delivery price for a product based on its price and wilaya
+     */
+    private BigDecimal calculateDeliveryPriceForProduct(Product product, Wilaya wilaya) {
+        BigDecimal productPrice = product.getPrice();
+        BigDecimal basePrice = new BigDecimal("500"); // Base delivery price
+        
+        // Adjust delivery price based on product price
+        if (productPrice.compareTo(new BigDecimal("50000")) < 0) {
+            // Low-value products: 500-800 DA
+            basePrice = new BigDecimal("500");
+        } else if (productPrice.compareTo(new BigDecimal("100000")) < 0) {
+            // Medium-value products: 800-1200 DA
+            basePrice = new BigDecimal("800");
+        } else if (productPrice.compareTo(new BigDecimal("200000")) < 0) {
+            // High-value products: 1200-2000 DA
+            basePrice = new BigDecimal("1200");
+        } else {
+            // Very high-value products: 2000+ DA
+            basePrice = new BigDecimal("2000");
+        }
+        
+        // Adjust based on wilaya region
+        switch (wilaya.getRegion()) {
+            case NORD:
+                return basePrice; // Standard price for North
+            case SUD:
+                return basePrice.multiply(new BigDecimal("1.5")); // 50% more for South
+            case EST:
+                return basePrice.multiply(new BigDecimal("1.3")); // 30% more for East
+            case OUEST:
+                return basePrice.multiply(new BigDecimal("1.2")); // 20% more for West
+            default:
+                return basePrice;
+        }
+    }
+    
+    /**
+     * Calculate delivery price for a pack based on its price and wilaya
+     */
+    private BigDecimal calculateDeliveryPriceForPack(Pack pack, Wilaya wilaya) {
+        BigDecimal packPrice = pack.getPackPrice();
+        BigDecimal basePrice = new BigDecimal("800"); // Base delivery price for packs
+        
+        // Adjust delivery price based on pack price
+        if (packPrice.compareTo(new BigDecimal("100000")) < 0) {
+            // Low-value packs: 800-1200 DA
+            basePrice = new BigDecimal("800");
+        } else if (packPrice.compareTo(new BigDecimal("200000")) < 0) {
+            // Medium-value packs: 1200-2000 DA
+            basePrice = new BigDecimal("1200");
+        } else if (packPrice.compareTo(new BigDecimal("300000")) < 0) {
+            // High-value packs: 2000-3000 DA
+            basePrice = new BigDecimal("2000");
+        } else {
+            // Very high-value packs: 3000+ DA
+            basePrice = new BigDecimal("3000");
+        }
+        
+        // Adjust based on wilaya region
+        switch (wilaya.getRegion()) {
+            case NORD:
+                return basePrice; // Standard price for North
+            case SUD:
+                return basePrice.multiply(new BigDecimal("1.5")); // 50% more for South
+            case EST:
+                return basePrice.multiply(new BigDecimal("1.3")); // 30% more for East
+            case OUEST:
+                return basePrice.multiply(new BigDecimal("1.2")); // 20% more for West
+            default:
+                return basePrice;
+        }
+    }
+    
+    /**
+     * Create region-based delivery prices as fallback
+     */
+    private void createRegionBasedDeliveryPrices(List<Product> products, List<Pack> packs) {
+        System.out.println("DataInitializer: Creating region-based delivery prices...");
+        
+        // Create region-based prices for products
+        for (Product product : products) {
+            for (Region region : Region.values()) {
+                try {
+                    // Skip if region-based delivery price already exists
+                    if (deliveryPriceService.getDeliveryPriceForProductAndRegion(product.getId(), region).isPresent()) {
+                        continue;
+                    }
+                    
+                    // Calculate region-based delivery price
+                    BigDecimal regionPrice = calculateRegionBasedDeliveryPrice(product.getPrice(), region, false);
+                    
+                    // Calculate delivery estimation for region
+                    int[] estimation = calculateDeliveryEstimation(region);
+                    
+                    // Create region-based delivery price with estimation
+                    deliveryPriceService.createDeliveryPriceForProductAndRegion(product.getId(), region, regionPrice, estimation[0], estimation[1]);
+                    
+                } catch (Exception e) {
+                    System.err.println("Error creating region-based delivery price for product " + product.getId() + " and region " + region + ": " + e.getMessage());
+                }
+            }
+        }
+        
+        // Create region-based prices for packs
+        for (Pack pack : packs) {
+            for (Region region : Region.values()) {
+                try {
+                    // Skip if region-based delivery price already exists
+                    if (deliveryPriceService.getDeliveryPriceForPackAndRegion(pack.getId(), region).isPresent()) {
+                        continue;
+                    }
+                    
+                    // Calculate region-based delivery price
+                    BigDecimal regionPrice = calculateRegionBasedDeliveryPrice(pack.getPackPrice(), region, true);
+                    
+                    // Calculate delivery estimation for region
+                    int[] estimation = calculateDeliveryEstimation(region);
+                    
+                    // Create region-based delivery price with estimation
+                    deliveryPriceService.createDeliveryPriceForPackAndRegion(pack.getId(), region, regionPrice, estimation[0], estimation[1]);
+                    
+                } catch (Exception e) {
+                    System.err.println("Error creating region-based delivery price for pack " + pack.getId() + " and region " + region + ": " + e.getMessage());
+                }
+            }
+        }
+    }
+    
+    /**
+     * Calculate delivery estimation based on region
+     */
+    private int[] calculateDeliveryEstimation(Region region) {
+        switch (region) {
+            case NORD:
+                return new int[]{1, 2}; // 1-2 days for North (Algiers, Oran, etc.)
+            case SUD:
+                return new int[]{3, 5}; // 3-5 days for South (remote areas)
+            case EST:
+                return new int[]{2, 4}; // 2-4 days for East
+            case OUEST:
+                return new int[]{2, 3}; // 2-3 days for West
+            default:
+                return new int[]{1, 3}; // Default 1-3 days
+        }
+    }
+    
+    /**
+     * Calculate region-based delivery price
+     */
+    private BigDecimal calculateRegionBasedDeliveryPrice(BigDecimal itemPrice, Region region, boolean isPack) {
+        BigDecimal basePrice = isPack ? new BigDecimal("1000") : new BigDecimal("600");
+        
+        // Adjust base price based on item value
+        if (itemPrice.compareTo(new BigDecimal("50000")) < 0) {
+            basePrice = isPack ? new BigDecimal("800") : new BigDecimal("500");
+        } else if (itemPrice.compareTo(new BigDecimal("100000")) < 0) {
+            basePrice = isPack ? new BigDecimal("1000") : new BigDecimal("600");
+        } else if (itemPrice.compareTo(new BigDecimal("200000")) < 0) {
+            basePrice = isPack ? new BigDecimal("1500") : new BigDecimal("800");
+        } else {
+            basePrice = isPack ? new BigDecimal("2000") : new BigDecimal("1000");
+        }
+        
+        // Adjust based on region
+        switch (region) {
+            case NORD:
+                return basePrice;
+            case SUD:
+                return basePrice.multiply(new BigDecimal("1.4"));
+            case EST:
+                return basePrice.multiply(new BigDecimal("1.2"));
+            case OUEST:
+                return basePrice.multiply(new BigDecimal("1.1"));
+            default:
+                return basePrice;
+        }
+    }
+
 }

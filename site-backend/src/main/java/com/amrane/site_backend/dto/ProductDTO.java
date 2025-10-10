@@ -36,4 +36,6 @@ public class ProductDTO {
     private String storage;
     private String idealUse;
     private String conditionPaiement;
+    private Boolean active;
+    private String deliveryCompany;
 }

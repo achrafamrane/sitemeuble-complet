@@ -2,6 +2,7 @@ package com.amrane.site_backend.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
@@ -30,6 +31,11 @@ public class Wilaya {
     @Fetch(FetchMode.JOIN)
     private List<String> communes;
     
+    @Enumerated(EnumType.STRING)
+    @Column(name = "region", nullable = false)
+    @NotNull(message = "Region is required")
+    private Region region;
+    
     // Constructors
     public Wilaya() {}
     
@@ -37,6 +43,13 @@ public class Wilaya {
         this.code = code;
         this.name = name;
         this.communes = communes;
+    }
+    
+    public Wilaya(String code, String name, List<String> communes, Region region) {
+        this.code = code;
+        this.name = name;
+        this.communes = communes;
+        this.region = region;
     }
     
     // Getters and Setters
@@ -72,6 +85,14 @@ public class Wilaya {
         this.communes = communes;
     }
     
+    public Region getRegion() {
+        return region;
+    }
+    
+    public void setRegion(Region region) {
+        this.region = region;
+    }
+    
     @Override
     public String toString() {
         return "Wilaya{" +
@@ -79,6 +100,7 @@ public class Wilaya {
                 ", code='" + code + '\'' +
                 ", name='" + name + '\'' +
                 ", communes=" + communes +
+                ", region=" + region +
                 '}';
     }
 }

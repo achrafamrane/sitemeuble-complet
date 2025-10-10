@@ -24,4 +24,5 @@ public class PackDTO {
     private String category;
     private Boolean isAvailable;
     private LocalDateTime validUntil;
+    private String deliveryCompany;
 }

@@ -18,7 +18,7 @@ export default function Loading() {
         {/* Categories Grid Skeleton */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
           {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="bg-white rounded-2xl shadow-lg overflow-hidden">
+            <div key={`category-skeleton-${index}`} className="bg-white rounded-2xl shadow-lg overflow-hidden">
               <div className="h-64 bg-gray-200 animate-pulse"></div>
               <div className="p-6">
                 <div className="h-6 bg-gray-200 rounded w-3/4 mb-2 animate-pulse"></div>

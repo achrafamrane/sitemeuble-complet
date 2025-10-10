@@ -2,6 +2,7 @@ package com.amrane.site_backend.service;
 
 import com.amrane.site_backend.dto.WilayaDTO;
 import com.amrane.site_backend.entity.Wilaya;
+import com.amrane.site_backend.entity.Region;
 import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -181,15 +182,101 @@ public class WilayaService {
     }
     
     /**
+     * Get all wilayas by region
+     */
+    @Transactional(readOnly = true)
+    public List<WilayaDTO> getWilayasByRegion(String regionName) {
+        try {
+            Region region = Region.valueOf(regionName.toUpperCase());
+            List<Wilaya> wilayas = wilayaRepository.findByRegionOrderByNameAsc(region);
+            // Force initialization of communes collection
+            wilayas.forEach(wilaya -> {
+                if (wilaya.getCommunes() != null) {
+                    wilaya.getCommunes().size();
+                }
+            });
+            return wilayas.stream()
+                    .map(this::convertToDTO)
+                    .collect(Collectors.toList());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid region: " + regionName);
+        }
+    }
+    
+    /**
+     * Get all unique regions
+     */
+    @Transactional(readOnly = true)
+    public List<String> getAllRegions() {
+        List<Region> regions = wilayaRepository.findDistinctRegions();
+        return regions.stream()
+                .map(Region::getDisplayName)
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * Count wilayas by region
+     */
+    @Transactional(readOnly = true)
+    public long getWilayasCountByRegion(String regionName) {
+        try {
+            Region region = Region.valueOf(regionName.toUpperCase());
+            return wilayaRepository.countByRegion(region);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid region: " + regionName);
+        }
+    }
+    
+    /**
+     * Get wilaya by code and region
+     */
+    @Transactional(readOnly = true)
+    public Optional<WilayaDTO> getWilayaByCodeAndRegion(String code, String regionName) {
+        try {
+            Region region = Region.valueOf(regionName.toUpperCase());
+            return wilayaRepository.findByCodeAndRegion(code, region)
+                    .map(wilaya -> {
+                        if (wilaya.getCommunes() != null) {
+                            wilaya.getCommunes().size();
+                        }
+                        return convertToDTO(wilaya);
+                    });
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid region: " + regionName);
+        }
+    }
+    
+    /**
+     * Get wilaya by name and region
+     */
+    @Transactional(readOnly = true)
+    public Optional<WilayaDTO> getWilayaByNameAndRegion(String name, String regionName) {
+        try {
+            Region region = Region.valueOf(regionName.toUpperCase());
+            return wilayaRepository.findByNameIgnoreCaseAndRegion(name, region)
+                    .map(wilaya -> {
+                        if (wilaya.getCommunes() != null) {
+                            wilaya.getCommunes().size();
+                        }
+                        return convertToDTO(wilaya);
+                    });
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid region: " + regionName);
+        }
+    }
+    
+    /**
      * Convert Entity to DTO
      */
     private WilayaDTO convertToDTO(Wilaya wilaya) {
-        return new WilayaDTO(
+        WilayaDTO dto = new WilayaDTO(
                 wilaya.getId(),
                 wilaya.getCode(),
                 wilaya.getName(),
                 wilaya.getCommunes()
         );
+        dto.setRegion(wilaya.getRegion() != null ? wilaya.getRegion().getDisplayName() : null);
+        return dto;
     }
     
     /**
@@ -201,6 +288,13 @@ public class WilayaService {
         wilaya.setCode(wilayaDTO.getCode());
         wilaya.setName(wilayaDTO.getName());
         wilaya.setCommunes(wilayaDTO.getCommunes());
+        if (wilayaDTO.getRegion() != null) {
+            try {
+                wilaya.setRegion(Region.valueOf(wilayaDTO.getRegion().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Invalid region: " + wilayaDTO.getRegion());
+            }
+        }
         return wilaya;
     }
 }

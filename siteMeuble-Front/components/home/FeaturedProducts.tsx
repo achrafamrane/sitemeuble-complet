@@ -20,7 +20,7 @@ export default function FeaturedProducts() {
 
   // Utiliser le sélecteur avec une valeur par défaut
   const { items: allProducts, loading, error } = useSelector((state: RootState) => state.products)
-  const featuredProducts = allProducts.filter((product) => product.featured) || []
+  const featuredProducts = allProducts.filter((product) => product.featured && product.active !== false) || []
 
   useEffect(() => {
     // Charger les produits si pas encore chargés
@@ -42,7 +42,7 @@ export default function FeaturedProducts() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[...Array(4)].map((_, index) => (
-              <div key={index} className="bg-white rounded-2xl shadow-lg overflow-hidden animate-pulse">
+              <div key={`featured-product-skeleton-${index}`} className="bg-white rounded-2xl shadow-lg overflow-hidden animate-pulse">
                 <div className="aspect-square bg-gray-200"></div>
                 <div className="p-6">
                   <div className="h-4 bg-gray-200 rounded mb-2"></div>

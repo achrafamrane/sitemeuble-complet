@@ -66,6 +66,8 @@ public class OrderDTO {
     @Max(value = 30, message = "Le nombre de jours de livraison ne peut pas dépasser 30")
     private Integer deliveryDays = 5; // Default 5 working days
     
+    private String deliveryCompany;
+    
     @Valid
     @NotEmpty(message = "La commande doit contenir au moins un article")
     private List<OrderItemDTO> items;

@@ -188,4 +188,183 @@ public class CategoryController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
+
+    @Operation(summary = "Get active categories", description = "Retrieves all active categories ordered by name")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved active categories",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/active")
+    public ResponseEntity<List<CategoryDTO>> getActiveCategories() {
+        try {
+            List<CategoryDTO> categories = categoryService.getActiveCategories();
+            return ResponseEntity.ok(categories);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @Operation(summary = "Get inactive categories", description = "Retrieves all inactive categories ordered by name")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved inactive categories",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/inactive")
+    public ResponseEntity<List<CategoryDTO>> getInactiveCategories() {
+        try {
+            List<CategoryDTO> categories = categoryService.getInactiveCategories();
+            return ResponseEntity.ok(categories);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @Operation(summary = "Get active popular categories", description = "Retrieves active categories ordered by product count (most popular first)")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved active popular categories",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/active/popular")
+    public ResponseEntity<List<CategoryDTO>> getActivePopularCategories() {
+        try {
+            List<CategoryDTO> categories = categoryService.getActiveCategoriesOrderedByProductCount();
+            return ResponseEntity.ok(categories);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @Operation(summary = "Get active category by slug", description = "Retrieves an active category by its slug")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved the active category",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Active category not found")
+    })
+    @GetMapping("/active/slug/{slug}")
+    public ResponseEntity<CategoryDTO> getActiveCategoryBySlug(
+            @Parameter(description = "Slug of the active category to retrieve") @PathVariable String slug) {
+        Optional<CategoryDTO> category = categoryService.getActiveCategoryBySlug(slug);
+        return category.map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @Operation(summary = "Search active categories", description = "Search active categories by name or description")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved active categories",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/active/search")
+    public ResponseEntity<List<CategoryDTO>> searchActiveCategories(@RequestParam String q) {
+        try {
+            List<CategoryDTO> categories = categoryService.searchActiveCategories(q);
+            return ResponseEntity.ok(categories);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @Operation(summary = "Toggle category status", description = "Toggles the active status of a category")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Category status successfully toggled",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Category not found")
+    })
+    @PutMapping("/{id}/toggle-status")
+    public ResponseEntity<?> toggleCategoryStatus(
+            @Parameter(description = "ID of the category to toggle") @PathVariable Long id) {
+        try {
+            CategoryDTO updatedCategory = categoryService.toggleCategoryStatus(id);
+            return ResponseEntity.ok(updatedCategory);
+        } catch (IllegalArgumentException e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @Operation(summary = "Activate category", description = "Activates a category")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Category successfully activated",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Category not found")
+    })
+    @PutMapping("/{id}/activate")
+    public ResponseEntity<?> activateCategory(
+            @Parameter(description = "ID of the category to activate") @PathVariable Long id) {
+        try {
+            CategoryDTO updatedCategory = categoryService.activateCategory(id);
+            return ResponseEntity.ok(updatedCategory);
+        } catch (IllegalArgumentException e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @Operation(summary = "Deactivate category", description = "Deactivates a category")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Category successfully deactivated",
+                    content = @Content(mediaType = "application/json", 
+                    schema = @Schema(implementation = CategoryDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Category not found")
+    })
+    @PutMapping("/{id}/deactivate")
+    public ResponseEntity<?> deactivateCategory(
+            @Parameter(description = "ID of the category to deactivate") @PathVariable Long id) {
+        try {
+            CategoryDTO updatedCategory = categoryService.deactivateCategory(id);
+            return ResponseEntity.ok(updatedCategory);
+        } catch (IllegalArgumentException e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @Operation(summary = "Get active categories count", description = "Gets the number of active categories")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved active categories count")
+    })
+    @GetMapping("/active/count")
+    public ResponseEntity<Map<String, Object>> getActiveCategoriesCount() {
+        try {
+            long count = categoryService.getActiveCategoriesCount();
+            Map<String, Object> response = new HashMap<>();
+            response.put("activeCount", count);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @Operation(summary = "Get inactive categories count", description = "Gets the number of inactive categories")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved inactive categories count")
+    })
+    @GetMapping("/inactive/count")
+    public ResponseEntity<Map<String, Object>> getInactiveCategoriesCount() {
+        try {
+            long count = categoryService.getInactiveCategoriesCount();
+            Map<String, Object> response = new HashMap<>();
+            response.put("inactiveCount", count);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
 }

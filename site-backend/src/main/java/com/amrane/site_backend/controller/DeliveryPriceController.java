@@ -1,0 +1,423 @@
+package com.amrane.site_backend.controller;
+
+import com.amrane.site_backend.entity.DeliveryPrice;
+import com.amrane.site_backend.entity.Region;
+import com.amrane.site_backend.service.DeliveryPriceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/delivery-prices")
+@CrossOrigin(origins = "*")
+@Tag(name = "Delivery Price Management", description = "Operations pertaining to delivery prices in the furniture store")
+public class DeliveryPriceController {
+    
+    @Autowired
+    private DeliveryPriceService deliveryPriceService;
+    
+    @Operation(summary = "Create delivery price for product and wilaya", 
+               description = "Creates a new delivery price for a specific product and wilaya")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Delivery price created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input or delivery price already exists"),
+        @ApiResponse(responseCode = "404", description = "Product or Wilaya not found")
+    })
+    @PostMapping("/product/{productId}/wilaya/{wilayaId}")
+    public ResponseEntity<?> createDeliveryPriceForProductAndWilaya(
+            @Parameter(description = "Product ID") @PathVariable Long productId,
+            @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId,
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+        try {
+            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndWilaya(productId, wilayaId, price);
+            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Create delivery price for product and region", 
+               description = "Creates a new delivery price for a specific product and region")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Delivery price created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input or delivery price already exists"),
+        @ApiResponse(responseCode = "404", description = "Product not found")
+    })
+    @PostMapping("/product/{productId}/region/{region}")
+    public ResponseEntity<?> createDeliveryPriceForProductAndRegion(
+            @Parameter(description = "Product ID") @PathVariable Long productId,
+            @Parameter(description = "Region") @PathVariable Region region,
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+        try {
+            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndRegion(productId, region, price);
+            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Create delivery price for pack and wilaya", 
+               description = "Creates a new delivery price for a specific pack and wilaya")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Delivery price created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input or delivery price already exists"),
+        @ApiResponse(responseCode = "404", description = "Pack or Wilaya not found")
+    })
+    @PostMapping("/pack/{packId}/wilaya/{wilayaId}")
+    public ResponseEntity<?> createDeliveryPriceForPackAndWilaya(
+            @Parameter(description = "Pack ID") @PathVariable Long packId,
+            @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId,
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+        try {
+            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndWilaya(packId, wilayaId, price);
+            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Create delivery price for pack and region", 
+               description = "Creates a new delivery price for a specific pack and region")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Delivery price created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input or delivery price already exists"),
+        @ApiResponse(responseCode = "404", description = "Pack not found")
+    })
+    @PostMapping("/pack/{packId}/region/{region}")
+    public ResponseEntity<?> createDeliveryPriceForPackAndRegion(
+            @Parameter(description = "Pack ID") @PathVariable Long packId,
+            @Parameter(description = "Region") @PathVariable Region region,
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+        try {
+            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndRegion(packId, region, price);
+            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get delivery price for product and wilaya", 
+               description = "Retrieves delivery price for a specific product and wilaya")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price found"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @GetMapping("/product/{productId}/wilaya/{wilayaId}")
+    public ResponseEntity<?> getDeliveryPriceForProductAndWilaya(
+            @Parameter(description = "Product ID") @PathVariable Long productId,
+            @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId) {
+        try {
+            Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForProductAndWilaya(productId, wilayaId);
+            if (deliveryPrice.isPresent()) {
+                return ResponseEntity.ok(deliveryPrice.get());
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get delivery price for product and region", 
+               description = "Retrieves delivery price for a specific product and region")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price found"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @GetMapping("/product/{productId}/region/{region}")
+    public ResponseEntity<?> getDeliveryPriceForProductAndRegion(
+            @Parameter(description = "Product ID") @PathVariable Long productId,
+            @Parameter(description = "Region") @PathVariable Region region) {
+        try {
+            Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForProductAndRegion(productId, region);
+            if (deliveryPrice.isPresent()) {
+                return ResponseEntity.ok(deliveryPrice.get());
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get delivery price for pack and wilaya", 
+               description = "Retrieves delivery price for a specific pack and wilaya")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price found"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @GetMapping("/pack/{packId}/wilaya/{wilayaId}")
+    public ResponseEntity<?> getDeliveryPriceForPackAndWilaya(
+            @Parameter(description = "Pack ID") @PathVariable Long packId,
+            @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId) {
+        try {
+            Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForPackAndWilaya(packId, wilayaId);
+            if (deliveryPrice.isPresent()) {
+                return ResponseEntity.ok(deliveryPrice.get());
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get delivery price for pack and region", 
+               description = "Retrieves delivery price for a specific pack and region")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price found"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @GetMapping("/pack/{packId}/region/{region}")
+    public ResponseEntity<?> getDeliveryPriceForPackAndRegion(
+            @Parameter(description = "Pack ID") @PathVariable Long packId,
+            @Parameter(description = "Region") @PathVariable Region region) {
+        try {
+            Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForPackAndRegion(packId, region);
+            if (deliveryPrice.isPresent()) {
+                return ResponseEntity.ok(deliveryPrice.get());
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get all delivery prices for a product", 
+               description = "Retrieves all delivery prices for a specific product")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found"),
+        @ApiResponse(responseCode = "404", description = "Product not found")
+    })
+    @GetMapping("/product/{productId}")
+    public ResponseEntity<?> getDeliveryPricesForProduct(
+            @Parameter(description = "Product ID") @PathVariable Long productId) {
+        try {
+            List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForProduct(productId);
+            return ResponseEntity.ok(deliveryPrices);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get all delivery prices for a pack", 
+               description = "Retrieves all delivery prices for a specific pack")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found"),
+        @ApiResponse(responseCode = "404", description = "Pack not found")
+    })
+    @GetMapping("/pack/{packId}")
+    public ResponseEntity<?> getDeliveryPricesForPack(
+            @Parameter(description = "Pack ID") @PathVariable Long packId) {
+        try {
+            List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForPack(packId);
+            return ResponseEntity.ok(deliveryPrices);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get all delivery prices for a wilaya", 
+               description = "Retrieves all delivery prices for a specific wilaya")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found"),
+        @ApiResponse(responseCode = "404", description = "Wilaya not found")
+    })
+    @GetMapping("/wilaya/{wilayaId}")
+    public ResponseEntity<?> getDeliveryPricesForWilaya(
+            @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId) {
+        try {
+            List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForWilaya(wilayaId);
+            return ResponseEntity.ok(deliveryPrices);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get all delivery prices for a region", 
+               description = "Retrieves all delivery prices for a specific region")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found")
+    })
+    @GetMapping("/region/{region}")
+    public ResponseEntity<?> getDeliveryPricesForRegion(
+            @Parameter(description = "Region") @PathVariable Region region) {
+        List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForRegion(region);
+        return ResponseEntity.ok(deliveryPrices);
+    }
+    
+    @Operation(summary = "Get all active delivery prices", 
+               description = "Retrieves all active delivery prices")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found")
+    })
+    @GetMapping("/active")
+    public ResponseEntity<List<DeliveryPrice>> getAllActiveDeliveryPrices() {
+        List<DeliveryPrice> deliveryPrices = deliveryPriceService.getAllActiveDeliveryPrices();
+        return ResponseEntity.ok(deliveryPrices);
+    }
+    
+    @Operation(summary = "Update delivery price", 
+               description = "Updates the price of a specific delivery price")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price updated successfully"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateDeliveryPrice(
+            @Parameter(description = "Delivery price ID") @PathVariable Long id,
+            @Parameter(description = "New price") @RequestParam BigDecimal price) {
+        try {
+            DeliveryPrice deliveryPrice = deliveryPriceService.updateDeliveryPrice(id, price);
+            return ResponseEntity.ok(deliveryPrice);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Deactivate delivery price", 
+               description = "Deactivates a specific delivery price")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price deactivated successfully"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @PutMapping("/{id}/deactivate")
+    public ResponseEntity<?> deactivateDeliveryPrice(
+            @Parameter(description = "Delivery price ID") @PathVariable Long id) {
+        try {
+            deliveryPriceService.deactivateDeliveryPrice(id);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery price deactivated successfully");
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Activate delivery price", 
+               description = "Activates a specific delivery price")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price activated successfully"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @PutMapping("/{id}/activate")
+    public ResponseEntity<?> activateDeliveryPrice(
+            @Parameter(description = "Delivery price ID") @PathVariable Long id) {
+        try {
+            deliveryPriceService.activateDeliveryPrice(id);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery price activated successfully");
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Delete delivery price", 
+               description = "Deletes a specific delivery price")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price deleted successfully"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteDeliveryPrice(
+            @Parameter(description = "Delivery price ID") @PathVariable Long id) {
+        try {
+            deliveryPriceService.deleteDeliveryPrice(id);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery price deleted successfully");
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get delivery price by ID", 
+               description = "Retrieves a specific delivery price by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery price found"),
+        @ApiResponse(responseCode = "404", description = "Delivery price not found")
+    })
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getDeliveryPriceById(
+            @Parameter(description = "Delivery price ID") @PathVariable Long id) {
+        Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceById(id);
+        if (deliveryPrice.isPresent()) {
+            return ResponseEntity.ok(deliveryPrice.get());
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+    
+    @Operation(summary = "Calculate delivery cost for products and wilaya", 
+               description = "Calculates total delivery cost for a list of products in a specific wilaya")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery cost calculated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
+    @PostMapping("/calculate")
+    public ResponseEntity<?> calculateDeliveryCost(
+            @Parameter(description = "Wilaya code") @RequestParam String wilayaCode,
+            @Parameter(description = "Product IDs") @RequestParam List<Long> productIds,
+            @Parameter(description = "Pack IDs") @RequestParam(required = false) List<Long> packIds) {
+        try {
+            BigDecimal totalCost = deliveryPriceService.calculateDeliveryCostForProductsAndWilaya(
+                    wilayaCode, productIds, packIds != null ? packIds : List.of());
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("wilayaCode", wilayaCode);
+            response.put("productIds", productIds);
+            response.put("packIds", packIds);
+            response.put("totalDeliveryCost", totalCost);
+            
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+}

@@ -225,7 +225,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
           <Button
             type="submit"
             disabled={submitting}
-            className="w-full bg-yellow-500 hover:bg-yellow-600 text-white"
+            className="w-full"
           >
             {submitting ? (
               <div className="flex items-center space-x-2">

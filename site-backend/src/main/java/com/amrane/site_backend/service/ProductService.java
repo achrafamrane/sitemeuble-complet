@@ -1,9 +1,11 @@
 package com.amrane.site_backend.service;
 
 import com.amrane.site_backend.entity.Category;
+import com.amrane.site_backend.entity.DeliveryCompany;
 import com.amrane.site_backend.entity.Product;
 import com.amrane.site_backend.entity.ProductColor;
 import com.amrane.site_backend.entity.ProductImage;
+import com.amrane.site_backend.repository.DeliveryCompanyRepository;
 import com.amrane.site_backend.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -23,6 +26,10 @@ public class ProductService {
     private ProductRepository productRepository;
     
     @Autowired
+    private DeliveryCompanyRepository deliveryCompanyRepository;
+    
+    @Autowired
+    @org.springframework.context.annotation.Lazy
     private CategoryService categoryService;
     
     @Transactional(readOnly = true)
@@ -135,7 +142,9 @@ public class ProductService {
         product.setStorage(productDetails.getStorage());
         product.setIdealUse(productDetails.getIdealUse());
         product.setConditionPaiement(productDetails.getConditionPaiement());
+        product.setActive(productDetails.getActive());
         product.setCategory(category);
+        product.setDeliveryCompany(productDetails.getDeliveryCompany());
         
         return productRepository.save(product);
     }
@@ -202,5 +211,166 @@ public class ProductService {
         }
         
         // Category is now eagerly loaded, so no need to initialize it
+    }
+    
+    // Active/Inactive Product Methods
+    @Transactional(readOnly = true)
+    public Page<Product> getActiveProducts(Pageable pageable) {
+        Page<Product> products = productRepository.findActiveProducts(pageable);
+        products.getContent().forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public Page<Product> getInactiveProducts(Pageable pageable) {
+        Page<Product> products = productRepository.findInactiveProducts(pageable);
+        products.getContent().forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public Page<Product> getActiveProductsByCategory(String categorySlug, Pageable pageable) {
+        Page<Product> products = productRepository.findActiveProductsByCategorySlug(categorySlug, pageable);
+        products.getContent().forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Product> getActiveFeaturedProducts() {
+        List<Product> products = productRepository.findActiveFeaturedProducts();
+        products.forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public Page<Product> getActiveInStockProducts(Pageable pageable) {
+        Page<Product> products = productRepository.findActiveInStockProducts(pageable);
+        products.getContent().forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public Page<Product> searchActiveProducts(String search, String categorySlug, 
+                                            BigDecimal minPrice, BigDecimal maxPrice, 
+                                            Boolean inStock, Pageable pageable) {
+        Page<Product> products = productRepository.findActiveProductsWithFilters(search, categorySlug, minPrice, maxPrice, inStock, pageable);
+        products.getContent().forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Product> getActiveProductsByCategoryId(Long categoryId) {
+        List<Product> products = productRepository.findActiveProductsByCategoryId(categoryId);
+        products.forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Product> getActiveTopRatedProducts(Pageable pageable) {
+        List<Product> products = productRepository.findActiveTopRatedProducts(pageable).getContent();
+        products.forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Product> getActiveDiscountedProducts() {
+        List<Product> products = productRepository.findActiveDiscountedProducts();
+        products.forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    public Product toggleProductStatus(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        product.setActive(!product.getActive());
+        return productRepository.save(product);
+    }
+    
+    public Product activateProduct(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        product.setActive(true);
+        return productRepository.save(product);
+    }
+    
+    public Product deactivateProduct(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        product.setActive(false);
+        return productRepository.save(product);
+    }
+    
+    @Transactional(readOnly = true)
+    public long getActiveProductsCount() {
+        return productRepository.countActiveProducts();
+    }
+    
+    @Transactional(readOnly = true)
+    public long getInactiveProductsCount() {
+        return productRepository.countInactiveProducts();
+    }
+    
+    @Transactional(readOnly = true)
+    public long getActiveProductsCountByCategory(Long categoryId) {
+        return productRepository.countActiveProductsByCategoryId(categoryId);
+    }
+    
+    // Similar products methods
+    @Transactional(readOnly = true)
+    public List<Product> getActiveSimilarProductsByCategoryId(Long categoryId, Long productId) {
+        List<Product> products = productRepository.findActiveSimilarProductsByCategoryId(categoryId, productId);
+        products.forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Product> getActiveSimilarProductsByCategorySlug(String categorySlug, Long productId) {
+        List<Product> products = productRepository.findActiveSimilarProductsByCategorySlug(categorySlug, productId);
+        products.forEach(this::initializeLazyCollections);
+        return products;
+    }
+    
+    /**
+     * Assign a delivery company to a product
+     */
+    public Product assignDeliveryCompany(Long productId, Long deliveryCompanyId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + productId));
+        
+        if (deliveryCompanyId != null) {
+            DeliveryCompany deliveryCompany = deliveryCompanyRepository.findById(deliveryCompanyId)
+                    .orElseThrow(() -> new RuntimeException("Compagnie de livraison non trouvée avec l'ID: " + deliveryCompanyId));
+            product.setDeliveryCompany(deliveryCompany);
+        } else {
+            product.setDeliveryCompany(null);
+        }
+        
+        return productRepository.save(product);
+    }
+    
+    /**
+     * Get products by delivery company
+     */
+    @Transactional(readOnly = true)
+    public List<Product> getProductsByDeliveryCompany(Long deliveryCompanyId) {
+        List<Product> products = productRepository.findAll();
+        return products.stream()
+                .filter(product -> product.getDeliveryCompany() != null && 
+                        product.getDeliveryCompany().getId().equals(deliveryCompanyId))
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * Get products without delivery company
+     */
+    @Transactional(readOnly = true)
+    public List<Product> getProductsWithoutDeliveryCompany() {
+        List<Product> products = productRepository.findAll();
+        return products.stream()
+                .filter(product -> product.getDeliveryCompany() == null)
+                .collect(Collectors.toList());
     }
 }

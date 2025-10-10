@@ -105,7 +105,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
               <div className="flex gap-2 p-4 overflow-x-auto">
                 {images.map((image, index) => (
                   <button
-                    key={index}
+                    key={`quick-preview-image-${image}-${index}`}
                     onClick={() => setSelectedImageIndex(index)}
                     className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
                       selectedImageIndex === index ? "border-blue-500" : "border-gray-200"
@@ -176,7 +176,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
               </div>
               {hasDiscount && (
                 <p className="text-sm text-green-600 font-medium">
-                  {t("common.save")} {(product.price - displayPrice).toLocaleString("fr-FR")} {t("common.currency")}
+                  {t("common.Deferences")} {(product.price - displayPrice).toLocaleString("fr-FR")} {t("common.currency")}
                 </p>
               )}
             </div>
@@ -191,7 +191,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                 <div className="flex gap-2">
                   {product.availableColors.map((color, index) => (
                     <button
-                      key={index}
+                      key={`quick-preview-color-${color.name}-${index}`}
                       onClick={() => setSelectedColor(color.name)}
                       className={`w-8 h-8 rounded-full border-2 transition-all ${
                         selectedColor === color.name ? "border-gray-900 scale-110" : "border-gray-300"
@@ -215,7 +215,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                 <h4 className="text-sm font-medium text-gray-900 mb-3">{t("common.features")}:</h4>
                 <ul className="space-y-1">
                   {product.features.map((feature, index) => (
-                    <li key={index} className="text-sm text-gray-600 flex items-center">
+                    <li key={`quick-preview-feature-${feature}-${index}`} className="text-sm text-gray-600 flex items-center">
                       <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mr-2" />
                       {feature}
                     </li>
@@ -253,17 +253,19 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                 <Button
                   onClick={handleAddToCart}
                   disabled={!product.inStock}
-                  className="flex-1 bg-white text-gray-800 border border-gray-300 hover:bg-gray-50"
+                  variant="secondary"
+                  className="flex-1"
                 >
-                  <ShoppingCart className="w-4 h-4 mr-2" />
+                  <ShoppingCart className=" " />
                   {t("common.addToCart")}
                 </Button>
                 <Button
+                  variant="order"
                   onClick={() => window.open(`/produits/${product.id}`, "_blank")}
                   disabled={!product.inStock}
-                  className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white"
+                  className="flex-1"
                 >
-                  <Zap className="w-4 h-4 mr-2" />
+                  <Zap className=" " />
                   {t("common.orderNow")}
                 </Button>
               </div>

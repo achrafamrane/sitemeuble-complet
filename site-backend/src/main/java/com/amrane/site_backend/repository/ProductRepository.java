@@ -53,4 +53,60 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     
     @Query("SELECT COUNT(p) FROM Product p WHERE p.category.id = :categoryId")
     Long countByCategoryId(@Param("categoryId") Long categoryId);
+    
+    // Active/Inactive Product Methods
+    @Query("SELECT p FROM Product p WHERE p.active = true")
+    Page<Product> findActiveProducts(Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = false")
+    Page<Product> findInactiveProducts(Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.category.slug = :categorySlug")
+    Page<Product> findActiveProductsByCategorySlug(@Param("categorySlug") String categorySlug, Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.featured = true")
+    List<Product> findActiveFeaturedProducts();
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.inStock = true")
+    Page<Product> findActiveInStockProducts(Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND " +
+           "(:search IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(p.description) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
+           "(:categorySlug IS NULL OR p.category.slug = :categorySlug) AND " +
+           "(:minPrice IS NULL OR p.price >= :minPrice) AND " +
+           "(:maxPrice IS NULL OR p.price <= :maxPrice) AND " +
+           "(:inStock IS NULL OR p.inStock = :inStock)")
+    Page<Product> findActiveProductsWithFilters(
+            @Param("search") String search,
+            @Param("categorySlug") String categorySlug,
+            @Param("minPrice") BigDecimal minPrice,
+            @Param("maxPrice") BigDecimal maxPrice,
+            @Param("inStock") Boolean inStock,
+            Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.category.id = :categoryId")
+    List<Product> findActiveProductsByCategoryId(@Param("categoryId") Long categoryId);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true ORDER BY p.rating DESC, p.reviews DESC")
+    Page<Product> findActiveTopRatedProducts(Pageable pageable);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.discountPrice IS NOT NULL AND p.discountPrice < p.price")
+    List<Product> findActiveDiscountedProducts();
+    
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.active = true")
+    Long countActiveProducts();
+    
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.active = false")
+    Long countInactiveProducts();
+    
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.active = true AND p.category.id = :categoryId")
+    Long countActiveProductsByCategoryId(@Param("categoryId") Long categoryId);
+    
+    // Similar products methods
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.category.id = :categoryId AND p.id != :productId")
+    List<Product> findActiveSimilarProductsByCategoryId(@Param("categoryId") Long categoryId, @Param("productId") Long productId);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true AND p.category.slug = :categorySlug AND p.id != :productId")
+    List<Product> findActiveSimilarProductsByCategorySlug(@Param("categorySlug") String categorySlug, @Param("productId") Long productId);
 }

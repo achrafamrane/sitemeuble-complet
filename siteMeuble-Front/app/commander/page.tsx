@@ -20,16 +20,21 @@ import { ShoppingBag, Truck, CheckCircle, User, MapPin } from "lucide-react"
 import { toast } from "sonner"
 import Image from "next/image"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
+import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
+import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
+import useDeliveryPrice from "@/hooks/useDeliveryPrice"
 
 function OrderFormContent() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { items: products } = useSelector((state: RootState) => state.products)
+  const { items: packs } = useSelector((state: RootState) => state.packs)
   const { wilayas, loadWilayas, getCommuneList } = useWilayas()
 
   const productId = searchParams.get("productId")
-  const orderType = searchParams.get("type") // 'cart' or 'direct'
+  const packId = searchParams.get("packId")
+  const orderType = searchParams.get("type") // 'cart', 'direct', or 'pack'
   const selectedColor = searchParams.get("color")
   const quantity = searchParams.get("quantity") || "1"
   const isRTL = i18n.language === "ar"
@@ -44,7 +49,35 @@ function OrderFormContent() {
     loadWilayas()
   }, [loadWilayas])
 
-  const product = products.find((p) => p.id === productId)
+  const product = productId ? products.find((p) => p.id === productId) : null
+  const pack = packId ? packs.find((p) => p.id === packId) : null
+  const item = product || pack
+
+  // Get product/pack IDs for delivery price calculation
+  const productIds = product ? [parseInt(product.id)] : []
+  const packIds = pack ? [parseInt(pack.id)] : []
+
+  // Use delivery price hook
+  const { 
+    deliveryCost, 
+    loading: deliveryLoading, 
+    error: deliveryError,
+    estimationMinDays,
+    estimationMaxDays,
+    calculateDeliveryCost 
+  } = useDeliveryPrice({
+    wilayaCode: selectedWilaya,
+    productIds,
+    packIds,
+    autoFetch: false // We'll manually trigger when wilaya changes
+  })
+
+  // Helper function to get price
+  const getItemPrice = (item: any) => {
+    if (product) return product.price
+    if (pack) return pack.packPrice
+    return 0
+  }
 
   const orderSchema = z.object({
     firstName: z.string().min(2, t("validation.firstNameMin")),
@@ -78,10 +111,15 @@ function OrderFormContent() {
 
     const communes = getCommuneList(wilayaCode)
     setAvailableCommunes(communes)
+
+    // Calculate delivery cost when wilaya changes
+    if (wilayaCode && (productIds.length > 0 || packIds.length > 0)) {
+      calculateDeliveryCost(wilayaCode, productIds, packIds)
+    }
   }
 
   const onSubmit = async (data: OrderFormData) => {
-    if (!product) {
+    if (!item) {
       toast.error(t("orderForm.productNotFound"))
       return
     }
@@ -92,20 +130,20 @@ function OrderFormContent() {
       // Prepare order data with color and quantity
       const orderData = {
         ...data,
-        productId: product.id,
-        productName: product.name,
-        productPrice: product.price || 0,
+        productId: item?.id,
+        productName: item?.name,
+        productPrice: getItemPrice(item),
         selectedColor: selectedColor,
         quantity: parseInt(quantity || "1"),
-        totalPrice: (product.price || 0) * parseInt(quantity || "1"),
+        totalPrice: getItemPrice(item) * parseInt(quantity || "1"),
         orderType: orderType
       }
 
 
       // Call real API
       const orderPayload = {
-        total: orderData.totalPrice,
-        shippingCost: 0,
+        total: orderData.totalPrice + (deliveryCost || 0),
+        shippingCost: deliveryCost || 0,
         deliveryNom: data.lastName,
         deliveryPrenom: data.firstName,
         deliveryEmail: data.email,
@@ -114,11 +152,11 @@ function OrderFormContent() {
         deliveryCommune: data.commune,
         deliveryAdresse: data.address,
         items: [{
-          productId: parseInt(product.id),
+          productId: parseInt(item?.id || "0"),
           quantity: orderData.quantity,
-          unitPrice: (product.price || 0).toString(),
+          unitPrice: getItemPrice(item).toString(),
           totalPrice: (orderData.totalPrice || 0).toString(),
-          selectedColor: selectedColor ? product.availableColors?.find(c => c.hex === selectedColor)?.name : undefined
+          selectedColor: selectedColor && product && 'availableColors' in product ? product.availableColors?.find((c: any) => c.hex === selectedColor)?.name : undefined
         }]
       }
 
@@ -152,7 +190,7 @@ function OrderFormContent() {
     }
   }
 
-  if (!product) {
+  if (!item) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
@@ -281,7 +319,7 @@ function OrderFormContent() {
                         </SelectTrigger>
                         <SelectContent>
                           {wilayas.map((wilaya, index) => (
-                            <SelectItem key={`commander-wilaya-${wilaya.id || 'unknown'}-${wilaya.code || 'unknown'}-${index}`} value={wilaya.code}>
+                            <SelectItem key={`commander-wilaya-${wilaya.id || wilaya.code}-${index}`} value={wilaya.code}>
                               {wilaya.code} - {wilaya.name}
                             </SelectItem>
                           ))}
@@ -300,7 +338,7 @@ function OrderFormContent() {
                         </SelectTrigger>
                         <SelectContent>
                           {availableCommunes.map((commune, index) => (
-                            <SelectItem key={`commander-commune-${selectedWilaya || 'none'}-${commune}-${index}`} value={commune}>
+                            <SelectItem key={`commander-commune-${selectedWilaya}-${commune}-${index}`} value={commune}>
                               {commune}
                             </SelectItem>
                           ))}
@@ -354,15 +392,15 @@ function OrderFormContent() {
                 <div className="space-y-4 mb-6">
                   <div className={`flex items-center space-x-4 ${isRTL ? "space-x-reverse" : ""}`}>
                     <Image
-                      src={product.image || "/placeholder.svg"}
-                      alt={product.name}
+                      src={item?.image || "/placeholder.svg"}
+                      alt={item?.name || ""}
                       width={80}
                       height={80}
                       className="rounded-lg object-cover"
                     />
                     <div className="flex-1">
-                      <h4 className="font-medium text-gray-900 text-sm">{product.name}</h4>
-                      <p className="text-gray-600 text-xs line-clamp-2">{product.description}</p>
+                      <h4 className="font-medium text-gray-900 text-sm">{item?.name}</h4>
+                      <p className="text-gray-600 text-xs line-clamp-2">{item?.description}</p>
                       {selectedColor && (
                         <div className="flex items-center mt-2">
                           <span className="text-xs text-gray-600 mr-2">{t("common.colors")}:</span>
@@ -379,6 +417,13 @@ function OrderFormContent() {
                           <span className="text-xs text-gray-600">{t("common.quantity")}: {quantity}</span>
                         </div>
                       )}
+                      {/* Delivery Company Information */}
+                      <div className="mt-2">
+                        <DeliveryCompanyDisplay 
+                          deliveryCompany={item?.deliveryCompany}
+                          className="text-xs"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -388,7 +433,7 @@ function OrderFormContent() {
                 <div className="space-y-3">
                   <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
                     <span>{t("common.price")}</span>
-                    <span>{product.price.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
+                    <span>{getItemPrice(item).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
                   </div>
                   {quantity && quantity !== "1" && (
                     <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
@@ -396,19 +441,40 @@ function OrderFormContent() {
                       <span>{quantity}</span>
                     </div>
                   )}
-                  <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <span className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                      <Truck className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
-                      {t("common.shipping")}
-                    </span>
-                    <span className="text-green-600 font-medium">{t("common.free")}</span>
+                  {/* Delivery Price Display */}
+                  <div className="space-y-2">
+                    {selectedWilaya ? (
+                      <DeliveryPriceDisplay
+                        deliveryCost={deliveryCost}
+                        loading={deliveryLoading}
+                        error={deliveryError}
+                        wilayaName={wilayas.find(w => w.code === selectedWilaya)?.name}
+                        wilayaCode={selectedWilaya}
+                        showDetails={true}
+                        estimationMinDays={estimationMinDays}
+                        estimationMaxDays={estimationMaxDays}
+                        className="p-3 bg-gray-50 rounded-lg border"
+                      />
+                    ) : (
+                      <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
+                        <span className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
+                          <Truck className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
+                          {t("common.shipping")}
+                        </span>
+                        <span className="text-gray-500 font-medium">
+                          {t("delivery.selectWilaya") as string}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <Separator />
                   <div
                     className={`flex justify-between text-lg font-bold text-gray-900 ${isRTL ? "flex-row-reverse" : ""}`}
                   >
                     <span>{t("common.total")}</span>
-                    <span>{(product.price * parseInt(quantity || "1")).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
+                    <span>
+                      {((getItemPrice(item) * parseInt(quantity || "1")) + (deliveryCost || 0)).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                    </span>
                   </div>
                 </div>
 

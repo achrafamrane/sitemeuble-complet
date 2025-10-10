@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useWilayas } from '../../hooks/useWilayas';
+import { useTranslation } from '../../hooks/useTranslation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 import { LoadingSpinner } from './LoadingSpinner';
 
@@ -22,6 +23,7 @@ export const CommuneSelect: React.FC<CommuneSelectProps> = ({
   className,
   disabled = false,
 }) => {
+  const { t } = useTranslation();
   const { wilayas, loading, loadCommunesByWilayaCode } = useWilayas();
   const [mounted, setMounted] = useState(false);
   const [communes, setCommunes] = useState<string[]>([]);
@@ -67,7 +69,7 @@ export const CommuneSelect: React.FC<CommuneSelectProps> = ({
     return (
       <Select disabled>
         <SelectTrigger className={className}>
-          <SelectValue placeholder={t("common.selectWilayaFirst")} />
+          <SelectValue placeholder={t("common.selectWilayaFirst") as string} />
         </SelectTrigger>
       </Select>
     );
@@ -85,11 +87,11 @@ export const CommuneSelect: React.FC<CommuneSelectProps> = ({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled || communes.length === 0}>
       <SelectTrigger className={className}>
-        <SelectValue placeholder={communes.length === 0 ? t("common.noCommunesAvailable") : placeholder} />
+        <SelectValue placeholder={communes.length === 0 ? (t("common.noCommunesAvailable") as string) : placeholder} />
       </SelectTrigger>
       <SelectContent>
         {communes.map((commune, index) => (
-          <SelectItem key={`commune-select-${wilayaCode || 'none'}-${commune}-${index}`} value={commune}>
+          <SelectItem key={`commune-select-${wilayaCode}-${commune}-${index}`} value={commune}>
             {commune}
           </SelectItem>
         ))}

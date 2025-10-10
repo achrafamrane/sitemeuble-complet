@@ -43,4 +43,47 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
      * Check if slug exists excluding a specific category (for updates)
      */
     boolean existsBySlugAndIdNot(String slug, Long id);
+
+    /**
+     * Find all active categories ordered by name
+     */
+    List<Category> findAllByActiveTrueOrderByNameAsc();
+
+    /**
+     * Find all inactive categories ordered by name
+     */
+    List<Category> findAllByActiveFalseOrderByNameAsc();
+
+    /**
+     * Find active categories ordered by product count (most popular first)
+     */
+    List<Category> findAllByActiveTrueOrderByProductCountDesc();
+
+    /**
+     * Find category by slug and active status
+     */
+    Optional<Category> findBySlugAndActiveTrue(String slug);
+
+    /**
+     * Find category by slug and active status (any status)
+     */
+    Optional<Category> findBySlugAndActive(String slug, Boolean active);
+
+    /**
+     * Search active categories by name or description
+     */
+    @Query("SELECT c FROM Category c WHERE c.active = true AND " +
+           "(LOWER(c.name) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+           "LOWER(c.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')))")
+    List<Category> searchActiveByNameOrDescription(String searchTerm);
+
+    /**
+     * Count active categories
+     */
+    long countByActiveTrue();
+
+    /**
+     * Count inactive categories
+     */
+    long countByActiveFalse();
 }

@@ -18,6 +18,7 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import ProductPagination from "@/components/ui/ProductPagination"
 import { fetchProducts, setFilters, setSorting, clearFilters, type Product } from "@/store/slices/productsSlice"
 import { addToCart } from "@/store/slices/cartSlice"
+import { fetchCategories } from "@/store/slices/categoriesSlice"
 import type { RootState, AppDispatch } from "@/store/store"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -41,6 +42,7 @@ export default function ProductsPage() {
     sortBy, 
     sortOrder 
   } = useSelector((state: RootState) => state.products)
+  const { items: categories } = useSelector((state: RootState) => state.categories)
 
   const [searchTerm, setSearchTerm] = useState(filters.search)
   const [isFilterOpen, setIsFilterOpen] = useState(false)
@@ -75,6 +77,8 @@ export default function ProductsPage() {
     if (products.length === 0) {
       dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
     }
+    // Fetch categories
+    dispatch(fetchCategories())
   }, [dispatch, products.length])
 
   // Filter and sort products
@@ -95,7 +99,10 @@ export default function ProductsPage() {
       // Stock filter
       const matchesStock = !filters.inStock || product.inStock
 
-      return matchesSearch && matchesCategory && matchesPrice && matchesStock
+      // Active filter
+      const matchesActive = product.active !== false
+
+      return matchesSearch && matchesCategory && matchesPrice && matchesStock && matchesActive
     })
 
     // Sort products
@@ -175,14 +182,15 @@ export default function ProductsPage() {
     toast.success(t("common.addedToCart", { product: product.name }))
   }
 
-  const categories = [
+  // Create categories for filter dropdown (only active categories)
+  const filterCategories = [
     { value: "all", label: t("common.allCategories") },
-    { value: "canapes", label: t("common.canapes") },
-    { value: "tables-basses", label: t("common.tables-basses") },
-    { value: "armoires", label: t("common.armoires") },
-    { value: "bureaux", label: t("common.bureaux") },
-    { value: "chambres-a-coucher", label: t("common.chambres-a-coucher") },
-    { value: "ensembles", label: t("common.ensembles") },
+    ...categories
+      .filter(category => category.active)
+      .map(category => ({
+        value: category.slug,
+        label: category.name
+      }))
   ]
 
   const sortOptions = [
@@ -218,7 +226,7 @@ export default function ProductsPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {categories.map((category) => (
+            {filterCategories.map((category) => (
               <SelectItem key={category.value} value={category.value}>
                 {category.label}
               </SelectItem>
@@ -353,7 +361,7 @@ export default function ProductsPage() {
             <div className="flex flex-wrap gap-2 mt-4">
               {filters.category !== "all" && (
                 <Badge variant="secondary" className="flex items-center gap-1">
-                  {categories.find((c) => c.value === filters.category)?.label}
+                  {filterCategories.find((c) => c.value === filters.category)?.label}
                   <X className="h-3 w-3 cursor-pointer" onClick={() => handleFilterChange("category", "all")} />
                 </Badge>
               )}

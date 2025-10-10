@@ -87,6 +87,10 @@ public class Order {
     @Column(name = "delivery_days", nullable = false)
     private Integer deliveryDays = 5; // Default 5 working days
     
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "delivery_company_id")
+    private DeliveryCompany deliveryCompany;
+    
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
     

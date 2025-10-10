@@ -1,0 +1,63 @@
+"use client"
+
+import { useTranslation } from "react-i18next"
+import { Truck, Building2 } from "lucide-react"
+import { motion } from "framer-motion"
+
+interface DeliveryCompanyDisplayProps {
+  deliveryCompany?: string
+  className?: string
+}
+
+export default function DeliveryCompanyDisplay({
+  deliveryCompany,
+  className = ""
+}: DeliveryCompanyDisplayProps) {
+  const { t } = useTranslation()
+  const isAvailable = Boolean(deliveryCompany)
+
+  return (
+    <motion.div
+      whileHover={{ scale: 1.01 }}
+      transition={{ type: "spring", stiffness: 180, damping: 14 }}
+      className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl border shadow-sm transition-all duration-300 
+        ${
+          isAvailable
+            ? "bg-gradient-to-r from-amber-50 to-yellow-100 border-yellow-200 hover:from-yellow-100 hover:to-amber-200 dark:from-yellow-900 dark:to-amber-950 dark:border-amber-800"
+            : "bg-gradient-to-r from-gray-50 to-gray-100 border-gray-200 hover:from-gray-100 hover:to-gray-200 dark:from-gray-900 dark:to-gray-800 dark:border-gray-700"
+        } 
+        ${className}`}
+    >
+      {/* Truck Icon */}
+      <div
+        className={`rounded-full p-1.5 flex items-center justify-center shadow-sm 
+          ${
+            isAvailable
+              ? "bg-gradient-to-br from-yellow-500 to-amber-600 text-white"
+              : "bg-gray-400 text-white"
+          }`}
+      >
+        <Truck className="w-4 h-4" />
+      </div>
+
+      {/* Label */}
+      <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+        {t("common.deliveryCompany")}:
+      </span>
+
+      {/* Company Name */}
+      {isAvailable ? (
+        <div className="flex items-center gap-1">
+          <Building2 className="w-4 h-4 text-amber-700 dark:text-yellow-300" />
+          <span className="text-sm font-semibold text-amber-800 dark:text-yellow-200">
+            {deliveryCompany}
+          </span>
+        </div>
+      ) : (
+        <span className="text-xs text-gray-500 dark:text-gray-400">
+          {t("common.notAvailable")}
+        </span>
+      )}
+    </motion.div>
+  )
+}

@@ -66,7 +66,7 @@ export const WilayaSelect: React.FC<WilayaSelectProps> = ({
       </SelectTrigger>
       <SelectContent>
         {wilayas.map((wilaya, index) => (
-          <SelectItem key={`wilaya-select-${wilaya.id || 'unknown'}-${wilaya.code || 'unknown'}-${index}`} value={wilaya.code}>
+          <SelectItem key={`wilaya-select-${wilaya.id || wilaya.code}-${index}`} value={wilaya.code}>
             {wilaya.name}
           </SelectItem>
         ))}

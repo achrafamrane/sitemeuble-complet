@@ -19,7 +19,7 @@ export default function Loading() {
         {/* Packs Grid Skeleton */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="bg-white rounded-2xl shadow-lg overflow-hidden">
+            <div key={`pack-skeleton-${index}`} className="bg-white rounded-2xl shadow-lg overflow-hidden">
               <div className="h-64 bg-gray-200 animate-pulse"></div>
               <div className="p-6">
                 <div className="h-8 bg-gray-200 rounded w-3/4 mb-3 animate-pulse"></div>

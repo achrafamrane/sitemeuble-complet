@@ -2,6 +2,7 @@ package com.amrane.site_backend.service;
 
 import com.amrane.site_backend.entity.*;
 import com.amrane.site_backend.repository.OrderRepository;
+import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,12 @@ public class OrderService {
     
     @Autowired
     private ProductService productService;
+    
+    @Autowired
+    private DeliveryPriceService deliveryPriceService;
+    
+    @Autowired
+    private WilayaRepository wilayaRepository;
     
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
@@ -113,7 +120,12 @@ public class OrderService {
             total = total.add(item.getTotalPrice());
         }
         
-        order.setTotal(total);
+        // Calculer les frais de livraison basés sur la wilaya et les produits
+        BigDecimal shippingCost = calculateShippingCost(order);
+        order.setShippingCost(shippingCost);
+        
+        // Ajouter les frais de livraison au total
+        order.setTotal(total.add(shippingCost));
         
         return orderRepository.save(order);
     }
@@ -175,5 +187,59 @@ public class OrderService {
     
     private String generateOrderNumber() {
         return "AM" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    }
+    
+    /**
+     * Calculate shipping cost based on delivery prices for products and wilaya
+     */
+    private BigDecimal calculateShippingCost(Order order) {
+        BigDecimal totalShippingCost = BigDecimal.ZERO;
+        
+        // Get wilaya from order
+        String wilayaCode = order.getDeliveryWilaya();
+        if (wilayaCode == null || wilayaCode.trim().isEmpty()) {
+            return BigDecimal.ZERO; // No wilaya specified, no shipping cost
+        }
+        
+        // Find wilaya entity
+        Optional<Wilaya> wilayaOpt = wilayaRepository.findByCode(wilayaCode);
+        if (wilayaOpt.isEmpty()) {
+            return BigDecimal.ZERO; // Wilaya not found, no shipping cost
+        }
+        
+        Wilaya wilaya = wilayaOpt.get();
+        
+        // Calculate shipping cost for each product in the order
+        for (OrderItem item : order.getItems()) {
+            Product product = item.getProduct();
+            if (product == null) continue;
+            
+            // Try to find delivery price for this product and wilaya
+            Optional<DeliveryPrice> deliveryPriceOpt = deliveryPriceService
+                    .getDeliveryPriceForProductAndWilaya(product.getId(), wilaya.getId());
+            
+            if (deliveryPriceOpt.isPresent()) {
+                // Use specific wilaya delivery price
+                DeliveryPrice deliveryPrice = deliveryPriceOpt.get();
+                totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
+            } else {
+                // Try to find delivery price for this product and region
+                Optional<DeliveryPrice> regionDeliveryPriceOpt = deliveryPriceService
+                        .getDeliveryPriceForProductAndRegion(product.getId(), wilaya.getRegion());
+                
+                if (regionDeliveryPriceOpt.isPresent()) {
+                    // Use region-based delivery price
+                    DeliveryPrice deliveryPrice = regionDeliveryPriceOpt.get();
+                    totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
+                } else {
+                    // No delivery price found for this product, use default or skip
+                    // You can implement a default shipping cost logic here if needed
+                    System.out.println("No delivery price found for product " + product.getId() + 
+                                     " and wilaya " + wilaya.getCode());
+                }
+            }
+        }
+        
+        return totalShippingCost;
     }
 }

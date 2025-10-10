@@ -21,6 +21,9 @@ import { ShoppingBag, CreditCard, Truck, CheckCircle } from "lucide-react"
 import { toast } from "sonner"
 import Image from "next/image"
 import { useTranslation } from "@/hooks/useTranslation"
+import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
+import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
+import useDeliveryPrice from "@/hooks/useDeliveryPrice"
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -34,6 +37,25 @@ export default function CheckoutPage() {
   const [availableCommunes, setAvailableCommunes] = useState<string[]>([])
   const [orderSuccess, setOrderSuccess] = useState(false)
   const [redirectCountdown, setRedirectCountdown] = useState(1)
+
+  // Get product IDs for delivery price calculation
+  const productIds = items.map(item => parseInt(item.product.id))
+  const packIds: number[] = [] // No packs in cart for now
+
+  // Use delivery price hook
+  const { 
+    deliveryCost, 
+    loading: deliveryLoading, 
+    error: deliveryError,
+    estimationMinDays,
+    estimationMaxDays,
+    calculateDeliveryCost 
+  } = useDeliveryPrice({
+    wilayaCode: selectedWilaya,
+    productIds,
+    packIds,
+    autoFetch: false // We'll manually trigger when wilaya changes
+  })
 
   // Load wilayas on component mount
   React.useEffect(() => {
@@ -84,6 +106,11 @@ export default function CheckoutPage() {
     // Remove duplicates while preserving order and filtering out empty/null values
     const uniqueCommunes = [...new Set(communes.filter(commune => commune && commune.trim() !== ''))]
     setAvailableCommunes(uniqueCommunes)
+
+    // Calculate delivery cost when wilaya changes
+    if (wilayaCode && (productIds.length > 0 || packIds.length > 0)) {
+      calculateDeliveryCost(wilayaCode, productIds, packIds)
+    }
   }
 
   const onSubmit = async (data: OrderFormData) => {
@@ -97,7 +124,7 @@ export default function CheckoutPage() {
       const result = await dispatch(
         createOrder({
           items,
-          total,
+          total: total + (deliveryCost || 0),
           address: data,
         }),
       ).unwrap()
@@ -260,7 +287,7 @@ export default function CheckoutPage() {
                         </SelectTrigger>
                         <SelectContent>
                           {wilayas.map((wilaya, index) => (
-                            <SelectItem key={`wilaya-${wilaya.id || 'unknown'}-${wilaya.code || 'unknown'}-${index}`} value={wilaya.code}>
+                            <SelectItem key={`checkout-wilaya-${wilaya.id || wilaya.code}-${index}`} value={wilaya.code}>
                               {wilaya.code} - {wilaya.name}
                             </SelectItem>
                           ))}
@@ -279,7 +306,7 @@ export default function CheckoutPage() {
                         </SelectTrigger>
                         <SelectContent>
                           {availableCommunes.map((commune, index) => (
-                            <SelectItem key={`commune-${selectedWilaya || 'none'}-${commune}-${index}`} value={commune}>
+                            <SelectItem key={`checkout-commune-${selectedWilaya}-${commune}-${index}`} value={commune}>
                               {commune}
                             </SelectItem>
                           ))}
@@ -362,18 +389,55 @@ export default function CheckoutPage() {
                       {total.toLocaleString("fr-FR")} {t("common.currency") as string}
                     </span>
                   </div>
-                  <div className="flex justify-between text-gray-600">
-                    <span className="flex items-center">
-                      <Truck className="w-4 h-4 mr-2" />
-                      {t("cart.shipping") as string}
-                    </span>
-                    <span className="text-green-600 font-medium">{t("cart.freeShipping") as string}</span>
+                  {/* Delivery Price Display */}
+                  <div className="space-y-2">
+                    {selectedWilaya ? (
+                      <DeliveryPriceDisplay
+                        deliveryCost={deliveryCost}
+                        loading={deliveryLoading}
+                        error={deliveryError}
+                        wilayaName={wilayas.find(w => w.code === selectedWilaya)?.name}
+                        wilayaCode={selectedWilaya}
+                        showDetails={true}
+                        estimationMinDays={estimationMinDays}
+                        estimationMaxDays={estimationMaxDays}
+                        className="p-3 bg-gray-50 rounded-lg border"
+                      />
+                    ) : (
+                      <div className="flex justify-between text-gray-600">
+                        <span className="flex items-center">
+                          <Truck className="w-4 h-4 mr-2" />
+                          {t("cart.shipping") as string}
+                        </span>
+                        <span className="text-gray-500 font-medium">
+                          {t("delivery.selectWilaya") as string}
+                        </span>
+                      </div>
+                    )}
                   </div>
+                  
+                  {/* Delivery Company Information */}
+                  <div className="flex justify-between items-center text-gray-600">
+                    <span className="text-sm">
+                      {t("common.deliveryCompany") as string}
+                    </span>
+                    <div className="text-sm">
+                      {items.length > 0 && items[0].product.deliveryCompany ? (
+                        <DeliveryCompanyDisplay 
+                          deliveryCompany={items[0].product.deliveryCompany}
+                          className="text-blue-600 font-medium"
+                        />
+                      ) : (
+                        <span className="text-gray-500">{t("common.notAvailable") as string}</span>
+                      )}
+                    </div>
+                  </div>
+                  
                   <Separator />
                   <div className="flex justify-between text-lg font-bold text-gray-900">
                     <span>{t("cart.total") as string}</span>
                     <span>
-                      {total.toLocaleString("fr-FR")} {t("common.currency") as string}
+                      {(total + (deliveryCost || 0)).toLocaleString("fr-FR")} {t("common.currency") as string}
                     </span>
                   </div>
                 </div>

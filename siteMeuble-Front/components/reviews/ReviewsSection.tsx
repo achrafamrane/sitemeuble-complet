@@ -27,7 +27,6 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
         </div>
         <Button
           onClick={() => setShowReviewForm(!showReviewForm)}
-          className="bg-yellow-500 hover:bg-yellow-600 text-white"
         >
           <Plus className="w-4 h-4 mr-2" />
           {showReviewForm ? t("common.cancel") : t("reviews.writeReview")}

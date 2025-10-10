@@ -65,7 +65,11 @@ public class Pack {
     @Column(name = "valid_until")
     private LocalDateTime validUntil;
     
-    @OneToMany(mappedBy = "pack", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "delivery_company_id")
+    private DeliveryCompany deliveryCompany;
+    
+    @OneToMany(mappedBy = "pack", cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     private List<PackProduct> products = new ArrayList<>();
     
     @PrePersist

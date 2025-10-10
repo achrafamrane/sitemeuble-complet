@@ -126,7 +126,7 @@ export const WilayaExample: React.FC = () => {
                     <div className="flex flex-wrap gap-1 mt-2">
                       {communes.slice(0, 10).map((commune, index) => (
                         <Badge 
-                          key={`commune-badge-${selectedWilayaCode || 'none'}-${commune}-${index}`} 
+                          key={`commune-badge-${selectedWilayaCode}-${commune}-${index}`} 
                           variant={commune === selectedCommune ? "default" : "secondary"}
                           className="text-xs"
                         >

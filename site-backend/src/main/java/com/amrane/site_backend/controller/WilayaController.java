@@ -148,6 +148,69 @@ public class WilayaController {
     }
     
     /**
+     * Get all wilayas by region
+     */
+    @GetMapping("/region/{region}")
+    public ResponseEntity<List<WilayaDTO>> getWilayasByRegion(@PathVariable String region) {
+        try {
+            List<WilayaDTO> wilayas = wilayaService.getWilayasByRegion(region);
+            return ResponseEntity.ok(wilayas);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    
+    /**
+     * Get all unique regions
+     */
+    @GetMapping("/regions")
+    public ResponseEntity<List<String>> getAllRegions() {
+        List<String> regions = wilayaService.getAllRegions();
+        return ResponseEntity.ok(regions);
+    }
+    
+    /**
+     * Count wilayas by region
+     */
+    @GetMapping("/region/{region}/count")
+    public ResponseEntity<Long> getWilayasCountByRegion(@PathVariable String region) {
+        try {
+            long count = wilayaService.getWilayasCountByRegion(region);
+            return ResponseEntity.ok(count);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    
+    /**
+     * Get wilaya by code and region
+     */
+    @GetMapping("/code/{code}/region/{region}")
+    public ResponseEntity<WilayaDTO> getWilayaByCodeAndRegion(@PathVariable String code, @PathVariable String region) {
+        try {
+            Optional<WilayaDTO> wilaya = wilayaService.getWilayaByCodeAndRegion(code, region);
+            return wilaya.map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    
+    /**
+     * Get wilaya by name and region
+     */
+    @GetMapping("/name/{name}/region/{region}")
+    public ResponseEntity<WilayaDTO> getWilayaByNameAndRegion(@PathVariable String name, @PathVariable String region) {
+        try {
+            Optional<WilayaDTO> wilaya = wilayaService.getWilayaByNameAndRegion(name, region);
+            return wilaya.map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    
+    /**
      * Test endpoint to check if wilayas are working
      */
     @GetMapping("/test")
@@ -156,10 +219,12 @@ public class WilayaController {
         try {
             long count = wilayaService.getWilayasCount();
             List<WilayaDTO> wilayas = wilayaService.getAllWilayas();
+            List<String> regions = wilayaService.getAllRegions();
             
             response.put("success", true);
             response.put("count", count);
             response.put("wilayasCount", wilayas.size());
+            response.put("regions", regions);
             response.put("message", "Wilayas system is working correctly");
             
             if (wilayas.size() > 0) {

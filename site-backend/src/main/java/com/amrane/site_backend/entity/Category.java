@@ -33,6 +33,9 @@ public class Category {
     @Size(min = 2, max = 100, message = "Slug must be between 2 and 100 characters")
     private String slug;
 
+    @Column(name = "is_active", nullable = false)
+    private Boolean active = true;
+
     // Constructors
     public Category() {}
 
@@ -43,6 +46,17 @@ public class Category {
         this.icon = icon;
         this.productCount = productCount;
         this.slug = slug;
+        this.active = true;
+    }
+
+    public Category(String name, String description, String image, String icon, Integer productCount, String slug, Boolean active) {
+        this.name = name;
+        this.description = description;
+        this.image = image;
+        this.icon = icon;
+        this.productCount = productCount;
+        this.slug = slug;
+        this.active = active;
     }
 
     // Getters and Setters
@@ -102,6 +116,14 @@ public class Category {
         this.slug = slug;
     }
 
+    public Boolean getActive() {
+        return active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
+    }
+
     @Override
     public String toString() {
         return "Category{" +
@@ -112,6 +134,7 @@ public class Category {
                 ", icon='" + icon + '\'' +
                 ", productCount=" + productCount +
                 ", slug='" + slug + '\'' +
+                ", active=" + active +
                 '}';
     }
 }

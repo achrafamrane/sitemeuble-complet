@@ -102,9 +102,16 @@ public class Product {
     @Column(name = "condition_paiement", nullable = false)
     private ConditionPaiement conditionPaiement = ConditionPaiement.APRES_LIVRAISON;
     
+    @Column(name = "is_active", nullable = false)
+    private Boolean active = true;
+    
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
+    
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "delivery_company_id")
+    private DeliveryCompany deliveryCompany;
     
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<ProductImage> images = new ArrayList<>();

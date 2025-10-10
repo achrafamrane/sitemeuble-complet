@@ -29,6 +29,8 @@ export interface Product {
   storage?: string
   idealUse?: string
   conditionPaiement?: string
+  active?: boolean
+  deliveryCompany?: string
 }
 
 interface ProductsState {
@@ -48,6 +50,9 @@ interface ProductsState {
   }
   sortBy: "name" | "price" | "rating"
   sortOrder: "asc" | "desc"
+  similarProducts: Product[]
+  similarProductsLoading: boolean
+  similarProductsError: string | null
 }
 
 const initialState: ProductsState = {
@@ -67,6 +72,9 @@ const initialState: ProductsState = {
   },
   sortBy: "name",
   sortOrder: "asc",
+  similarProducts: [],
+  similarProductsLoading: false,
+  similarProductsError: null,
 }
 
 // API Base URL
@@ -79,7 +87,7 @@ export const fetchProducts = createAsyncThunk(
     try {
       
       const startTime = Date.now();
-      const response = await fetch(`${API_BASE_URL}/products?page=${page}&size=${size}`);
+      const response = await fetch(`${API_BASE_URL}/products/active?page=${page}&size=${size}`);
       const endTime = Date.now();
       
       
@@ -97,6 +105,10 @@ export const fetchProducts = createAsyncThunk(
       if (!Array.isArray(products)) {
         throw new Error('Response is not an array');
       }
+      
+      // Debug logging for API response
+      console.log('API Response - First product delivery company:', products[0]?.deliveryCompany)
+      console.log('API Response - Sample product data:', products[0])
       
       // Convert backend data to frontend format
       const frontendProducts: Product[] = products.map((item: any, index: number) => {
@@ -132,7 +144,16 @@ export const fetchProducts = createAsyncThunk(
           style: item.style || '',
           storage: item.storage || '',
           idealUse: item.idealUse || '',
+          conditionPaiement: item.conditionPaiement || '',
+          active: item.active !== undefined ? item.active : true, // Default to true if not provided
+          deliveryCompany: item.deliveryCompany || undefined,
         };
+        
+        // Debug logging for mapping
+        if (index === 0) {
+          console.log('Frontend Mapping - Raw item delivery company:', item.deliveryCompany)
+          console.log('Frontend Mapping - Mapped delivery company:', item.deliveryCompany || undefined)
+        }
       });
       
       
@@ -277,8 +298,89 @@ const productsSlice = createSlice({
         state.loadingMore = false
         state.error = (action.payload as string) || "Failed to fetch products"
       })
+      .addCase(fetchSimilarProducts.pending, (state) => {
+        state.similarProductsLoading = true
+        state.similarProductsError = null
+      })
+      .addCase(fetchSimilarProducts.fulfilled, (state, action) => {
+        state.similarProductsLoading = false
+        state.similarProducts = action.payload
+      })
+      .addCase(fetchSimilarProducts.rejected, (state, action) => {
+        state.similarProductsLoading = false
+        state.similarProductsError = (action.payload as string) || "Failed to fetch similar products"
+      })
   },
 })
+
+// Async thunk for fetching similar products
+export const fetchSimilarProducts = createAsyncThunk(
+  "products/fetchSimilarProducts",
+  async ({ productId, categorySlug }: { productId: string; categorySlug: string }, { rejectWithValue }) => {
+    try {
+      console.log('Fetching similar products for:', { productId, categorySlug })
+      const response = await fetch(`${API_BASE_URL}/products/${productId}/similar/category-slug/${categorySlug}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to fetch similar products:', response.status, response.statusText, errorText)
+        throw new Error(`Failed to fetch similar products: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const data = await response.json();
+      console.log('Similar products response:', data)
+      
+      if (!Array.isArray(data)) {
+        throw new Error('Response is not an array');
+      }
+      
+      // Convert backend data to frontend format
+      const frontendProducts: Product[] = data.map((item: any) => {
+        const price = typeof item.price === 'number' && item.price >= 0 ? item.price : 0
+        const discountPrice = typeof item.discountPrice === 'number' && item.discountPrice >= 0 ? item.discountPrice : undefined
+        const originalPrice = typeof item.originalPrice === 'number' && item.originalPrice >= 0 ? item.originalPrice : undefined
+        const rating = typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : 0
+        const reviewCount = typeof item.reviewCount === 'number' && item.reviewCount >= 0 ? item.reviewCount : 0
+        
+        return {
+          id: item?.id?.toString() || 'unknown',
+          name: item.name || 'Unknown Product',
+          description: item.description || '',
+          price,
+          discountPrice,
+          originalPrice,
+          image: item.image || '',
+          images: Array.isArray(item.images) ? item.images : [],
+          category: item.category || 'Uncategorized',
+          inStock: Boolean(item.inStock),
+          rating,
+          reviewCount,
+          featured: Boolean(item.featured),
+          availableColors: Array.isArray(item.availableColors) ? item.availableColors : [],
+          specifications: item.specifications || {},
+          features: Array.isArray(item.features) ? item.features : [],
+          dimensions: item.dimensions || '',
+          material: item.material || '',
+          doorsDrawers: item.doorsDrawers || '',
+          wardrobeType: item.wardrobeType || '',
+          additionalOptions: item.additionalOptions || '',
+          style: item.style || '',
+          storage: item.storage || '',
+          idealUse: item.idealUse || '',
+          conditionPaiement: item.conditionPaiement || '',
+          active: item.active !== undefined ? item.active : true,
+          deliveryCompany: item.deliveryCompany || undefined,
+        };
+      });
+      
+      console.log('Processed similar products:', frontendProducts.length, 'products')
+      return frontendProducts;
+    } catch (error) {
+      console.error('💥 Error fetching similar products:', error);
+      return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+    }
+  }
+);
 
 // Selectors
 export const selectAllProducts = (state: { products: ProductsState }) => state.products.items
@@ -295,6 +397,9 @@ export const selectProductsSorting = (state: { products: ProductsState }) => ({
   sortBy: state.products.sortBy,
   sortOrder: state.products.sortOrder,
 })
+export const selectSimilarProducts = (state: { products: ProductsState }) => state.products.similarProducts
+export const selectSimilarProductsLoading = (state: { products: ProductsState }) => state.products.similarProductsLoading
+export const selectSimilarProductsError = (state: { products: ProductsState }) => state.products.similarProductsError
 
 export const { setFilters, setSorting, clearFilters, clearError, clearProducts, loadMoreProducts } = productsSlice.actions
 export default productsSlice.reducer

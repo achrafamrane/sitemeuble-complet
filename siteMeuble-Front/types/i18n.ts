@@ -169,6 +169,16 @@ export interface TranslationKeys {
     faq: string
     supportCenter: string
   }
+  delivery: {
+    shippingCost: string
+    freeShipping: string
+    calculating: string
+    error: string
+    estimatedDelivery: string
+    day: string
+    days: string
+    selectWilaya: string
+  }
   navigation: {
     menu: string
     close: string
