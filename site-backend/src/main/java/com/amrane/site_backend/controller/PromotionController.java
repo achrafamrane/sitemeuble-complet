@@ -1,5 +1,7 @@
 package com.amrane.site_backend.controller;
 
+import com.amrane.site_backend.dto.PromotionCreateDTO;
+import com.amrane.site_backend.dto.PromotionResponseDTO;
 import com.amrane.site_backend.entity.Promotion;
 import com.amrane.site_backend.service.PromotionService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,15 +23,21 @@ public class PromotionController {
     private PromotionService promotionService;
     
     @GetMapping
-    public ResponseEntity<List<Promotion>> getAllPromotions() {
+    public ResponseEntity<List<PromotionResponseDTO>> getAllPromotions() {
         List<Promotion> promotions = promotionService.getAllPromotions();
-        return ResponseEntity.ok(promotions);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
     }
     
     @GetMapping("/active")
-    public ResponseEntity<List<Promotion>> getActivePromotions() {
+    public ResponseEntity<List<PromotionResponseDTO>> getActivePromotions() {
         List<Promotion> promotions = promotionService.getActivePromotions();
-        return ResponseEntity.ok(promotions);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
     }
     
     @GetMapping("/{id}")
@@ -54,21 +62,30 @@ public class PromotionController {
     }
     
     @GetMapping("/type/{type}")
-    public ResponseEntity<List<Promotion>> getPromotionsByType(@PathVariable Promotion.PromotionType type) {
+    public ResponseEntity<List<PromotionResponseDTO>> getPromotionsByType(@PathVariable Promotion.PromotionType type) {
         List<Promotion> promotions = promotionService.getPromotionsByType(type);
-        return ResponseEntity.ok(promotions);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
     }
     
     @GetMapping("/active/expiry")
-    public ResponseEntity<List<Promotion>> getActivePromotionsOrderByExpiry() {
+    public ResponseEntity<List<PromotionResponseDTO>> getActivePromotionsOrderByExpiry() {
         List<Promotion> promotions = promotionService.getActivePromotionsOrderByExpiry();
-        return ResponseEntity.ok(promotions);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
     }
     
     @GetMapping("/expired")
-    public ResponseEntity<List<Promotion>> getExpiredPromotions() {
+    public ResponseEntity<List<PromotionResponseDTO>> getExpiredPromotions() {
         List<Promotion> promotions = promotionService.getExpiredPromotions();
-        return ResponseEntity.ok(promotions);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
     }
     
     @PostMapping
@@ -125,5 +142,94 @@ public class PromotionController {
             @RequestParam BigDecimal orderAmount) {
         BigDecimal discount = promotionService.calculateDiscount(code, orderAmount);
         return ResponseEntity.ok(discount);
+    }
+    
+    // New scope-based endpoints
+    @GetMapping("/scope/{scope}")
+    public ResponseEntity<List<PromotionResponseDTO>> getPromotionsByScope(@PathVariable Promotion.PromotionScope scope) {
+        List<Promotion> promotions = promotionService.getActivePromotionsByScope(scope);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
+    }
+    
+    @GetMapping("/category/{categoryId}")
+    public ResponseEntity<List<PromotionResponseDTO>> getPromotionsForCategory(@PathVariable Long categoryId) {
+        List<Promotion> promotions = promotionService.getActivePromotionsForCategory(categoryId);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
+    }
+    
+    @GetMapping("/product/{productId}")
+    public ResponseEntity<List<PromotionResponseDTO>> getPromotionsForProduct(@PathVariable Long productId) {
+        List<Promotion> promotions = promotionService.getApplicablePromotionsForProduct(productId);
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
+    }
+    
+    @GetMapping("/packs")
+    public ResponseEntity<List<PromotionResponseDTO>> getPromotionsForPacks() {
+        List<Promotion> promotions = promotionService.getApplicablePromotionsForPack();
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
+    }
+    
+    @GetMapping("/all-products")
+    public ResponseEntity<List<PromotionResponseDTO>> getPromotionsForAllProducts() {
+        List<Promotion> promotions = promotionService.getActivePromotionsForAllProducts();
+        List<PromotionResponseDTO> promotionDTOs = promotions.stream()
+                .map(PromotionResponseDTO::fromEntity)
+                .toList();
+        return ResponseEntity.ok(promotionDTOs);
+    }
+    
+    @PostMapping("/create-with-scope")
+    public ResponseEntity<PromotionResponseDTO> createPromotionWithScope(@Valid @RequestBody PromotionCreateDTO promotionDTO) {
+        try {
+            // Convert DTO to entity
+            Promotion promotion = new Promotion();
+            promotion.setTitle(promotionDTO.getTitle());
+            promotion.setDescription(promotionDTO.getDescription());
+            promotion.setImage(promotionDTO.getImage());
+            promotion.setType(promotionDTO.getType());
+            promotion.setDiscount(promotionDTO.getDiscount());
+            promotion.setCode(promotionDTO.getCode());
+            promotion.setValidFrom(promotionDTO.getValidFrom());
+            promotion.setValidUntil(promotionDTO.getValidUntil());
+            promotion.setMinOrderAmount(promotionDTO.getMinOrderAmount());
+            promotion.setScope(promotionDTO.getScope());
+            
+            // Create promotion with scope
+            Promotion createdPromotion = promotionService.createPromotionWithScope(
+                promotion, 
+                promotionDTO.getCategoryIds(), 
+                promotionDTO.getProductIds()
+            );
+            
+            // Convert to response DTO
+            PromotionResponseDTO responseDTO = PromotionResponseDTO.fromEntity(createdPromotion);
+            return ResponseEntity.status(HttpStatus.CREATED).body(responseDTO);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    @GetMapping("/{id}/details")
+    public ResponseEntity<PromotionResponseDTO> getPromotionDetails(@PathVariable Long id) {
+        Optional<Promotion> promotion = promotionService.getPromotionById(id);
+        if (promotion.isPresent()) {
+            PromotionResponseDTO responseDTO = PromotionResponseDTO.fromEntity(promotion.get());
+            return ResponseEntity.ok(responseDTO);
+        }
+        return ResponseEntity.notFound().build();
     }
 }

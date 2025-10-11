@@ -46,8 +46,23 @@ export default function PromotionsSection() {
                   alt={promotion.title}
                   className="w-full h-64 object-cover"
                 />
-                <div className="absolute top-4 left-4 rtl:right-4 rtl:left-auto">
-                  <Badge className="bg-red-500 text-white text-lg px-4 py-2 font-bold">-{promotion.discount}%</Badge>
+                <div className="absolute top-4 left-4 rtl:right-4 rtl:left-auto flex flex-col gap-2">
+                  {promotion.type === "PERCENTAGE" && (
+                    <Badge className="bg-red-500 text-white text-lg px-4 py-2 font-bold">-{promotion.discount}%</Badge>
+                  )}
+                  {promotion.type === "FIXED" && (
+                    <Badge className="bg-blue-500 text-white text-lg px-4 py-2 font-bold">-{promotion.discount}DA</Badge>
+                  )}
+                  {promotion.type === "SHIPPING" && (
+                    <Badge className="bg-green-500 text-white text-lg px-4 py-2 font-bold">{t("common.freeShipping")}</Badge>
+                  )}
+                  {/* Scope badge */}
+                  <Badge className="bg-purple-500 text-white text-sm px-3 py-1 font-bold">
+                    {promotion.scope === "ALL_PRODUCTS" && t("promotions.scope.allProducts")}
+                    {promotion.scope === "SPECIFIC_CATEGORIES" && t("promotions.scope.specificCategories")}
+                    {promotion.scope === "ALL_PACKS" && t("promotions.scope.allPacks")}
+                    {promotion.scope === "SPECIFIC_PRODUCTS" && t("promotions.scope.specificProducts")}
+                  </Badge>
                 </div>
                 <div className="p-6">
                   <h3 className="text-2xl font-bold text-gray-900 mb-3">{promotion.title}</h3>

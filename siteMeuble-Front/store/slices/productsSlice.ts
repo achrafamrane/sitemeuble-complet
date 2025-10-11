@@ -169,60 +169,7 @@ export const fetchProducts = createAsyncThunk(
       console.error('💥 Error fetching products:', error);
       console.error('💥 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       
-      // If it's a network error, try to provide mock data for development
-      if (error instanceof Error && error.message.includes('fetch')) {
-        
-        const mockProducts: Product[] = [
-          {
-            id: "1",
-            name: "Canapé Moderne",
-            description: "Un canapé moderne et confortable pour votre salon",
-            price: 150000,
-            image: "/placeholder.svg",
-            images: ["/placeholder.svg"],
-            category: "canapes",
-            inStock: true,
-            rating: 4.5,
-            reviewCount: 12,
-            featured: true
-          },
-          {
-            id: "2", 
-            name: "Table Basse Design",
-            description: "Table basse élégante en bois massif",
-            price: 45000,
-            image: "/placeholder.svg",
-            images: ["/placeholder.svg"],
-            category: "tables-basses",
-            inStock: true,
-            rating: 4.2,
-            reviewCount: 8,
-            featured: false
-          },
-          {
-            id: "3",
-            name: "Armoire 3 Portes",
-            description: "Grande armoire de rangement 3 portes",
-            price: 120000,
-            image: "/placeholder.svg", 
-            images: ["/placeholder.svg"],
-            category: "armoires",
-            inStock: true,
-            rating: 4.8,
-            reviewCount: 15,
-            featured: true
-          }
-        ];
-        
-        return {
-          products: mockProducts,
-          page: 0,
-          totalPages: 1,
-          totalElements: mockProducts.length,
-          hasMore: false,
-          reset
-        };
-      }
+      // No mock data fallback - only fetch from backend
       
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
     }

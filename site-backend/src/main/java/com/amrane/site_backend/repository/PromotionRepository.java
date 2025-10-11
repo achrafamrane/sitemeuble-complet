@@ -12,10 +12,19 @@ import java.util.Optional;
 
 @Repository
 public interface PromotionRepository extends JpaRepository<Promotion, Long> {
-    
+
     @Query("SELECT p FROM Promotion p WHERE p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
     List<Promotion> findActivePromotions(@Param("now") LocalDateTime now);
     
+    @Query("SELECT DISTINCT p FROM Promotion p LEFT JOIN FETCH p.applicableCategories WHERE p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsWithCategories(@Param("now") LocalDateTime now);
+    
+    @Query("SELECT DISTINCT p FROM Promotion p LEFT JOIN FETCH p.applicableProducts WHERE p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsWithProducts(@Param("now") LocalDateTime now);
+    
+    @Query("SELECT p FROM Promotion p WHERE p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsBasic(@Param("now") LocalDateTime now);
+
     Optional<Promotion> findByCode(String code);
     
     @Query("SELECT p FROM Promotion p WHERE p.code = :code AND p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
@@ -31,4 +40,20 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
     List<Promotion> findExpiredPromotions(@Param("now") LocalDateTime now);
     
     boolean existsByCode(String code);
+    
+    // Scope-based queries
+    @Query("SELECT p FROM Promotion p WHERE p.scope = :scope AND p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsByScope(@Param("scope") Promotion.PromotionScope scope, @Param("now") LocalDateTime now);
+    
+    @Query("SELECT p FROM Promotion p JOIN p.applicableCategories c WHERE c.id = :categoryId AND p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsForCategory(@Param("categoryId") Long categoryId, @Param("now") LocalDateTime now);
+    
+    @Query("SELECT p FROM Promotion p JOIN p.applicableProducts pr WHERE pr.id = :productId AND p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsForProduct(@Param("productId") Long productId, @Param("now") LocalDateTime now);
+    
+    @Query("SELECT p FROM Promotion p WHERE p.scope = 'ALL_PACKS' AND p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsForAllPacks(@Param("now") LocalDateTime now);
+    
+    @Query("SELECT p FROM Promotion p WHERE p.scope = 'ALL_PRODUCTS' AND p.isActive = true AND p.validFrom <= :now AND p.validUntil >= :now")
+    List<Promotion> findActivePromotionsForAllProducts(@Param("now") LocalDateTime now);
 }

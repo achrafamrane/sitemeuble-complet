@@ -177,6 +177,14 @@ const resources = {
         fixed: "Montant fixe",
         seasonal: "Saisonnière",
         newCustomer: "Nouveau client",
+        appliesTo: "S'applique à",
+        more: "autres",
+        scope: {
+          allProducts: "Tous les produits",
+          specificCategories: "Catégories spécifiques",
+          allPacks: "Tous les packs",
+          specificProducts: "Produits spécifiques",
+        },
       },
 
       // Packs
@@ -432,6 +440,7 @@ const resources = {
         errorLoadingCategories: "Erreur lors du chargement des catégories",
         errorLoadingPacks: "Erreur lors du chargement des packs",
         errorLoadingProducts: "Erreur lors du chargement des produits",
+        errorLoadingPromotions: "Erreur lors du chargement des promotions",
         showingResults: "Affichage de {{count}} produit",
         showingResults_plural: "Affichage de {{count}} produits",
         relatedProducts: "Produits similaires",
@@ -1003,6 +1012,7 @@ const resources = {
         errorLoadingCategories: "خطأ في تحميل الفئات",
         errorLoadingPacks: "خطأ في تحميل الحزم",
         errorLoadingProducts: "خطأ في تحميل المنتجات",
+        errorLoadingPromotions: "خطأ في تحميل العروض",
         showingResults: "عرض {{count}} منتج",
         showingResults_plural: "عرض {{count}} منتجات",
         relatedProducts: "منتجات مشابهة",

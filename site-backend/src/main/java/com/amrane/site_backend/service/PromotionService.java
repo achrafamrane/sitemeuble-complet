@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,8 +23,18 @@ public class PromotionService {
         return promotionRepository.findAll();
     }
     
+    @Transactional(readOnly = true)
     public List<Promotion> getActivePromotions() {
-        return promotionRepository.findActivePromotions(LocalDateTime.now());
+        List<Promotion> promotions = promotionRepository.findActivePromotionsBasic(LocalDateTime.now());
+        
+        // Handle promotions with null scope (for backward compatibility)
+        for (Promotion promotion : promotions) {
+            if (promotion.getScope() == null) {
+                promotion.setScope(Promotion.PromotionScope.ALL_PRODUCTS);
+            }
+        }
+        
+        return promotions;
     }
     
     public Optional<Promotion> getPromotionById(Long id) {
@@ -141,5 +152,77 @@ public class PromotionService {
             default:
                 return BigDecimal.ZERO;
         }
+    }
+    
+    // Scope-based promotion methods
+    public List<Promotion> getActivePromotionsByScope(Promotion.PromotionScope scope) {
+        return promotionRepository.findActivePromotionsByScope(scope, LocalDateTime.now());
+    }
+    
+    public List<Promotion> getActivePromotionsForCategory(Long categoryId) {
+        return promotionRepository.findActivePromotionsForCategory(categoryId, LocalDateTime.now());
+    }
+    
+    public List<Promotion> getActivePromotionsForProduct(Long productId) {
+        return promotionRepository.findActivePromotionsForProduct(productId, LocalDateTime.now());
+    }
+    
+    public List<Promotion> getActivePromotionsForAllPacks() {
+        return promotionRepository.findActivePromotionsForAllPacks(LocalDateTime.now());
+    }
+    
+    public List<Promotion> getActivePromotionsForAllProducts() {
+        return promotionRepository.findActivePromotionsForAllProducts(LocalDateTime.now());
+    }
+    
+    public List<Promotion> getApplicablePromotionsForProduct(Long productId) {
+        List<Promotion> applicablePromotions = new ArrayList<>();
+        
+        // Get promotions for all products
+        applicablePromotions.addAll(getActivePromotionsForAllProducts());
+        
+        // Get promotions for specific product
+        applicablePromotions.addAll(getActivePromotionsForProduct(productId));
+        
+        // Get promotions for product's category
+        // Note: This would require fetching the product first to get its category
+        // For now, we'll return the promotions we found
+        
+        return applicablePromotions;
+    }
+    
+    public List<Promotion> getApplicablePromotionsForPack() {
+        return getActivePromotionsForAllPacks();
+    }
+    
+    public Promotion createPromotionWithScope(Promotion promotion, List<Long> categoryIds, List<Long> productIds) {
+        // Validate scope-specific requirements
+        if (promotion.getScope() == Promotion.PromotionScope.SPECIFIC_CATEGORIES && 
+            (categoryIds == null || categoryIds.isEmpty())) {
+            throw new IllegalArgumentException("Category IDs are required for SPECIFIC_CATEGORIES scope");
+        }
+        
+        if (promotion.getScope() == Promotion.PromotionScope.SPECIFIC_PRODUCTS && 
+            (productIds == null || productIds.isEmpty())) {
+            throw new IllegalArgumentException("Product IDs are required for SPECIFIC_PRODUCTS scope");
+        }
+        
+        // Set default scope if not provided
+        if (promotion.getScope() == null) {
+            promotion.setScope(Promotion.PromotionScope.ALL_PRODUCTS);
+        }
+        
+        return promotionRepository.save(promotion);
+    }
+    
+    // Methods to get promotions with specific collections when needed
+    @Transactional(readOnly = true)
+    public List<Promotion> getActivePromotionsWithCategories() {
+        return promotionRepository.findActivePromotionsWithCategories(LocalDateTime.now());
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Promotion> getActivePromotionsWithProducts() {
+        return promotionRepository.findActivePromotionsWithProducts(LocalDateTime.now());
     }
 }

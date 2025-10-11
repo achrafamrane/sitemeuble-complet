@@ -418,28 +418,28 @@ public class DataInitializer implements CommandLineRunner {
                          "/placeholder.svg?height=300&width=400&text=Soldes+été",
                          Promotion.PromotionType.PERCENTAGE, new BigDecimal("30"), "SUMMER30",
                          LocalDateTime.now().minusDays(30), LocalDateTime.now().plusDays(30), true,
-                         new BigDecimal("50000"), Arrays.asList(canapes)),
+                         new BigDecimal("50000"), Promotion.PromotionScope.SPECIFIC_CATEGORIES, Arrays.asList(canapes), Arrays.asList()),
             
             new Promotion(null, "Livraison gratuite",
                          "Livraison gratuite pour toute commande supérieure à 100 000 DA",
                          "/placeholder.svg?height=300&width=400&text=Livraison+gratuite",
                          Promotion.PromotionType.SHIPPING, new BigDecimal("0"), null,
                          LocalDateTime.now().minusDays(365), LocalDateTime.now().plusDays(365), true,
-                         new BigDecimal("100000"), Arrays.asList()),
+                         new BigDecimal("100000"), Promotion.PromotionScope.ALL_PRODUCTS, Arrays.asList(), Arrays.asList()),
             
             new Promotion(null, "Offre spéciale chambres",
                          "15% de réduction sur tous les meubles de chambre à coucher",
                          "/placeholder.svg?height=300&width=400&text=Offre+chambre",
                          Promotion.PromotionType.PERCENTAGE, new BigDecimal("15"), "BEDROOM15",
                          LocalDateTime.now().minusDays(15), LocalDateTime.now().plusDays(15), true,
-                         new BigDecimal("30000"), Arrays.asList(chambres, armoires)),
+                         new BigDecimal("30000"), Promotion.PromotionScope.SPECIFIC_CATEGORIES, Arrays.asList(chambres, armoires), Arrays.asList()),
             
             new Promotion(null, "Pack cuisine -20%",
                          "20% de réduction sur tous les éléments de cuisine",
                          "/placeholder.svg?height=300&width=400&text=Pack+cuisine",
                          Promotion.PromotionType.PERCENTAGE, new BigDecimal("20"), "KITCHEN20",
                          LocalDateTime.now().minusDays(60), LocalDateTime.now().minusDays(30), false,
-                         new BigDecimal("40000"), Arrays.asList(cuisine))
+                         new BigDecimal("40000"), Promotion.PromotionScope.SPECIFIC_CATEGORIES, Arrays.asList(cuisine), Arrays.asList())
         };
         
         for (Promotion promotion : promotions) {

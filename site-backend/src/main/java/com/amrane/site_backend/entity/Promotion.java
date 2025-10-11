@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -63,13 +64,27 @@ public class Promotion {
     @Column(name = "min_order_amount", precision = 10, scale = 2)
     private BigDecimal minOrderAmount;
     
+    @Enumerated(EnumType.STRING)
+    @Column(name = "promotion_scope")
+    private PromotionScope scope;
+    
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "promotion_categories",
         joinColumns = @JoinColumn(name = "promotion_id"),
         inverseJoinColumns = @JoinColumn(name = "category_id")
     )
+    @JsonIgnore
     private List<Category> applicableCategories = new ArrayList<>();
+    
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "promotion_products",
+        joinColumns = @JoinColumn(name = "promotion_id"),
+        inverseJoinColumns = @JoinColumn(name = "product_id")
+    )
+    @JsonIgnore
+    private List<Product> applicableProducts = new ArrayList<>();
     
     public enum PromotionType {
         PERCENTAGE("Pourcentage"),
@@ -79,6 +94,23 @@ public class Promotion {
         private final String displayName;
         
         PromotionType(String displayName) {
+            this.displayName = displayName;
+        }
+        
+        public String getDisplayName() {
+            return displayName;
+        }
+    }
+    
+    public enum PromotionScope {
+        ALL_PRODUCTS("Tous les produits"),
+        SPECIFIC_CATEGORIES("Catégories spécifiques"),
+        ALL_PACKS("Tous les packs"),
+        SPECIFIC_PRODUCTS("Produits spécifiques");
+        
+        private final String displayName;
+        
+        PromotionScope(String displayName) {
             this.displayName = displayName;
         }
         

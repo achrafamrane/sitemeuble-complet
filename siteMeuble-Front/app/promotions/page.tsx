@@ -127,18 +127,25 @@ export default function PromotionsPage() {
                     alt={promotion.title}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
-                  <div className="absolute top-4 left-4">
-                    {promotion.type === "percentage" && (
+                  <div className="absolute top-4 left-4 flex flex-col gap-2">
+                    {promotion.type === "PERCENTAGE" && (
                       <Badge className="bg-red-500 text-white font-bold text-lg px-3 py-1">
                         -{promotion.discount}%
                       </Badge>
                     )}
-                    {promotion.type === "shipping" && (
+                    {promotion.type === "SHIPPING" && (
                       <Badge className="bg-green-500 text-white font-bold px-3 py-1">{t("common.freeShipping")}</Badge>
                     )}
-                    {promotion.type === "fixed" && (
+                    {promotion.type === "FIXED" && (
                       <Badge className="bg-blue-500 text-white font-bold px-3 py-1">-{promotion.discount}DA</Badge>
                     )}
+                    {/* Scope badge */}
+                    <Badge className="bg-purple-500 text-white font-bold px-3 py-1 text-xs">
+                      {promotion.scope === "ALL_PRODUCTS" && t("promotions.scope.allProducts")}
+                      {promotion.scope === "SPECIFIC_CATEGORIES" && t("promotions.scope.specificCategories")}
+                      {promotion.scope === "ALL_PACKS" && t("promotions.scope.allPacks")}
+                      {promotion.scope === "SPECIFIC_PRODUCTS" && t("promotions.scope.specificProducts")}
+                    </Badge>
                   </div>
                   {isExpired(promotion.validUntil) && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -191,6 +198,54 @@ export default function PromotionsPage() {
                       {t("promotions.minOrder")}: {promotion.minOrderAmount.toLocaleString()}{t("common.currency")}
                     </div>
                   )}
+
+                  {/* Scope information */}
+                  <div className="mb-4">
+                    <div className="text-xs text-gray-500 mb-2">
+                      {t("promotions.appliesTo")}:
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {promotion.scope === "ALL_PRODUCTS" && (
+                        <Badge variant="outline" className="text-xs">
+                          {t("promotions.scope.allProducts")}
+                        </Badge>
+                      )}
+                      {promotion.scope === "ALL_PACKS" && (
+                        <Badge variant="outline" className="text-xs">
+                          {t("promotions.scope.allPacks")}
+                        </Badge>
+                      )}
+                      {promotion.scope === "SPECIFIC_CATEGORIES" && promotion.applicableCategories && promotion.applicableCategories.length > 0 && (
+                        <>
+                          <Badge variant="outline" className="text-xs">
+                            {t("promotions.scope.specificCategories")}
+                          </Badge>
+                          {promotion.applicableCategories.map((category, index) => (
+                            <Badge key={index} variant="secondary" className="text-xs">
+                              {category.name}
+                            </Badge>
+                          ))}
+                        </>
+                      )}
+                      {promotion.scope === "SPECIFIC_PRODUCTS" && promotion.applicableProducts && promotion.applicableProducts.length > 0 && (
+                        <>
+                          <Badge variant="outline" className="text-xs">
+                            {t("promotions.scope.specificProducts")}
+                          </Badge>
+                          {promotion.applicableProducts.slice(0, 3).map((product, index) => (
+                            <Badge key={index} variant="secondary" className="text-xs">
+                              {product.name}
+                            </Badge>
+                          ))}
+                          {promotion.applicableProducts.length > 3 && (
+                            <Badge variant="secondary" className="text-xs">
+                              +{promotion.applicableProducts.length - 3} {t("promotions.more")}
+                            </Badge>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
 
                   <div className="flex gap-2">
                     <Button asChild className="flex-1" disabled={isExpired(promotion.validUntil)}>
