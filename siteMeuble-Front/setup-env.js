@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const envContent = `# API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:8080/api
+NEXT_PUBLIC_API_URL=http://localhost:8089/api
 
 # Company Configuration
 NEXT_PUBLIC_COMPANY_NAME=Amrane Meuble

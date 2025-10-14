@@ -43,3 +43,37 @@ AND column_name IN ('promotion_scope', 'min_order_amount');
 SELECT id, title, promotion_scope, is_active 
 FROM promotions 
 LIMIT 5;
+
+-- 8. Create client_service table
+CREATE TABLE IF NOT EXISTS client_service (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_name VARCHAR(200) NOT NULL,
+    address TEXT NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    working_days VARCHAR(100) NOT NULL,
+    working_hours VARCHAR(20) NOT NULL,
+    logo_url VARCHAR(500),
+    logo_alt_text VARCHAR(200),
+    experience_years INT DEFAULT 0,
+    experience_description TEXT,
+    facebook_url VARCHAR(500),
+    instagram_url VARCHAR(500),
+    twitter_url VARCHAR(500),
+    linkedin_url VARCHAR(500),
+    youtube_url VARCHAR(500),
+    website_url VARCHAR(500),
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_company_name (company_name),
+    UNIQUE KEY unique_email (email),
+    UNIQUE KEY unique_phone (phone)
+);
+
+-- 9. Add indexes for client_service table
+CREATE INDEX IF NOT EXISTS idx_client_service_active ON client_service(is_active);
+CREATE INDEX IF NOT EXISTS idx_client_service_company ON client_service(company_name);
+CREATE INDEX IF NOT EXISTS idx_client_service_email ON client_service(email);
+CREATE INDEX IF NOT EXISTS idx_client_service_phone ON client_service(phone);
+CREATE INDEX IF NOT EXISTS idx_client_service_experience ON client_service(experience_years);

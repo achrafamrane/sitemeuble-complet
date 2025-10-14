@@ -14,7 +14,7 @@
 #### **1. Backend API Endpoint**
 - **Endpoint**: `GET /api/promotions/active`
 - **Expected Response**: Array of promotion objects
-- **Check**: Is the backend running on port 8080?
+- **Check**: Is the backend running on port 8089?
 
 #### **2. API Response Format**
 The frontend expects:
@@ -54,7 +54,7 @@ The frontend expects:
 #### **Step 1: Check Backend Status**
 ```bash
 # Check if backend is running
-curl http://localhost:8080/api/promotions/active
+curl http://localhost:8089/api/promotions/active
 ```
 
 #### **Step 2: Check Frontend Console**
@@ -70,7 +70,7 @@ curl http://localhost:8080/api/promotions/active
 #### **Step 4: Test API Endpoint**
 ```javascript
 // Test in browser console
-fetch('http://localhost:8080/api/promotions/active')
+fetch('http://localhost:8089/api/promotions/active')
   .then(response => response.json())
   .then(data => console.log(data))
   .catch(error => console.error(error))
@@ -80,7 +80,7 @@ fetch('http://localhost:8080/api/promotions/active')
 
 #### **1. Backend Not Running**
 - Start the backend server
-- Verify it's running on port 8080
+- Verify it's running on port 8089
 - Check for any startup errors
 
 #### **2. CORS Issues**
@@ -99,7 +99,7 @@ fetch('http://localhost:8080/api/promotions/active')
 
 ### 📋 **Checklist:**
 
-- [ ] Backend is running on port 8080
+- [ ] Backend is running on port 8089
 - [ ] API endpoint `/api/promotions/active` is accessible
 - [ ] Response format matches frontend expectations
 - [ ] No CORS issues

@@ -88,7 +88,7 @@ export default function OrdersPage() {
     if (!searchValue.trim()) return
     
     try {
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api'
       const endpoint = searchType === 'email' 
         ? `${API_BASE_URL}/orders/pdf/email/${encodeURIComponent(searchValue.trim())}`
         : `${API_BASE_URL}/orders/pdf/phone/${encodeURIComponent(searchValue.trim())}`

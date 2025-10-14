@@ -160,7 +160,7 @@ function OrderFormContent() {
         }]
       }
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}/orders`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api'}/orders`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,8 +1,8 @@
 @echo off
 REM Script de test des endpoints API pour SiteMeuble Backend
-REM Assurez-vous que le backend est démarré sur http://localhost:8080
+REM Assurez-vous que le backend est démarré sur http://localhost:8089
 
-set BASE_URL=http://localhost:8080/api
+set BASE_URL=http://localhost:8089/api
 
 echo 🧪 Test des endpoints API SiteMeuble Backend
 echo ==============================================

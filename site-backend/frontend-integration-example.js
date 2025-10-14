@@ -1,7 +1,7 @@
 // Exemple d'intégration frontend avec le backend SiteMeuble
 // Ce fichier montre comment utiliser les APIs depuis votre frontend React/Next.js
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = 'http://localhost:8089/api';
 
 // ===== SERVICE POUR LES CATÉGORIES =====
 export const categoryService = {

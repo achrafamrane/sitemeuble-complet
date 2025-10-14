@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Component
-@org.springframework.context.annotation.DependsOn({"productService", "categoryService", "mappingService"})
+@org.springframework.context.annotation.DependsOn({"productService", "categoryService", "mappingService", "clientServiceService"})
 public class DataInitializer implements CommandLineRunner {
     
     @Autowired
@@ -54,6 +54,9 @@ public class DataInitializer implements CommandLineRunner {
     
     @Autowired
     private WilayaRepository wilayaRepository;
+    
+    @Autowired
+    private ClientServiceService clientServiceService;
     
     @Override
     public void run(String... args) throws Exception {
@@ -152,6 +155,15 @@ public class DataInitializer implements CommandLineRunner {
             createSampleReviews();
         } catch (Exception e) {
             System.err.println("DataInitializer: Error creating sample reviews: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        try {
+            // Initialize client service data
+            System.out.println("DataInitializer: Initializing client service data...");
+            initializeClientServiceData();
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error initializing client service data: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -1354,6 +1366,50 @@ public class DataInitializer implements CommandLineRunner {
             default:
                 return basePrice;
         }
+    }
+    
+    /**
+     * Initialize client service data
+     */
+    private void initializeClientServiceData() {
+        System.out.println("DataInitializer: Starting client service initialization...");
+        
+        try {
+            // Check if client service already exists
+            Optional<ClientServiceDTO> existingClientService = clientServiceService.getActiveClientService();
+            if (existingClientService.isPresent()) {
+                System.out.println("DataInitializer: Client service already exists, skipping initialization");
+                return;
+            }
+            
+            // Create sample client service data
+            ClientServiceDTO clientServiceDTO = new ClientServiceDTO();
+            clientServiceDTO.setCompanyName("Meuble Amrane");
+            clientServiceDTO.setAddress("123 Rue de la Paix, Alger, Algérie");
+            clientServiceDTO.setPhone("+213 21 123 456");
+            clientServiceDTO.setEmail("contact@meubleamrane.com");
+            clientServiceDTO.setWorkingDays("Lundi-Vendredi");
+            clientServiceDTO.setWorkingHours("08:00-17:00");
+            clientServiceDTO.setLogoUrl("/placeholder-logo.svg");
+            clientServiceDTO.setLogoAltText("Logo Meuble Amrane");
+            clientServiceDTO.setExperienceYears(15);
+            clientServiceDTO.setExperienceDescription("Spécialisé dans la fabrication de meubles sur mesure depuis 2008. Plus de 1000 projets réalisés avec satisfaction client garantie.");
+            clientServiceDTO.setFacebookUrl("https://facebook.com/meubleamrane");
+            clientServiceDTO.setInstagramUrl("https://instagram.com/meubleamrane");
+            clientServiceDTO.setLinkedinUrl("https://linkedin.com/company/meubleamrane");
+            clientServiceDTO.setWebsiteUrl("https://meubleamrane.com");
+            clientServiceDTO.setActive(true);
+            
+            // Create the client service
+            ClientServiceDTO createdClientService = clientServiceService.createClientService(clientServiceDTO);
+            System.out.println("DataInitializer: Client service created successfully with ID: " + createdClientService.getId());
+            
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error creating client service: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        System.out.println("DataInitializer: Client service initialization completed!");
     }
 
 }

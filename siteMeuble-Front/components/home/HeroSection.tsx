@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Star, Truck, Shield, Award } from "lucide-react"
+import HeroDescription from "@/components/company/HeroDescription"
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation()
@@ -49,11 +50,18 @@ export default function HeroSection() {
               <span className="text-gradient text-4xl lg:text-5xl">{t("hero.subtitle")}</span>
             </h1>
 
-            <p
-              className={`text-xl text-gray-600 mb-8 leading-relaxed max-w-lg mx-auto ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
-            >
-              {t("hero.description")}
-            </p>
+            {isRTL ? (
+              <p
+                className={`text-xl text-gray-600 mb-8 leading-relaxed max-w-lg mx-auto ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
+              >
+                {t("hero.description")}
+              </p>
+            ) : (
+              <HeroDescription 
+                className={`text-xl text-gray-600 mb-8 leading-relaxed max-w-lg mx-auto ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
+                fallbackText={t("hero.description")}
+              />
+            )}
 
             <div
               className={`flex flex-col sm:flex-row gap-4 justify-center mb-12 ${isRTL ? "lg:justify-end" : "lg:justify-start"}`}
@@ -132,8 +140,7 @@ export default function HeroSection() {
                 className="rounded-2xl shadow-2xl w-full card-hover image-zoom"
               />
 
-              {/* Floating promotion card */}
-              <motion.div
+              {/* Floating promotion card 
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.6, delay: 1 }}
@@ -143,7 +150,7 @@ export default function HeroSection() {
                 <div className="text-sm text-gray-600">{t("promotions.discount")}</div>
                 <div className="text-sm text-gray-600">{t("products.onSale")}</div>
                 <div className="w-full h-1 bg-yellow-400 rounded-full mt-3"></div>
-              </motion.div>
+              </motion.div>*/}
 
               {/* Floating stats card */}
               <motion.div

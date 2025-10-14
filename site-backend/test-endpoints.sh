@@ -1,9 +1,9 @@
 #!/bin/bash
 
 # Script de test des endpoints API pour SiteMeuble Backend
-# Assurez-vous que le backend est démarré sur http://localhost:8080
+# Assurez-vous que le backend est démarré sur http://localhost:8089
 
-BASE_URL="http://localhost:8080/api"
+BASE_URL="http://localhost:8089/api"
 
 echo "🧪 Test des endpoints API SiteMeuble Backend"
 echo "=============================================="

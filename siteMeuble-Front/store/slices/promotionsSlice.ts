@@ -38,7 +38,7 @@ const initialState: PromotionsState = {
 }
 
 // API Base URL
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api';
 
 export const fetchPromotions = createAsyncThunk("promotions/fetchPromotions", async (_, { rejectWithValue }) => {
   try {
