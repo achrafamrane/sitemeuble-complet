@@ -484,9 +484,9 @@ function OrderFormContent() {
                     <span>{t("orderForm.paymentOnDelivery")}</span>
                   </div>
                   <div className={`flex items-center text-sm text-gray-700 mt-2 ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <Truck className={`w-5 h-5 text-blue-500 ${isRTL ? "ml-2" : "mr-2"}`} />
-                    <span>{t("orders.deliveryTimeText") as string}</span>
-                  </div>
+{/*                     <Truck className={`w-5 h-5 text-blue-500 ${isRTL ? "ml-2" : "mr-2"}`} />
+ */}{/*                     <span>{t("orders.deliveryTimeText") as string}</span>
+ */}                  </div>
                 </div>
               </CardContent>
             </Card>

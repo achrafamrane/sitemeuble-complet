@@ -29,66 +29,81 @@ interface PromotionsState {
   items: Promotion[]
   loading: boolean
   error: string | null
+  hasMore: boolean
+  currentPage: number
+  totalPages: number
+  totalItems: number
 }
 
 const initialState: PromotionsState = {
   items: [],
   loading: false,
   error: null,
+  hasMore: true,
+  currentPage: 0,
+  totalPages: 0,
+  totalItems: 0,
 }
 
 // API Base URL
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api';
 
-export const fetchPromotions = createAsyncThunk("promotions/fetchPromotions", async (_, { rejectWithValue }) => {
-  try {
-    console.log('🔄 Fetching promotions from API...');
-    const startTime = Date.now();
-    const response = await fetch(`${API_BASE_URL}/promotions/active`);
-    const endTime = Date.now();
-    
-    console.log(`⏱️ API call took ${endTime - startTime}ms`);
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('❌ Response error text:', errorText);
-      throw new Error(`Failed to fetch promotions: ${response.status} ${response.statusText} - ${errorText}`);
-    }
-    
-    const data = await response.json();
-    
-    if (!Array.isArray(data)) {
-      throw new Error('Response is not an array');
-    }
-    
-    // Convert backend data to frontend format
-    const promotions: Promotion[] = data.map((item: any) => {
-      return {
-        id: item?.id?.toString() || 'unknown',
-        title: item.title,
-        description: item.description,
-        image: item.image,
-        type: item.type,
-        discount: item.discount,
-        code: item.code,
-        validUntil: item.validUntil,
-        validFrom: item.validFrom,
-        isActive: item.isActive,
-        minOrderAmount: item.minOrderAmount,
-        scope: item.scope,
-        applicableCategories: item.applicableCategories || [],
-        applicableProducts: item.applicableProducts || [],
+export const fetchPromotions = createAsyncThunk(
+  "promotions/fetchPromotions", 
+  async ({ page = 0, size = 10, reset = false }: { page?: number; size?: number; reset?: boolean } = {}, { rejectWithValue }) => {
+    try {
+      console.log(`🔄 Fetching promotions page ${page} with size ${size}...`);
+      const startTime = Date.now();
+      const response = await fetch(`${API_BASE_URL}/promotions/active?page=${page}&size=${size}`);
+      const endTime = Date.now();
+      
+      console.log(`⏱️ API call took ${endTime - startTime}ms`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ Response error text:', errorText);
+        throw new Error(`Failed to fetch promotions: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const data = await response.json();
+      
+      // Handle both paginated and non-paginated responses
+      const items = data.content || data
+      const promotions: Promotion[] = (Array.isArray(items) ? items : []).map((item: any) => {
+        return {
+          id: item?.id?.toString() || 'unknown',
+          title: item.title,
+          description: item.description,
+          image: item.image,
+          type: item.type,
+          discount: item.discount,
+          code: item.code,
+          validUntil: item.validUntil,
+          validFrom: item.validFrom,
+          isActive: item.isActive,
+          minOrderAmount: item.minOrderAmount,
+          scope: item.scope,
+          applicableCategories: item.applicableCategories || [],
+          applicableProducts: item.applicableProducts || [],
+        };
+      });
+      
+      const paginationInfo = {
+        hasMore: data.last !== undefined ? !data.last : (data.content ? false : true),
+        currentPage: data.number !== undefined ? data.number : page,
+        totalPages: data.totalPages || 1,
+        totalItems: data.totalElements || promotions.length,
+        reset
       };
-    });
-    
-    console.log(`✅ Successfully fetched ${promotions.length} promotions`);
-    return promotions;
-  } catch (error) {
-    console.error('💥 Error fetching promotions:', error);
-    console.error('💥 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
-    return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+      
+      console.log(`✅ Successfully fetched ${promotions.length} promotions (page ${page})`);
+      return { promotions, paginationInfo };
+    } catch (error) {
+      console.error('💥 Error fetching promotions:', error);
+      return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+    }
   }
-})
+)
 
 // New scope-based API calls
 export const fetchPromotionsByScope = createAsyncThunk(
@@ -240,7 +255,18 @@ const promotionsSlice = createSlice({
       })
       .addCase(fetchPromotions.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload
+        const { promotions, paginationInfo } = action.payload
+        
+        if (paginationInfo.reset) {
+          state.items = promotions
+        } else {
+          state.items = [...state.items, ...promotions]
+        }
+        
+        state.hasMore = paginationInfo.hasMore
+        state.currentPage = paginationInfo.currentPage
+        state.totalPages = paginationInfo.totalPages
+        state.totalItems = paginationInfo.totalItems
       })
       .addCase(fetchPromotions.rejected, (state, action) => {
         state.loading = false

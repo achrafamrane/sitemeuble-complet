@@ -6,9 +6,11 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Star, Truck, Shield, Award } from "lucide-react"
 import HeroDescription from "@/components/company/HeroDescription"
+import { useExperience } from "@/hooks/useExperience"
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation()
+  const { experience } = useExperience()
   const isRTL = i18n.language === "ar"
 
   return (
@@ -159,7 +161,9 @@ export default function HeroSection() {
                 transition={{ duration: 0.6, delay: 1.2 }}
                 className={`absolute -top-6 bg-yellow-400 text-gray-900 p-4 rounded-2xl shadow-xl ${isRTL ? "-left-6" : "-right-6"}`}
               >
-                <div className="text-2xl font-bold">20+</div>
+                <div className="text-2xl font-bold">
+                  {experience?.experienceYears ? `${experience.experienceYears}+` : '20+'}
+                </div>
                 <div className="text-xs font-medium">{t("hero.yearsExperience")}</div>
               </motion.div>
             </div>

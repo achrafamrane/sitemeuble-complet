@@ -33,24 +33,37 @@ class DeliveryPriceService {
     packIds: number[] = []
   ): Promise<DeliveryPriceResponse> {
     try {
-      const params = new URLSearchParams()
-      params.append('wilayaCode', wilayaCode)
-      productIds.forEach(id => params.append('productIds', id.toString()))
-      packIds.forEach(id => params.append('packIds', id.toString()))
+      const requestBody = {
+        wilayaCode,
+        productIds: productIds.map(id => Number(id)),
+        packIds: packIds.map(id => Number(id))
+      }
 
-      const response = await fetch(`${API_BASE_URL}/delivery-prices/calculate?${params.toString()}`, {
+      console.log('DeliveryPriceService: Sending request:', {
+        url: `${API_BASE_URL}/delivery-prices/calculate-body`,
+        body: requestBody
+      })
+
+      const response = await fetch(`${API_BASE_URL}/delivery-prices/calculate-body`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify(requestBody)
       })
+
+      console.log('DeliveryPriceService: Response status:', response.status)
+      console.log('DeliveryPriceService: Response headers:', Object.fromEntries(response.headers.entries()))
 
       if (!response.ok) {
         const errorData = await response.json()
+        console.error('DeliveryPriceService: Error response:', errorData)
         throw new Error(errorData.error || 'Failed to calculate delivery cost')
       }
 
-      return await response.json()
+      const result = await response.json()
+      console.log('DeliveryPriceService: Success response:', result)
+      return result
     } catch (error) {
       console.error('Error calculating delivery cost:', error)
       throw error

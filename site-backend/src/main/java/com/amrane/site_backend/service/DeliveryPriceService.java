@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -292,62 +293,115 @@ public class DeliveryPriceService {
     // Calculate delivery cost for multiple products and wilaya
     @Transactional(readOnly = true)
     public BigDecimal calculateDeliveryCostForProductsAndWilaya(String wilayaCode, List<Long> productIds, List<Long> packIds) {
-        BigDecimal totalCost = BigDecimal.ZERO;
-        
-        // Find wilaya by code
-        Optional<Wilaya> wilayaOpt = wilayaRepository.findByCode(wilayaCode);
-        if (wilayaOpt.isEmpty()) {
-            throw new IllegalArgumentException("Wilaya not found with code: " + wilayaCode);
-        }
-        
-        Wilaya wilaya = wilayaOpt.get();
-        
-        // Calculate cost for products
-        for (Long productId : productIds) {
-            // Verify product exists
-            if (!productRepository.existsById(productId)) {
-                throw new IllegalArgumentException("Product not found with id: " + productId);
+        try {
+            System.out.println("DeliveryPriceService: Calculating delivery cost for wilaya: " + wilayaCode + 
+                             ", products: " + productIds + ", packs: " + packIds);
+            
+            BigDecimal totalCost = BigDecimal.ZERO;
+            
+            // Validate inputs
+            if (wilayaCode == null || wilayaCode.trim().isEmpty()) {
+                throw new IllegalArgumentException("Wilaya code cannot be null or empty");
             }
             
-            // Try to find delivery price for this product and wilaya
-            Optional<DeliveryPrice> deliveryPriceOpt = getDeliveryPriceForProductAndWilaya(productId, wilaya.getId());
+            if (productIds == null) {
+                productIds = new ArrayList<>();
+            }
             
-            if (deliveryPriceOpt.isPresent()) {
-                totalCost = totalCost.add(deliveryPriceOpt.get().getPrice());
-            } else {
-                // Try to find delivery price for this product and region
-                Optional<DeliveryPrice> regionDeliveryPriceOpt = getDeliveryPriceForProductAndRegion(productId, wilaya.getRegion());
-                
-                if (regionDeliveryPriceOpt.isPresent()) {
-                    totalCost = totalCost.add(regionDeliveryPriceOpt.get().getPrice());
+            if (packIds == null) {
+                packIds = new ArrayList<>();
+            }
+            
+            // Find wilaya by code
+            Optional<Wilaya> wilayaOpt = wilayaRepository.findByCode(wilayaCode);
+            if (wilayaOpt.isEmpty()) {
+                System.err.println("DeliveryPriceService: Wilaya not found with code: " + wilayaCode);
+                throw new IllegalArgumentException("Wilaya not found with code: " + wilayaCode);
+            }
+            
+            Wilaya wilaya = wilayaOpt.get();
+            System.out.println("DeliveryPriceService: Found wilaya: " + wilaya.getName() + " (ID: " + wilaya.getId() + ")");
+            
+            // Calculate cost for products
+            for (Long productId : productIds) {
+                try {
+                    System.out.println("DeliveryPriceService: Processing product ID: " + productId);
+                    
+                    // Verify product exists
+                    if (!productRepository.existsById(productId)) {
+                        System.err.println("DeliveryPriceService: Product not found with id: " + productId);
+                        throw new IllegalArgumentException("Product not found with id: " + productId);
+                    }
+                    
+                    // Try to find delivery price for this product and wilaya
+                    Optional<DeliveryPrice> deliveryPriceOpt = getDeliveryPriceForProductAndWilaya(productId, wilaya.getId());
+                    
+                    if (deliveryPriceOpt.isPresent()) {
+                        BigDecimal price = deliveryPriceOpt.get().getPrice();
+                        totalCost = totalCost.add(price);
+                        System.out.println("DeliveryPriceService: Found delivery price for product " + productId + ": " + price);
+                    } else {
+                        // Try to find delivery price for this product and region
+                        Optional<DeliveryPrice> regionDeliveryPriceOpt = getDeliveryPriceForProductAndRegion(productId, wilaya.getRegion());
+                        
+                        if (regionDeliveryPriceOpt.isPresent()) {
+                            BigDecimal price = regionDeliveryPriceOpt.get().getPrice();
+                            totalCost = totalCost.add(price);
+                            System.out.println("DeliveryPriceService: Found region delivery price for product " + productId + ": " + price);
+                        } else {
+                            System.out.println("DeliveryPriceService: No delivery price found for product " + productId + " in wilaya " + wilaya.getName());
+                        }
+                        // If no delivery price found, skip this product (no cost added)
+                    }
+                } catch (Exception e) {
+                    System.err.println("DeliveryPriceService: Error processing product " + productId + ": " + e.getMessage());
+                    throw e;
                 }
-                // If no delivery price found, skip this product (no cost added)
-            }
-        }
-        
-        // Calculate cost for packs
-        for (Long packId : packIds) {
-            // Verify pack exists
-            if (!packRepository.existsById(packId)) {
-                throw new IllegalArgumentException("Pack not found with id: " + packId);
             }
             
-            // Try to find delivery price for this pack and wilaya
-            Optional<DeliveryPrice> deliveryPriceOpt = getDeliveryPriceForPackAndWilaya(packId, wilaya.getId());
-            
-            if (deliveryPriceOpt.isPresent()) {
-                totalCost = totalCost.add(deliveryPriceOpt.get().getPrice());
-            } else {
-                // Try to find delivery price for this pack and region
-                Optional<DeliveryPrice> regionDeliveryPriceOpt = getDeliveryPriceForPackAndRegion(packId, wilaya.getRegion());
-                
-                if (regionDeliveryPriceOpt.isPresent()) {
-                    totalCost = totalCost.add(regionDeliveryPriceOpt.get().getPrice());
+            // Calculate cost for packs
+            for (Long packId : packIds) {
+                try {
+                    System.out.println("DeliveryPriceService: Processing pack ID: " + packId);
+                    
+                    // Verify pack exists
+                    if (!packRepository.existsById(packId)) {
+                        System.err.println("DeliveryPriceService: Pack not found with id: " + packId);
+                        throw new IllegalArgumentException("Pack not found with id: " + packId);
+                    }
+                    
+                    // Try to find delivery price for this pack and wilaya
+                    Optional<DeliveryPrice> deliveryPriceOpt = getDeliveryPriceForPackAndWilaya(packId, wilaya.getId());
+                    
+                    if (deliveryPriceOpt.isPresent()) {
+                        BigDecimal price = deliveryPriceOpt.get().getPrice();
+                        totalCost = totalCost.add(price);
+                        System.out.println("DeliveryPriceService: Found delivery price for pack " + packId + ": " + price);
+                    } else {
+                        // Try to find delivery price for this pack and region
+                        Optional<DeliveryPrice> regionDeliveryPriceOpt = getDeliveryPriceForPackAndRegion(packId, wilaya.getRegion());
+                        
+                        if (regionDeliveryPriceOpt.isPresent()) {
+                            BigDecimal price = regionDeliveryPriceOpt.get().getPrice();
+                            totalCost = totalCost.add(price);
+                            System.out.println("DeliveryPriceService: Found region delivery price for pack " + packId + ": " + price);
+                        } else {
+                            System.out.println("DeliveryPriceService: No delivery price found for pack " + packId + " in wilaya " + wilaya.getName());
+                        }
+                        // If no delivery price found, skip this pack (no cost added)
+                    }
+                } catch (Exception e) {
+                    System.err.println("DeliveryPriceService: Error processing pack " + packId + ": " + e.getMessage());
+                    throw e;
                 }
-                // If no delivery price found, skip this pack (no cost added)
             }
+            
+            System.out.println("DeliveryPriceService: Total delivery cost: " + totalCost);
+            return totalCost;
+        } catch (Exception e) {
+            System.err.println("DeliveryPriceService: Unexpected error in calculateDeliveryCostForProductsAndWilaya: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
         }
-        
-        return totalCost;
     }
 }

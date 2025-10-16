@@ -449,7 +449,7 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex items-center text-sm text-gray-700 mt-2">
                     <Truck className="w-5 h-5 text-blue-500 mr-2" />
-                    <span>{t("orders.deliveryTimeText") as string}</span>
+                    {/* <span>{t("orders.deliveryTimeText") as string}</span> */}
                   </div>
                 </div>
               </CardContent>

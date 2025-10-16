@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -418,6 +419,85 @@ public class DeliveryPriceController {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Calculate delivery cost for products and wilaya (POST with body)", 
+               description = "Calculates total delivery cost for a list of products in a specific wilaya using POST body")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery cost calculated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
+    @PostMapping("/calculate-body")
+    public ResponseEntity<?> calculateDeliveryCostWithBody(
+            @Parameter(description = "Delivery calculation request") @RequestBody Map<String, Object> request) {
+        try {
+            System.out.println("DeliveryPriceController: Received request: " + request);
+            
+            String wilayaCode = (String) request.get("wilayaCode");
+            if (wilayaCode == null || wilayaCode.trim().isEmpty()) {
+                throw new IllegalArgumentException("Wilaya code is required");
+            }
+            
+            // Handle productIds - convert from List<Number> to List<Long>
+            List<Long> productIds = new ArrayList<>();
+            Object productIdsObj = request.get("productIds");
+            if (productIdsObj != null) {
+                if (productIdsObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<Object> productIdsList = (List<Object>) productIdsObj;
+                    for (Object id : productIdsList) {
+                        if (id instanceof Number) {
+                            productIds.add(((Number) id).longValue());
+                        } else if (id instanceof String) {
+                            productIds.add(Long.parseLong((String) id));
+                        }
+                    }
+                }
+            }
+            
+            // Handle packIds - convert from List<Number> to List<Long>
+            List<Long> packIds = new ArrayList<>();
+            Object packIdsObj = request.get("packIds");
+            if (packIdsObj != null) {
+                if (packIdsObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<Object> packIdsList = (List<Object>) packIdsObj;
+                    for (Object id : packIdsList) {
+                        if (id instanceof Number) {
+                            packIds.add(((Number) id).longValue());
+                        } else if (id instanceof String) {
+                            packIds.add(Long.parseLong((String) id));
+                        }
+                    }
+                }
+            }
+            
+            System.out.println("DeliveryPriceController: Processed - wilayaCode: " + wilayaCode + 
+                             ", productIds: " + productIds + ", packIds: " + packIds);
+            
+            BigDecimal totalCost = deliveryPriceService.calculateDeliveryCostForProductsAndWilaya(
+                    wilayaCode, productIds, packIds);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("wilayaCode", wilayaCode);
+            response.put("productIds", productIds);
+            response.put("packIds", packIds);
+            response.put("totalDeliveryCost", totalCost);
+            
+            System.out.println("DeliveryPriceController: Returning response: " + response);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            System.err.println("DeliveryPriceController: IllegalArgumentException: " + e.getMessage());
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            System.err.println("DeliveryPriceController: Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Internal server error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 }

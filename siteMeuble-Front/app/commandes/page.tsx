@@ -594,9 +594,9 @@ export default function OrdersPage() {
                       </div>
                       <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
                         <Clock className={`w-5 h-5 text-blue-500 ${isRTL ? "ml-2" : "mr-2"}`} />
-                        <span className="text-sm text-gray-600">
+                        {/* <span className="text-sm text-gray-600">
                           {t("orderForm.deliveryTime") as string}
-                        </span>
+                        </span> */}
                       </div>
                       <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
                         <MapPin className={`w-5 h-5 text-yellow-500 ${isRTL ? "ml-2" : "mr-2"}`} />

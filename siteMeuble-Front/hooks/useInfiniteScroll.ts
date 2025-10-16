@@ -1,52 +1,48 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useCallback, useRef } from 'react'
 
 interface UseInfiniteScrollOptions {
   hasMore: boolean
-  isLoading: boolean
+  loading: boolean
   onLoadMore: () => void
   threshold?: number
 }
 
-export function useInfiniteScroll({
+export const useInfiniteScroll = ({
   hasMore,
-  isLoading,
+  loading,
   onLoadMore,
   threshold = 200
-}: UseInfiniteScrollOptions) {
+}: UseInfiniteScrollOptions) => {
   const observerRef = useRef<IntersectionObserver | null>(null)
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const loadingRef = useRef<HTMLDivElement | null>(null)
 
-  const lastElementRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (isLoading || !hasMore) return
-      if (observerRef.current) observerRef.current.disconnect()
-      
-      observerRef.current = new IntersectionObserver(
-        (entries) => {
-          if (entries[0].isIntersecting && hasMore && !isLoading) {
-            onLoadMore()
-          }
-        },
-        {
-          rootMargin: `${threshold}px`
-        }
-      )
-      
-      if (node) {
-        observerRef.current.observe(node)
-        loadMoreRef.current = node
+  const handleObserver = useCallback(
+    (entries: IntersectionObserverEntry[]) => {
+      const target = entries[0]
+      if (target.isIntersecting && hasMore && !loading) {
+        onLoadMore()
       }
     },
-    [isLoading, hasMore, onLoadMore, threshold]
+    [hasMore, loading, onLoadMore]
   )
 
   useEffect(() => {
+    const element = loadingRef.current
+    if (!element) return
+
+    observerRef.current = new IntersectionObserver(handleObserver, {
+      threshold: 0.1,
+      rootMargin: `${threshold}px`
+    })
+
+    observerRef.current.observe(element)
+
     return () => {
       if (observerRef.current) {
         observerRef.current.disconnect()
       }
     }
-  }, [])
+  }, [handleObserver, threshold])
 
-  return { lastElementRef }
+  return { loadingRef }
 }

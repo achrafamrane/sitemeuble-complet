@@ -1,6 +1,6 @@
 "use client"
 import { useClientService } from "@/hooks/useClientService"
-import { Facebook, Instagram, Twitter, Linkedin, Youtube, Globe, Mail, Phone, MapPin, Clock, Building, Award } from "lucide-react"
+import { Facebook, Instagram, Twitter, Linkedin, Youtube, Globe, Mail, Phone, MapPin, Clock, Building, Award, Users, Star, TrendingUp, Shield } from "lucide-react"
 
 export default function CompanyInfo() {
   const { clientService, loading, error } = useClientService()
@@ -143,11 +143,23 @@ export default function CompanyInfo() {
         </div>
       </div>
 
-      {/* Experience Description */}
-      {clientService.experienceDescription && (
+      {/* Simple Experience Display */}
+      {clientService.experienceYears && clientService.experienceYears > 0 && (
         <div className="border-t pt-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-3">À propos de nous</h3>
-          <p className="text-gray-600 leading-relaxed">{clientService.experienceDescription}</p>
+          <div className="flex items-center space-x-3 mb-3">
+            <div className="bg-blue-100 p-2 rounded-full">
+              <Award className="w-5 h-5 text-blue-600" />
+            </div>
+            <span className="text-lg font-semibold text-gray-900">
+              {clientService.experienceYears} ans d'expérience
+            </span>
+          </div>
+          
+          {clientService.experienceDescription && (
+            <p className="text-gray-600 leading-relaxed">
+              {clientService.experienceDescription}
+            </p>
+          )}
         </div>
       )}
     </div>
