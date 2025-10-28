@@ -1,5 +1,6 @@
 package com.amrane.site_backend.service;
 
+import com.amrane.site_backend.dto.ProductCreateUpdateDTO;
 import com.amrane.site_backend.entity.Category;
 import com.amrane.site_backend.entity.DeliveryCompany;
 import com.amrane.site_backend.entity.Product;
@@ -31,6 +32,10 @@ public class ProductService {
     @Autowired
     @org.springframework.context.annotation.Lazy
     private CategoryService categoryService;
+    
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private ProductImageService productImageService;
     
     @Transactional(readOnly = true)
     public Page<Product> getAllProducts(Pageable pageable) {
@@ -113,6 +118,47 @@ public class ProductService {
         return productRepository.save(product);
     }
     
+    public Product createProductFromDTO(ProductCreateUpdateDTO dto) {
+        // Récupérer la catégorie par slug
+        Category category = categoryService.getCategoryEntityBySlug(dto.getCategory())
+                .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec le slug: " + dto.getCategory()));
+        
+        // Créer le produit
+        Product product = new Product();
+        product.setName(dto.getName());
+        product.setDescription(dto.getDescription());
+        product.setPrice(dto.getPrice());
+        product.setDiscountPrice(dto.getDiscountPrice());
+        product.setOriginalPrice(dto.getOriginalPrice() != null ? dto.getOriginalPrice() : dto.getPrice());
+        product.setImage(dto.getImage());
+        product.setInStock(dto.getInStock());
+        product.setRating(dto.getRating() != null ? dto.getRating() : BigDecimal.ZERO);
+        product.setReviewCount(dto.getReviewCount() != null ? dto.getReviewCount() : 0);
+        product.setFeatured(dto.getFeatured());
+        product.setSpecifications(dto.getSpecifications());
+        product.setFeatures(dto.getFeatures() != null ? String.join(", ", dto.getFeatures()) : null);
+        product.setDimensions(dto.getDimensions());
+        product.setMaterial(dto.getMaterial());
+        product.setDoorsDrawers(dto.getDoorsDrawers());
+        product.setWardrobeType(dto.getWardrobeType());
+        product.setAdditionalOptions(dto.getAdditionalOptions());
+        product.setStyle(dto.getStyle());
+        product.setStorage(dto.getStorage());
+        product.setIdealUse(dto.getIdealUse());
+        product.setConditionPaiement(dto.getConditionPaiement());
+        product.setActive(dto.getActive() != null ? dto.getActive() : true);
+        product.setCategory(category);
+        
+        // Gérer l'entreprise de livraison
+        if (dto.getDeliveryCompanyId() != null) {
+            DeliveryCompany deliveryCompany = deliveryCompanyRepository.findById(dto.getDeliveryCompanyId())
+                    .orElseThrow(() -> new RuntimeException("Entreprise de livraison non trouvée avec l'ID: " + dto.getDeliveryCompanyId()));
+            product.setDeliveryCompany(deliveryCompany);
+        }
+        
+        return productRepository.save(product);
+    }
+    
     public Product updateProduct(Long id, Product productDetails) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
@@ -149,9 +195,63 @@ public class ProductService {
         return productRepository.save(product);
     }
     
+    public Product updateProductFromDTO(Long id, ProductCreateUpdateDTO dto) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        // Récupérer la catégorie par slug
+        Category category = categoryService.getCategoryEntityBySlug(dto.getCategory())
+                .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec le slug: " + dto.getCategory()));
+        
+        // Mettre à jour les champs
+        product.setName(dto.getName());
+        product.setDescription(dto.getDescription());
+        product.setPrice(dto.getPrice());
+        product.setDiscountPrice(dto.getDiscountPrice());
+        product.setOriginalPrice(dto.getOriginalPrice());
+        product.setImage(dto.getImage());
+        product.setInStock(dto.getInStock());
+        product.setRating(dto.getRating());
+        product.setReviewCount(dto.getReviewCount());
+        product.setFeatured(dto.getFeatured());
+        product.setSpecifications(dto.getSpecifications());
+        product.setFeatures(dto.getFeatures() != null ? String.join(", ", dto.getFeatures()) : null);
+        product.setDimensions(dto.getDimensions());
+        product.setMaterial(dto.getMaterial());
+        product.setDoorsDrawers(dto.getDoorsDrawers());
+        product.setWardrobeType(dto.getWardrobeType());
+        product.setAdditionalOptions(dto.getAdditionalOptions());
+        product.setStyle(dto.getStyle());
+        product.setStorage(dto.getStorage());
+        product.setIdealUse(dto.getIdealUse());
+        product.setConditionPaiement(dto.getConditionPaiement());
+        product.setActive(dto.getActive());
+        product.setCategory(category);
+        
+        // Gérer l'entreprise de livraison
+        if (dto.getDeliveryCompanyId() != null) {
+            DeliveryCompany deliveryCompany = deliveryCompanyRepository.findById(dto.getDeliveryCompanyId())
+                    .orElseThrow(() -> new RuntimeException("Entreprise de livraison non trouvée avec l'ID: " + dto.getDeliveryCompanyId()));
+            product.setDeliveryCompany(deliveryCompany);
+        } else {
+            product.setDeliveryCompany(null);
+        }
+        
+        return productRepository.save(product);
+    }
+    
     public void deleteProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        // Delete all product images (including physical files) before deleting the product
+        try {
+            productImageService.deleteImagesByProductId(id);
+            System.out.println("ProductService: Deleted all images for product " + id);
+        } catch (Exception e) {
+            System.err.println("ProductService: Error deleting product images: " + e.getMessage());
+            // Continue with product deletion even if image deletion fails
+        }
         
         productRepository.delete(product);
     }

@@ -1,11 +1,19 @@
 "use client"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { COMPANY_CONFIG } from "@/lib/config"
+import { useClientService } from "@/hooks/useClientService"
 
 export default function Footer() {
   const { t, i18n } = useTranslation()
+  const [mounted, setMounted] = useState(false)
+  const { clientService } = useClientService()
   const isRTL = i18n.language === "ar"
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const quickLinks = [
     { name: t("navigation.products"), href: "/produits" },
@@ -23,12 +31,22 @@ export default function Footer() {
           {/* Brand Info */}
           <div className="lg:col-span-1">
             <div className="flex items-center space-x-3 rtl:space-x-reverse mb-6">
-              <div className="w-12 h-12 bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center btn-hover-lift">
-                <span className="text-white font-bold text-lg">AM</span>
-              </div>
+              {mounted && clientService?.logoUrl ? (
+                <div className="w-12 h-12 rounded-full overflow-hidden shadow-lg">
+                  <img 
+                    src={clientService.logoUrl} 
+                    alt={clientService.logoAltText || clientService.companyName}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="w-12 h-12 bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center btn-hover-lift">
+                  <span className="text-white font-bold text-lg">AM</span>
+                </div>
+              )}
               <div>
                 <span className="text-2xl font-bold">
-                  {isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name}
+                  {mounted && clientService?.companyName ? clientService.companyName : (isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name)}
                 </span>
                 <div className="text-sm text-yellow-400">{t("hero.subtitle")}</div>
               </div>
@@ -76,7 +94,7 @@ export default function Footer() {
         <div className="border-t border-gray-800 mt-12 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-gray-400 text-sm">
-              {isRTL ? "© 2024 أمران للأثاث. جميع الحقوق محفوظة." : `© 2024 ${COMPANY_CONFIG.name}. Tous droits réservés.`}
+              {isRTL ? "© 2024 أمران للأثاث. جميع الحقوق محفوظة." : `© 2024 ${mounted && clientService?.companyName ? clientService.companyName : COMPANY_CONFIG.name}. Tous droits réservés.`}
             </p>
           </div>
         </div>

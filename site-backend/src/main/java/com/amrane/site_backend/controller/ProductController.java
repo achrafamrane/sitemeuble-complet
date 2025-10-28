@@ -1,5 +1,6 @@
 package com.amrane.site_backend.controller;
 
+import com.amrane.site_backend.dto.ProductCreateUpdateDTO;
 import com.amrane.site_backend.dto.ProductDTO;
 import com.amrane.site_backend.entity.Product;
 import com.amrane.site_backend.entity.ProductColor;
@@ -197,27 +198,31 @@ public class ProductController {
     @ApiResponses(value = {
         @ApiResponse(responseCode = "201", description = "Product successfully created",
                     content = @Content(mediaType = "application/json", 
-                    schema = @Schema(implementation = Product.class))),
+                    schema = @Schema(implementation = ProductDTO.class))),
         @ApiResponse(responseCode = "400", description = "Invalid input data")
     })
     @PostMapping
-    public ResponseEntity<Product> createProduct(
+    public ResponseEntity<ProductDTO> createProduct(
             @Parameter(description = "Product to create", required = true) 
-            @Valid @RequestBody Product product) {
+            @Valid @RequestBody ProductCreateUpdateDTO productDTO) {
         try {
-            Product createdProduct = productService.createProduct(product);
-            return ResponseEntity.status(HttpStatus.CREATED).body(createdProduct);
+            Product createdProduct = productService.createProductFromDTO(productDTO);
+            ProductDTO responseDTO = mappingService.toProductDTO(createdProduct);
+            return ResponseEntity.status(HttpStatus.CREATED).body(responseDTO);
         } catch (RuntimeException e) {
+            e.printStackTrace();
             return ResponseEntity.badRequest().build();
         }
     }
     
     @PutMapping("/{id}")
-    public ResponseEntity<Product> updateProduct(@PathVariable Long id, @Valid @RequestBody Product productDetails) {
+    public ResponseEntity<ProductDTO> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductCreateUpdateDTO productDTO) {
         try {
-            Product updatedProduct = productService.updateProduct(id, productDetails);
-            return ResponseEntity.ok(updatedProduct);
+            Product updatedProduct = productService.updateProductFromDTO(id, productDTO);
+            ProductDTO responseDTO = mappingService.toProductDTO(updatedProduct);
+            return ResponseEntity.ok(responseDTO);
         } catch (RuntimeException e) {
+            e.printStackTrace();
             return ResponseEntity.notFound().build();
         }
     }

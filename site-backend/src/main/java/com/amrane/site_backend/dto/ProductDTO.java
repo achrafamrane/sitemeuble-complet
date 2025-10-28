@@ -38,4 +38,5 @@ public class ProductDTO {
     private String conditionPaiement;
     private Boolean active;
     private String deliveryCompany;
+    private Long deliveryCompanyId;
 }

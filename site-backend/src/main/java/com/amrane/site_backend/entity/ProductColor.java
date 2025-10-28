@@ -1,5 +1,6 @@
 package com.amrane.site_backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -29,5 +30,6 @@ public class ProductColor {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
+    @JsonIgnoreProperties({"images", "availableColors", "orderItems", "packProducts", "reviews", "category", "deliveryCompany"})
     private Product product;
 }

@@ -1,18 +1,21 @@
+# ============================================
+# APPLICATION CONFIGURATION - DEV PROFILE
+# ============================================
 spring:
   application:
     name: site-backend
   
-  # Configuration de la base de données PostgreSQL
+  # Database configuration
   datasource:
     url: jdbc:postgresql://localhost:5432/sitemeuble_db
     username: postgres
     password: password
     driver-class-name: org.postgresql.Driver
-    
-  # Configuration JPA/Hibernate
+  
+  # JPA/Hibernate configuration
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -21,19 +24,24 @@ spring:
         jdbc:
           time_zone: UTC
     open-in-view: false
+  
+  # File upload configuration
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 10MB
+      file-size-threshold: 2MB
+
+# Server configuration
 server:
   port: 8089
-  # Configuration du serveur
-  server:
-    port: 8089
-    servlet:
-      context-path: /api
-  
-  # Configuration de la validation
-  validation:
-    enabled: true
 
-# Configuration Swagger/OpenAPI
+# Validation configuration
+validation:
+  enabled: true
+
+# Swagger/OpenAPI configuration
 springdoc:
   api-docs:
     path: /api-docs
@@ -45,74 +53,46 @@ springdoc:
   show-actuator: true
   packages-to-scan: com.amrane.site_backend.controller
 
-# Configuration de la base de données pour différents environnements
----
-spring:
-  config:
-    activate:
-      on-profile: dev
-  
-  datasource:
-    url: jdbc:postgresql://localhost:5432/sitemeuble_dev
-    username: sitemeuble_dev
-    password: dev_password
-    
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-
----
-spring:
-  config:
-    activate:
-      on-profile: prod
-  
-  datasource:
-    url: jdbc:postgresql://localhost:5432/sitemeuble_prod
-    username: sitemeuble_prod
-    password: ${DB_PASSWORD:prod_password}
-    
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-
-# Configuration des logs
+# Logging configuration
 logging:
   level:
     com.amrane.site_backend: DEBUG
-    org.springframework.web: INFO
+    org.springframework.web: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
   file:
-    name: logs/site-backend.log
+    name: logs/site-backend-dev.log
 
-# Configuration de l'entreprise
+# Company information
 company:
   name: "Amrane Meuble"
   watermark: "AMRANE MEUBLE"
 
-# Configuration CORS
+# File storage configuration
+file:
+  upload-dir: D:/uploads/dev
+
+# CORS configuration
 cors:
   allowed-origins: 
     - "http://localhost:3000"
     - "http://localhost:3001"
-    - "https://your-frontend-domain.com"
+    - "http://localhost:3002"
   allowed-methods:
     - GET
     - POST
     - PUT
     - DELETE
     - OPTIONS
+    - PATCH
   allowed-headers:
     - "*"
   allow-credentials: true
 
-# Configuration de la gestion des erreurs
+# Management endpoints
 management:
   endpoints:
     web:

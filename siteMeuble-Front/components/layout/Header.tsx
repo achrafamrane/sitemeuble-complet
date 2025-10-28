@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useSelector } from "react-redux"
 import { useTranslation } from "react-i18next"
@@ -12,12 +12,19 @@ import { COMPANY_CONFIG } from "@/lib/config"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher"
+import { useClientService } from "@/hooks/useClientService"
 
 export default function Header() {
   const { t, i18n } = useTranslation()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const cartItemCount = useSelector((state: RootState) => state.cart.itemCount)
+  const { clientService } = useClientService()
   const isRTL = i18n.language === "ar"
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const navigation = [
     { name: t("navigation.home"), href: "/" },
@@ -39,11 +46,23 @@ export default function Header() {
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
           <Link href="/" className={`flex items-center ${isRTL ? "space-x-reverse space-x-3" : "space-x-3"}`}>
-            <div className="w-12 h-12 bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center shadow-lg btn-hover-lift">
-              <span className="text-white font-bold text-lg">AM</span>
-            </div>
+            {mounted && clientService?.logoUrl ? (
+              <div className="w-12 h-12 rounded-full overflow-hidden shadow-lg btn-hover-lift">
+                <img 
+                  src={clientService.logoUrl} 
+                  alt={clientService.logoAltText || clientService.companyName}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="w-12 h-12 bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center shadow-lg btn-hover-lift">
+                <span className="text-white font-bold text-lg">AM</span>
+              </div>
+            )}
             <div>
-              <span className="text-2xl font-bold text-gray-900">{isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name}</span>
+              <span className="text-2xl font-bold text-gray-900">
+                {mounted && clientService?.companyName ? clientService.companyName : (isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name)}
+              </span>
               <div className="text-xs text-yellow-600 font-medium">{t("hero.subtitle")}</div>
             </div>
           </Link>

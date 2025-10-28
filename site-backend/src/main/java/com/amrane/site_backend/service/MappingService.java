@@ -66,6 +66,7 @@ public class MappingService {
         dto.setConditionPaiement(product.getConditionPaiement() != null ? product.getConditionPaiement().name() : null);
         dto.setActive(product.getActive());
         dto.setDeliveryCompany(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : null);
+        dto.setDeliveryCompanyId(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getId() : null);
         
         // Debug logging for delivery company
         System.out.println("MappingService: Product '" + product.getName() + "' delivery company: " + 

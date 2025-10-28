@@ -1,0 +1,172 @@
+/**
+ * Orders API Service
+ */
+
+import { apiFetch, API_CONFIG } from './config'
+
+export interface OrderDTO {
+  id?: number
+  orderNumber?: string
+  total: number
+  shippingCost?: number
+  status: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+  createdAt?: string
+  updatedAt?: string
+  deliveryNom: string
+  deliveryPrenom: string
+  deliveryEmail: string
+  deliveryTelephone: string
+  deliveryWilaya: string
+  deliveryCommune: string
+  deliveryAdresse: string
+  deliveryDays?: number
+  items: Array<{
+    id?: number
+    quantity: number
+    unitPrice: number
+    totalPrice: number
+    selectedColor?: string
+    product: {
+      id: number
+      name: string
+      price: number
+      image?: string
+      category?: string
+      inStock?: boolean
+    }
+  }>
+}
+
+export interface OrdersPageResponse {
+  content: OrderDTO[]
+  pageable: {
+    pageNumber: number
+    pageSize: number
+    sort: string
+  }
+  totalElements: number
+  totalPages: number
+  first: boolean
+  last: boolean
+  numberOfElements: number
+  size: number
+  number: number
+  empty: boolean
+}
+
+export interface OrdersQueryParams {
+  page?: number
+  size?: number
+  status?: string
+  email?: string
+  phone?: string
+}
+
+/**
+ * Fetch all orders with pagination
+ */
+export async function getAllOrders(params: OrdersQueryParams = {}): Promise<OrdersPageResponse> {
+  const queryParams = new URLSearchParams()
+  
+  if (params.page !== undefined) queryParams.append('page', params.page.toString())
+  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+
+  const endpoint = `${API_CONFIG.ENDPOINTS.ORDERS}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
+  return apiFetch<OrdersPageResponse>(endpoint)
+}
+
+/**
+ * Fetch a single order by ID
+ */
+export async function getOrderById(id: number): Promise<OrderDTO> {
+  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`)
+}
+
+/**
+ * Fetch orders by email
+ */
+export async function getOrdersByEmail(email: string, params: { page?: number; size?: number } = {}): Promise<OrdersPageResponse> {
+  const queryParams = new URLSearchParams()
+  if (params.page !== undefined) queryParams.append('page', params.page.toString())
+  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  
+  return apiFetch<OrdersPageResponse>(`${API_CONFIG.ENDPOINTS.ORDERS}/email/${encodeURIComponent(email)}?${queryParams.toString()}`)
+}
+
+/**
+ * Fetch orders by phone
+ */
+export async function getOrdersByPhone(phone: string, params: { page?: number; size?: number } = {}): Promise<OrdersPageResponse> {
+  const queryParams = new URLSearchParams()
+  if (params.page !== undefined) queryParams.append('page', params.page.toString())
+  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  
+  return apiFetch<OrdersPageResponse>(`${API_CONFIG.ENDPOINTS.ORDERS}/phone/${encodeURIComponent(phone)}?${queryParams.toString()}`)
+}
+
+/**
+ * Fetch orders by status
+ */
+export async function getOrdersByStatus(status: string, params: { page?: number; size?: number } = {}): Promise<OrdersPageResponse> {
+  const queryParams = new URLSearchParams()
+  if (params.page !== undefined) queryParams.append('page', params.page.toString())
+  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  
+  return apiFetch<OrdersPageResponse>(`${API_CONFIG.ENDPOINTS.ORDERS}/status/${status}?${queryParams.toString()}`)
+}
+
+/**
+ * Create a new order
+ */
+export async function createOrder(order: Partial<OrderDTO>): Promise<OrderDTO> {
+  return apiFetch<OrderDTO>(API_CONFIG.ENDPOINTS.ORDERS, {
+    method: 'POST',
+    body: JSON.stringify(order),
+  })
+}
+
+/**
+ * Update order status
+ */
+export async function updateOrderStatus(id: number, status: OrderDTO['status']): Promise<OrderDTO> {
+  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}/status?status=${status}`, {
+    method: 'PUT',
+  })
+}
+
+/**
+ * Update order delivery days
+ */
+export async function updateOrderDeliveryDays(id: number, deliveryDays: number): Promise<OrderDTO> {
+  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}/delivery-days?deliveryDays=${deliveryDays}`, {
+    method: 'PUT',
+  })
+}
+
+/**
+ * Update an existing order
+ */
+export async function updateOrder(id: number, order: Partial<OrderDTO>): Promise<OrderDTO> {
+  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(order),
+  })
+}
+
+/**
+ * Delete an order
+ */
+export async function deleteOrder(id: number): Promise<void> {
+  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+/**
+ * Get order count by status
+ */
+export async function getOrderCountByStatus(status: string): Promise<number> {
+  return apiFetch<number>(`${API_CONFIG.ENDPOINTS.ORDERS}/count/status/${status}`)
+}
+
+
