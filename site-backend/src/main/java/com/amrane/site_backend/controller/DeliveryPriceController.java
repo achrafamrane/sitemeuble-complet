@@ -1,8 +1,10 @@
 package com.amrane.site_backend.controller;
 
+import com.amrane.site_backend.dto.DeliveryPriceDTO;
 import com.amrane.site_backend.entity.DeliveryPrice;
 import com.amrane.site_backend.entity.Region;
 import com.amrane.site_backend.service.DeliveryPriceService;
+import com.amrane.site_backend.service.MappingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/delivery-prices")
@@ -28,6 +31,9 @@ public class DeliveryPriceController {
     
     @Autowired
     private DeliveryPriceService deliveryPriceService;
+    
+    @Autowired
+    private MappingService mappingService;
     
     @Operation(summary = "Create delivery price for product and wilaya", 
                description = "Creates a new delivery price for a specific product and wilaya")
@@ -40,10 +46,18 @@ public class DeliveryPriceController {
     public ResponseEntity<?> createDeliveryPriceForProductAndWilaya(
             @Parameter(description = "Product ID") @PathVariable Long productId,
             @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId,
-            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price,
+            @Parameter(description = "Estimation minimum days") @RequestParam(required = false) Integer estimationMinDays,
+            @Parameter(description = "Estimation maximum days") @RequestParam(required = false) Integer estimationMaxDays) {
         try {
-            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndWilaya(productId, wilayaId, price);
-            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+            DeliveryPrice deliveryPrice;
+            if (estimationMinDays != null && estimationMaxDays != null) {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndWilaya(productId, wilayaId, price, estimationMinDays, estimationMaxDays);
+            } else {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndWilaya(productId, wilayaId, price);
+            }
+            DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice);
+            return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -62,10 +76,18 @@ public class DeliveryPriceController {
     public ResponseEntity<?> createDeliveryPriceForProductAndRegion(
             @Parameter(description = "Product ID") @PathVariable Long productId,
             @Parameter(description = "Region") @PathVariable Region region,
-            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price,
+            @Parameter(description = "Estimation minimum days") @RequestParam(required = false) Integer estimationMinDays,
+            @Parameter(description = "Estimation maximum days") @RequestParam(required = false) Integer estimationMaxDays) {
         try {
-            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndRegion(productId, region, price);
-            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+            DeliveryPrice deliveryPrice;
+            if (estimationMinDays != null && estimationMaxDays != null) {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndRegion(productId, region, price, estimationMinDays, estimationMaxDays);
+            } else {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForProductAndRegion(productId, region, price);
+            }
+            DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice);
+            return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -84,10 +106,18 @@ public class DeliveryPriceController {
     public ResponseEntity<?> createDeliveryPriceForPackAndWilaya(
             @Parameter(description = "Pack ID") @PathVariable Long packId,
             @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId,
-            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price,
+            @Parameter(description = "Estimation minimum days") @RequestParam(required = false) Integer estimationMinDays,
+            @Parameter(description = "Estimation maximum days") @RequestParam(required = false) Integer estimationMaxDays) {
         try {
-            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndWilaya(packId, wilayaId, price);
-            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+            DeliveryPrice deliveryPrice;
+            if (estimationMinDays != null && estimationMaxDays != null) {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndWilaya(packId, wilayaId, price, estimationMinDays, estimationMaxDays);
+            } else {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndWilaya(packId, wilayaId, price);
+            }
+            DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice);
+            return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -106,10 +136,18 @@ public class DeliveryPriceController {
     public ResponseEntity<?> createDeliveryPriceForPackAndRegion(
             @Parameter(description = "Pack ID") @PathVariable Long packId,
             @Parameter(description = "Region") @PathVariable Region region,
-            @Parameter(description = "Delivery price") @RequestParam BigDecimal price) {
+            @Parameter(description = "Delivery price") @RequestParam BigDecimal price,
+            @Parameter(description = "Estimation minimum days") @RequestParam(required = false) Integer estimationMinDays,
+            @Parameter(description = "Estimation maximum days") @RequestParam(required = false) Integer estimationMaxDays) {
         try {
-            DeliveryPrice deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndRegion(packId, region, price);
-            return ResponseEntity.status(HttpStatus.CREATED).body(deliveryPrice);
+            DeliveryPrice deliveryPrice;
+            if (estimationMinDays != null && estimationMaxDays != null) {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndRegion(packId, region, price, estimationMinDays, estimationMaxDays);
+            } else {
+                deliveryPrice = deliveryPriceService.createDeliveryPriceForPackAndRegion(packId, region, price);
+            }
+            DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice);
+            return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -130,7 +168,8 @@ public class DeliveryPriceController {
         try {
             Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForProductAndWilaya(productId, wilayaId);
             if (deliveryPrice.isPresent()) {
-                return ResponseEntity.ok(deliveryPrice.get());
+                DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice.get());
+                return ResponseEntity.ok(dto);
             } else {
                 return ResponseEntity.notFound().build();
             }
@@ -154,7 +193,8 @@ public class DeliveryPriceController {
         try {
             Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForProductAndRegion(productId, region);
             if (deliveryPrice.isPresent()) {
-                return ResponseEntity.ok(deliveryPrice.get());
+                DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice.get());
+                return ResponseEntity.ok(dto);
             } else {
                 return ResponseEntity.notFound().build();
             }
@@ -178,7 +218,8 @@ public class DeliveryPriceController {
         try {
             Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForPackAndWilaya(packId, wilayaId);
             if (deliveryPrice.isPresent()) {
-                return ResponseEntity.ok(deliveryPrice.get());
+                DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice.get());
+                return ResponseEntity.ok(dto);
             } else {
                 return ResponseEntity.notFound().build();
             }
@@ -202,7 +243,8 @@ public class DeliveryPriceController {
         try {
             Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceForPackAndRegion(packId, region);
             if (deliveryPrice.isPresent()) {
-                return ResponseEntity.ok(deliveryPrice.get());
+                DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice.get());
+                return ResponseEntity.ok(dto);
             } else {
                 return ResponseEntity.notFound().build();
             }
@@ -224,7 +266,10 @@ public class DeliveryPriceController {
             @Parameter(description = "Product ID") @PathVariable Long productId) {
         try {
             List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForProduct(productId);
-            return ResponseEntity.ok(deliveryPrices);
+            List<DeliveryPriceDTO> dtos = deliveryPrices.stream()
+                    .map(mappingService::toDeliveryPriceDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(dtos);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -243,7 +288,10 @@ public class DeliveryPriceController {
             @Parameter(description = "Pack ID") @PathVariable Long packId) {
         try {
             List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForPack(packId);
-            return ResponseEntity.ok(deliveryPrices);
+            List<DeliveryPriceDTO> dtos = deliveryPrices.stream()
+                    .map(mappingService::toDeliveryPriceDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(dtos);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -262,7 +310,10 @@ public class DeliveryPriceController {
             @Parameter(description = "Wilaya ID") @PathVariable Long wilayaId) {
         try {
             List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForWilaya(wilayaId);
-            return ResponseEntity.ok(deliveryPrices);
+            List<DeliveryPriceDTO> dtos = deliveryPrices.stream()
+                    .map(mappingService::toDeliveryPriceDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(dtos);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -279,7 +330,10 @@ public class DeliveryPriceController {
     public ResponseEntity<?> getDeliveryPricesForRegion(
             @Parameter(description = "Region") @PathVariable Region region) {
         List<DeliveryPrice> deliveryPrices = deliveryPriceService.getDeliveryPricesForRegion(region);
-        return ResponseEntity.ok(deliveryPrices);
+        List<DeliveryPriceDTO> dtos = deliveryPrices.stream()
+                .map(mappingService::toDeliveryPriceDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(dtos);
     }
     
     @Operation(summary = "Get all active delivery prices", 
@@ -288,9 +342,12 @@ public class DeliveryPriceController {
         @ApiResponse(responseCode = "200", description = "Delivery prices found")
     })
     @GetMapping("/active")
-    public ResponseEntity<List<DeliveryPrice>> getAllActiveDeliveryPrices() {
+    public ResponseEntity<List<DeliveryPriceDTO>> getAllActiveDeliveryPrices() {
         List<DeliveryPrice> deliveryPrices = deliveryPriceService.getAllActiveDeliveryPrices();
-        return ResponseEntity.ok(deliveryPrices);
+        List<DeliveryPriceDTO> dtos = deliveryPrices.stream()
+                .map(mappingService::toDeliveryPriceDTO)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(dtos);
     }
     
     @Operation(summary = "Update delivery price", 
@@ -302,10 +359,18 @@ public class DeliveryPriceController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateDeliveryPrice(
             @Parameter(description = "Delivery price ID") @PathVariable Long id,
-            @Parameter(description = "New price") @RequestParam BigDecimal price) {
+            @Parameter(description = "New price") @RequestParam BigDecimal price,
+            @Parameter(description = "Estimation minimum days") @RequestParam(required = false) Integer estimationMinDays,
+            @Parameter(description = "Estimation maximum days") @RequestParam(required = false) Integer estimationMaxDays) {
         try {
-            DeliveryPrice deliveryPrice = deliveryPriceService.updateDeliveryPrice(id, price);
-            return ResponseEntity.ok(deliveryPrice);
+            DeliveryPrice deliveryPrice;
+            if (estimationMinDays != null || estimationMaxDays != null) {
+                deliveryPrice = deliveryPriceService.updateDeliveryPriceWithEstimation(id, price, estimationMinDays, estimationMaxDays);
+            } else {
+                deliveryPrice = deliveryPriceService.updateDeliveryPrice(id, price);
+            }
+            DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice);
+            return ResponseEntity.ok(dto);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
@@ -387,7 +452,8 @@ public class DeliveryPriceController {
             @Parameter(description = "Delivery price ID") @PathVariable Long id) {
         Optional<DeliveryPrice> deliveryPrice = deliveryPriceService.getDeliveryPriceById(id);
         if (deliveryPrice.isPresent()) {
-            return ResponseEntity.ok(deliveryPrice.get());
+            DeliveryPriceDTO dto = mappingService.toDeliveryPriceDTO(deliveryPrice.get());
+            return ResponseEntity.ok(dto);
         } else {
             return ResponseEntity.notFound().build();
         }

@@ -7,6 +7,7 @@ import contactsReducer from "./features/contacts/contactsSlice"
 import ordersReducer from "./features/orders/ordersSlice"
 import deliveriesReducer from "./features/deliveries/deliveriesSlice"
 import deliveryDaysReducer from "./features/delivery-days/deliveryDaysSlice"
+import deliveryPricesReducer from "./features/delivery-prices/deliveryPricesSlice"
 import campaignsReducer from "./features/campaigns/campaignsSlice"
 import promotionsReducer from "./features/promotions/promotionsSlice"
 import socialMediaReducer from "./features/social-media/socialMediaSlice"
@@ -24,6 +25,7 @@ export const store = configureStore({
     orders: ordersReducer,
     deliveries: deliveriesReducer,
     deliveryDays: deliveryDaysReducer,
+    deliveryPrices: deliveryPricesReducer,
     campaigns: campaignsReducer,
     promotions: promotionsReducer,
     socialMedia: socialMediaReducer,

@@ -5,6 +5,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { X, Upload, ImageIcon, Loader2, Star, Trash2, MoveUp, MoveDown, RefreshCw } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -34,6 +44,8 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
   const [uploading, setUploading] = useState(false)
   const [images, setImages] = useState<ProductImageDTO[]>(existingImages)
   const [loadingImages, setLoadingImages] = useState<{ [key: number]: boolean }>({})
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [imageToDelete, setImageToDelete] = useState<number | null>(null)
 
   // Load existing images when productId changes
   React.useEffect(() => {
@@ -233,14 +245,17 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
     }
   }
 
-  const handleDeleteImage = async (imageId: number) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cette image ?')) {
-      return
-    }
+  const handleDeleteImage = (imageId: number) => {
+    setImageToDelete(imageId)
+    setDeleteDialogOpen(true)
+  }
 
-    setLoadingImages(prev => ({ ...prev, [imageId]: true }))
+  const confirmDeleteImage = async () => {
+    if (!imageToDelete) return
+
+    setLoadingImages(prev => ({ ...prev, [imageToDelete]: true }))
     try {
-      await deleteProductImage(imageId)
+      await deleteProductImage(imageToDelete)
       toast({
         title: 'Image supprimée',
         description: 'L\'image a été supprimée avec succès',
@@ -253,7 +268,9 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
         variant: 'destructive',
       })
     } finally {
-      setLoadingImages(prev => ({ ...prev, [imageId]: false }))
+      setLoadingImages(prev => ({ ...prev, [imageToDelete]: false }))
+      setDeleteDialogOpen(false)
+      setImageToDelete(null)
     }
   }
 
@@ -437,6 +454,29 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
           </CardContent>
         </Card>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
+            <AlertDialogDescription>
+              Êtes-vous sûr de vouloir supprimer cette image ? Cette action est irréversible.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setImageToDelete(null)}>
+              Non
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteImage}
+              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+            >
+              Oui, supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 })

@@ -1,5 +1,6 @@
 package com.amrane.site_backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -23,11 +24,13 @@ public class DeliveryPrice {
     // Product relationship (optional - only one of product or pack should be set)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id")
+    @JsonIgnoreProperties({"images", "availableColors", "orderItems", "packProducts", "reviews"})
     private Product product;
     
     // Pack relationship (optional - only one of product or pack should be set)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pack_id")
+    @JsonIgnoreProperties({"products"})
     private Pack pack;
     
     // Wilaya relationship (optional - only one of wilaya or region should be set)

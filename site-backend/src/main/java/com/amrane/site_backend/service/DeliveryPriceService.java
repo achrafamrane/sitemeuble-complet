@@ -255,6 +255,22 @@ public class DeliveryPriceService {
         return deliveryPriceRepository.save(deliveryPrice);
     }
     
+    // Update delivery price with all fields
+    @Transactional
+    public DeliveryPrice updateDeliveryPriceWithEstimation(Long id, BigDecimal newPrice, Integer estimationMinDays, Integer estimationMaxDays) {
+        DeliveryPrice deliveryPrice = deliveryPriceRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Delivery price not found with id: " + id));
+        
+        deliveryPrice.setPrice(newPrice);
+        if (estimationMinDays != null) {
+            deliveryPrice.setEstimationMinDays(estimationMinDays);
+        }
+        if (estimationMaxDays != null) {
+            deliveryPrice.setEstimationMaxDays(estimationMaxDays);
+        }
+        return deliveryPriceRepository.save(deliveryPrice);
+    }
+    
     // Deactivate delivery price
     @Transactional
     public void deactivateDeliveryPrice(Long id) {

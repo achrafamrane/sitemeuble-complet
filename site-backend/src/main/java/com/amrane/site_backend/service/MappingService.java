@@ -2,6 +2,7 @@ package com.amrane.site_backend.service;
 
 import com.amrane.site_backend.dto.CategoryDTO;
 import com.amrane.site_backend.dto.ColorDTO;
+import com.amrane.site_backend.dto.DeliveryPriceDTO;
 import com.amrane.site_backend.dto.OrderAddressDTO;
 import com.amrane.site_backend.dto.OrderDTO;
 import com.amrane.site_backend.dto.OrderItemDTO;
@@ -9,6 +10,7 @@ import com.amrane.site_backend.dto.PackDTO;
 import com.amrane.site_backend.dto.ProductDTO;
 import com.amrane.site_backend.dto.PromotionDTO;
 import com.amrane.site_backend.entity.Category;
+import com.amrane.site_backend.entity.DeliveryPrice;
 import com.amrane.site_backend.entity.Order;
 import com.amrane.site_backend.entity.OrderItem;
 import com.amrane.site_backend.entity.Pack;
@@ -186,6 +188,41 @@ public class MappingService {
         dto.setUnitPrice(orderItem.getUnitPrice());
         dto.setTotalPrice(orderItem.getTotalPrice());
         dto.setProduct(toProductDTO(orderItem.getProduct()));
+        
+        return dto;
+    }
+    
+    public DeliveryPriceDTO toDeliveryPriceDTO(DeliveryPrice deliveryPrice) {
+        if (deliveryPrice == null) return null;
+        
+        DeliveryPriceDTO dto = new DeliveryPriceDTO();
+        dto.setId(deliveryPrice.getId());
+        dto.setPrice(deliveryPrice.getPrice());
+        dto.setActive(deliveryPrice.getActive());
+        
+        // Set product info if present
+        if (deliveryPrice.getProduct() != null) {
+            dto.setProductId(deliveryPrice.getProduct().getId());
+            dto.setProductName(deliveryPrice.getProduct().getName());
+        }
+        
+        // Set pack info if present
+        if (deliveryPrice.getPack() != null) {
+            dto.setPackId(deliveryPrice.getPack().getId());
+            dto.setPackName(deliveryPrice.getPack().getName());
+        }
+        
+        // Set wilaya info if present
+        if (deliveryPrice.getWilaya() != null) {
+            dto.setWilayaId(deliveryPrice.getWilaya().getId());
+            dto.setWilayaName(deliveryPrice.getWilaya().getName());
+            dto.setWilayaCode(deliveryPrice.getWilaya().getCode());
+        }
+        
+        // Set region info if present
+        if (deliveryPrice.getRegion() != null) {
+            dto.setRegion(deliveryPrice.getRegion().name());
+        }
         
         return dto;
     }

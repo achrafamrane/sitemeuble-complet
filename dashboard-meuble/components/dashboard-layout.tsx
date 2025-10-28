@@ -43,6 +43,7 @@ import {
   Sofa,
   TreePine,
   Building2,
+  DollarSign,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
@@ -56,6 +57,7 @@ const navigation = [
   { name: "Commandes", href: "/dashboard/orders", icon: ShoppingCart },
   { name: "Livraisons", href: "/dashboard/deliveries", icon: Truck },
   { name: "Jours de livraison", href: "/dashboard/delivery-days", icon: Calendar },
+  { name: "Prix de livraison", href: "/dashboard/delivery-prices", icon: DollarSign },
   { name: "Campagnes", href: "/dashboard/campaigns", icon: Megaphone },
   { name: "Promotions", href: "/dashboard/promotions", icon: Tag },
   { name: "Réseaux sociaux", href: "/dashboard/social-media", icon: Share2 },
