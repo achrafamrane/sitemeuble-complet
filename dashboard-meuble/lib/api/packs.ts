@@ -4,20 +4,39 @@
 
 import { apiFetch, API_CONFIG } from './config'
 
+export interface PackProductDTO {
+  productId: number
+  quantity: number
+}
+
 export interface PackDTO {
   id?: number
   name: string
   description: string
   image: string
-  products: string[]
+  products?: string[]
   originalPrice: number
   packPrice: number
-  savings: number
-  features: string[]
+  savings?: number
+  features?: string[]
   category: string
-  isAvailable: boolean
+  isAvailable?: boolean
   validUntil?: string
   deliveryCompany?: string
+}
+
+export interface PackCreateUpdateDTO {
+  id?: number
+  name: string
+  description: string
+  image: string
+  originalPrice: number
+  packPrice: number
+  features?: string
+  category: string
+  isAvailable?: boolean
+  validUntil?: string
+  deliveryCompanyId?: number
 }
 
 /**
@@ -44,8 +63,8 @@ export async function getPackById(id: number): Promise<PackDTO> {
 /**
  * Create a new pack
  */
-export async function createPack(pack: Partial<PackDTO>): Promise<PackDTO> {
-  return apiFetch<PackDTO>(API_CONFIG.ENDPOINTS.PACKS, {
+export async function createPack(pack: PackCreateUpdateDTO): Promise<any> {
+  return apiFetch<any>(API_CONFIG.ENDPOINTS.PACKS, {
     method: 'POST',
     body: JSON.stringify(pack),
   })
@@ -54,8 +73,8 @@ export async function createPack(pack: Partial<PackDTO>): Promise<PackDTO> {
 /**
  * Update an existing pack
  */
-export async function updatePack(id: number, pack: Partial<PackDTO>): Promise<PackDTO> {
-  return apiFetch<PackDTO>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}`, {
+export async function updatePack(id: number, pack: PackCreateUpdateDTO): Promise<any> {
+  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}`, {
     method: 'PUT',
     body: JSON.stringify(pack),
   })
@@ -73,9 +92,27 @@ export async function deletePack(id: number): Promise<void> {
 /**
  * Toggle pack availability
  */
-export async function togglePackAvailability(id: number): Promise<PackDTO> {
-  return apiFetch<PackDTO>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}/toggle`, {
+export async function togglePackAvailability(id: number): Promise<any> {
+  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}/toggle`, {
     method: 'PUT',
+  })
+}
+
+/**
+ * Add product to pack
+ */
+export async function addProductToPack(packId: number, productId: number, quantity: number = 1): Promise<any> {
+  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${packId}/products/${productId}?quantity=${quantity}`, {
+    method: 'POST',
+  })
+}
+
+/**
+ * Remove product from pack
+ */
+export async function removeProductFromPack(packId: number, productId: number): Promise<any> {
+  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${packId}/products/${productId}`, {
+    method: 'DELETE',
   })
 }
 

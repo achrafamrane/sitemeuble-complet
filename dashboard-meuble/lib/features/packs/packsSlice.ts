@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
 import * as packsApi from "@/lib/api/packs"
+import type { PackDTO, PackCreateUpdateDTO } from "@/lib/api/packs"
 
 export interface Pack {
   id: number
@@ -7,6 +8,7 @@ export interface Pack {
   description: string
   image: string
   products: string[]
+  productIds?: number[]
   originalPrice: number
   packPrice: number
   savings: number
@@ -15,6 +17,7 @@ export interface Pack {
   isAvailable: boolean
   validUntil?: string
   deliveryCompany?: string
+  deliveryCompanyId?: number
   createdAt?: string
 }
 
@@ -30,6 +33,24 @@ const initialState: PacksState = {
   loading: false,
   error: null,
   currentPack: null,
+}
+
+function packDtoToPack(dto: PackDTO): Pack {
+  return {
+    id: dto.id!,
+    name: dto.name,
+    description: dto.description,
+    image: dto.image,
+    products: dto.products || [],
+    originalPrice: dto.originalPrice,
+    packPrice: dto.packPrice,
+    savings: dto.savings || 0,
+    features: dto.features || [],
+    category: dto.category,
+    isAvailable: dto.isAvailable !== undefined ? dto.isAvailable : true,
+    validUntil: dto.validUntil,
+    deliveryCompany: dto.deliveryCompany,
+  }
 }
 
 // Async Thunks
@@ -71,9 +92,20 @@ export const fetchPackById = createAsyncThunk(
 
 export const createPack = createAsyncThunk(
   'packs/create',
-  async (pack: Partial<Pack>, { rejectWithValue }) => {
+  async (packData: { pack: PackCreateUpdateDTO; productIds?: { productId: number; quantity: number }[] }, { rejectWithValue }) => {
     try {
-      const newPack = await packsApi.createPack(pack)
+      const newPack = await packsApi.createPack(packData.pack)
+      
+      // Add products to pack if provided
+      if (newPack.id && packData.productIds && packData.productIds.length > 0) {
+        for (const { productId, quantity } of packData.productIds) {
+          await packsApi.addProductToPack(newPack.id, productId, quantity)
+        }
+        // Fetch the updated pack with products
+        const updatedPack = await packsApi.getPackById(newPack.id)
+        return updatedPack
+      }
+      
       return newPack
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to create pack')
@@ -83,9 +115,33 @@ export const createPack = createAsyncThunk(
 
 export const updatePack = createAsyncThunk(
   'packs/update',
-  async ({ id, pack }: { id: number; pack: Partial<Pack> }, { rejectWithValue }) => {
+  async ({ id, pack, productIds }: { id: number; pack: PackCreateUpdateDTO; productIds?: { productId: number; quantity: number }[] }, { rejectWithValue }) => {
     try {
       const updatedPack = await packsApi.updatePack(id, pack)
+      
+      // If productIds are provided, update pack products
+      if (productIds) {
+        // First, get current pack to see existing products
+        const currentPack = await packsApi.getPackById(id)
+        
+        // For simplicity, we'll re-add all products
+        // In production, you might want to compare and only update differences
+        if (productIds.length > 0) {
+          for (const { productId, quantity } of productIds) {
+            try {
+              await packsApi.addProductToPack(id, productId, quantity)
+            } catch (error) {
+              // Product might already exist, that's okay
+              console.warn(`Could not add product ${productId} to pack ${id}`)
+            }
+          }
+        }
+        
+        // Fetch the updated pack with products
+        const finalPack = await packsApi.getPackById(id)
+        return finalPack
+      }
+      
       return updatedPack
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to update pack')
@@ -113,6 +169,30 @@ export const togglePackAvailability = createAsyncThunk(
       return updatedPack
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to toggle pack availability')
+    }
+  }
+)
+
+export const addProductToPack = createAsyncThunk(
+  'packs/addProduct',
+  async ({ packId, productId, quantity }: { packId: number; productId: number; quantity?: number }, { rejectWithValue }) => {
+    try {
+      const updatedPack = await packsApi.addProductToPack(packId, productId, quantity || 1)
+      return updatedPack
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to add product to pack')
+    }
+  }
+)
+
+export const removeProductFromPack = createAsyncThunk(
+  'packs/removeProduct',
+  async ({ packId, productId }: { packId: number; productId: number }, { rejectWithValue }) => {
+    try {
+      const updatedPack = await packsApi.removeProductFromPack(packId, productId)
+      return updatedPack
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to remove product from pack')
     }
   }
 )
@@ -148,7 +228,7 @@ const packsSlice = createSlice({
     })
     builder.addCase(fetchPacks.fulfilled, (state, action) => {
       state.loading = false
-      state.items = action.payload.map(p => ({ ...p, id: p.id! }))
+      state.items = action.payload.map(packDtoToPack)
     })
     builder.addCase(fetchPacks.rejected, (state, action) => {
       state.loading = false
@@ -162,7 +242,7 @@ const packsSlice = createSlice({
     })
     builder.addCase(fetchAvailablePacks.fulfilled, (state, action) => {
       state.loading = false
-      state.items = action.payload.map(p => ({ ...p, id: p.id! }))
+      state.items = action.payload.map(packDtoToPack)
     })
     builder.addCase(fetchAvailablePacks.rejected, (state, action) => {
       state.loading = false
@@ -171,7 +251,7 @@ const packsSlice = createSlice({
 
     // Fetch pack by ID
     builder.addCase(fetchPackById.fulfilled, (state, action) => {
-      state.currentPack = { ...action.payload, id: action.payload.id! }
+      state.currentPack = packDtoToPack(action.payload)
     })
 
     // Create pack
@@ -181,7 +261,8 @@ const packsSlice = createSlice({
     })
     builder.addCase(createPack.fulfilled, (state, action) => {
       state.loading = false
-      state.items.push({ ...action.payload, id: action.payload.id! })
+      const pack = packDtoToPack(action.payload)
+      state.items.push(pack)
     })
     builder.addCase(createPack.rejected, (state, action) => {
       state.loading = false
@@ -195,9 +276,10 @@ const packsSlice = createSlice({
     })
     builder.addCase(updatePack.fulfilled, (state, action) => {
       state.loading = false
-      const index = state.items.findIndex((p) => p.id === action.payload.id)
+      const pack = packDtoToPack(action.payload)
+      const index = state.items.findIndex((p) => p.id === pack.id)
       if (index !== -1) {
-        state.items[index] = { ...action.payload, id: action.payload.id! }
+        state.items[index] = pack
       }
     })
     builder.addCase(updatePack.rejected, (state, action) => {
@@ -220,10 +302,38 @@ const packsSlice = createSlice({
     })
 
     // Toggle pack availability
+    builder.addCase(togglePackAvailability.pending, (state) => {
+      state.loading = true
+      state.error = null
+    })
     builder.addCase(togglePackAvailability.fulfilled, (state, action) => {
-      const index = state.items.findIndex((p) => p.id === action.payload.id)
+      state.loading = false
+      const pack = packDtoToPack(action.payload)
+      const index = state.items.findIndex((p) => p.id === pack.id)
       if (index !== -1) {
-        state.items[index] = { ...action.payload, id: action.payload.id! }
+        state.items[index] = pack
+      }
+    })
+    builder.addCase(togglePackAvailability.rejected, (state, action) => {
+      state.loading = false
+      state.error = action.payload as string
+    })
+
+    // Add product to pack
+    builder.addCase(addProductToPack.fulfilled, (state, action) => {
+      const pack = packDtoToPack(action.payload)
+      const index = state.items.findIndex((p) => p.id === pack.id)
+      if (index !== -1) {
+        state.items[index] = pack
+      }
+    })
+
+    // Remove product from pack
+    builder.addCase(removeProductFromPack.fulfilled, (state, action) => {
+      const pack = packDtoToPack(action.payload)
+      const index = state.items.findIndex((p) => p.id === pack.id)
+      if (index !== -1) {
+        state.items[index] = pack
       }
     })
 
@@ -234,7 +344,7 @@ const packsSlice = createSlice({
     })
     builder.addCase(searchPacks.fulfilled, (state, action) => {
       state.loading = false
-      state.items = action.payload.map(p => ({ ...p, id: p.id! }))
+      state.items = action.payload.map(packDtoToPack)
     })
     builder.addCase(searchPacks.rejected, (state, action) => {
       state.loading = false

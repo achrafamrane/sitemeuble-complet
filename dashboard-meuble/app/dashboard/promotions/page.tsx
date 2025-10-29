@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Pencil, Trash2, Tag, RefreshCw } from "lucide-react"
+import { Plus, Pencil, Trash2, Tag, RefreshCw, CheckCircle, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export default function PromotionsPage() {
@@ -338,21 +338,38 @@ export default function PromotionsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Total Promotions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{promotions.length}</div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="overflow-hidden border-pink-100 hover:border-pink-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-pink-500 to-rose-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Promotions</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-rose-600 bg-clip-text text-transparent">
+                  {promotions.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-pink-500 to-rose-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Tag className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Promotions Actives</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{activePromotions}</div>
+        
+        <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Promotions Actives</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                  {activePromotions}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <CheckCircle className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -381,10 +398,9 @@ export default function PromotionsPage() {
                       <Tag className="h-5 w-5" />
                       {promotion.title}
                     </CardTitle>
-                    <CardDescription className="mt-1 text-xs font-mono">{promotion.code}</CardDescription>
-                    <CardDescription className="mt-2">
-                      {new Date(promotion.validFrom).toLocaleDateString("fr-FR")} -{" "}
-                      {new Date(promotion.validUntil).toLocaleDateString("fr-FR")}
+                    <CardDescription className="mt-0.5 text-xs font-mono text-muted-foreground/60">{promotion.code}</CardDescription>
+                    <CardDescription className="mt-1 text-xs text-muted-foreground/70">
+                      {new Date(promotion.validFrom).toLocaleDateString("fr-FR")} - {new Date(promotion.validUntil).toLocaleDateString("fr-FR")}
                     </CardDescription>
                   </div>
                 </div>
@@ -427,18 +443,21 @@ export default function PromotionsPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
               Cette action est irréversible. La promotion sera définitivement supprimée.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

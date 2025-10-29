@@ -108,8 +108,6 @@ public class DataInitializer implements CommandLineRunner {
                 System.out.println("DataInitializer: Products already exist, skipping product creation");
             }
             
-            // Initialize delivery prices
-            initializeDeliveryPrices();
         } catch (Exception e) {
             System.err.println("DataInitializer: Error checking/creating products: " + e.getMessage());
             e.printStackTrace();
@@ -146,6 +144,23 @@ public class DataInitializer implements CommandLineRunner {
             }
         } catch (Exception e) {
             System.err.println("DataInitializer: Error checking delivery companies: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
+        try {
+            // Initialize delivery prices
+            System.out.println("DataInitializer: Checking if delivery prices exist...");
+            long deliveryPriceCount = deliveryPriceService.getActiveDeliveryPricesCount();
+            System.out.println("DataInitializer: Found " + deliveryPriceCount + " existing delivery prices");
+            
+            if (deliveryPriceCount == 0) {
+                System.out.println("DataInitializer: No delivery prices found, initializing delivery prices...");
+                initializeDeliveryPrices();
+            } else {
+                System.out.println("DataInitializer: Delivery prices already exist, skipping initialization");
+            }
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error checking/creating delivery prices: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -402,7 +417,7 @@ public class DataInitializer implements CommandLineRunner {
                 System.out.println("DataInitializer: Successfully created product: " + savedProduct.getName());
                 
                 // Add colors to the product
-                addColorsToProduct(savedProduct);
+//                addColorsToProduct(savedProduct);
             } catch (Exception e) {
                 System.err.println("DataInitializer: Error creating product '" + product.getName() + "': " + e.getMessage());
                 e.printStackTrace();
@@ -1107,216 +1122,18 @@ public class DataInitializer implements CommandLineRunner {
     /**
      * Initialize delivery prices for products and packs
      */
-    private void initializeDeliveryPrices() {
-        System.out.println("DataInitializer: Initializing delivery prices...");
-        
-        try {
-            // Get all products and packs
-            List<Product> products = productService.getAllProducts(PageRequest.of(0, 1000)).getContent();
-            List<Pack> packs = packService.getAllPacks();
-            List<Wilaya> wilayas = wilayaRepository.findAllByOrderByCodeAsc();
-            
-            System.out.println("DataInitializer: Found " + products.size() + " products, " + 
-                             packs.size() + " packs, " + wilayas.size() + " wilayas");
-            
-            int successCount = 0;
-            int errorCount = 0;
-            
-            // Create delivery prices for products
-            for (Product product : products) {
-                try {
-                    // Create delivery prices for each wilaya
-                    for (Wilaya wilaya : wilayas) {
-                        // Skip if delivery price already exists
-                        if (deliveryPriceService.getDeliveryPriceForProductAndWilaya(product.getId(), wilaya.getId()).isPresent()) {
-                            continue;
-                        }
-                        
-                        // Calculate delivery price based on product price and wilaya
-                        BigDecimal deliveryPrice = calculateDeliveryPriceForProduct(product, wilaya);
-                        
-                        // Calculate delivery estimation based on wilaya region
-                        int[] estimation = calculateDeliveryEstimation(wilaya.getRegion());
-                        
-                        // Create delivery price with estimation
-                        deliveryPriceService.createDeliveryPriceForProductAndWilaya(
-                            product.getId(), wilaya.getId(), deliveryPrice, estimation[0], estimation[1]);
-                        
-                        successCount++;
-                    }
-                } catch (Exception e) {
-                    System.err.println("Error creating delivery price for product " + product.getId() + ": " + e.getMessage());
-                    errorCount++;
-                }
-            }
-            
-            // Create delivery prices for packs
-            for (Pack pack : packs) {
-                try {
-                    // Create delivery prices for each wilaya
-                    for (Wilaya wilaya : wilayas) {
-                        // Skip if delivery price already exists
-                        if (deliveryPriceService.getDeliveryPriceForPackAndWilaya(pack.getId(), wilaya.getId()).isPresent()) {
-                            continue;
-                        }
-                        
-                        // Calculate delivery price based on pack price and wilaya
-                        BigDecimal deliveryPrice = calculateDeliveryPriceForPack(pack, wilaya);
-                        
-                        // Calculate delivery estimation based on wilaya region
-                        int[] estimation = calculateDeliveryEstimation(wilaya.getRegion());
-                        
-                        // Create delivery price with estimation
-                        deliveryPriceService.createDeliveryPriceForPackAndWilaya(
-                            pack.getId(), wilaya.getId(), deliveryPrice, estimation[0], estimation[1]);
-                        
-                        successCount++;
-                    }
-                } catch (Exception e) {
-                    System.err.println("Error creating delivery price for pack " + pack.getId() + ": " + e.getMessage());
-                    errorCount++;
-                }
-            }
-            
-            // Create region-based delivery prices for products (fallback)
-            createRegionBasedDeliveryPrices(products, packs);
-            
-            System.out.println("DataInitializer: Delivery prices initialized - " + successCount + " success, " + errorCount + " errors");
-            
-        } catch (Exception e) {
-            System.err.println("DataInitializer: Error initializing delivery prices: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
-    
-    /**
-     * Calculate delivery price for a product based on its price and wilaya
-     */
-    private BigDecimal calculateDeliveryPriceForProduct(Product product, Wilaya wilaya) {
-        BigDecimal productPrice = product.getPrice();
-        BigDecimal basePrice = new BigDecimal("500"); // Base delivery price
-        
-        // Adjust delivery price based on product price
-        if (productPrice.compareTo(new BigDecimal("50000")) < 0) {
-            // Low-value products: 500-800 DA
-            basePrice = new BigDecimal("500");
-        } else if (productPrice.compareTo(new BigDecimal("100000")) < 0) {
-            // Medium-value products: 800-1200 DA
-            basePrice = new BigDecimal("800");
-        } else if (productPrice.compareTo(new BigDecimal("200000")) < 0) {
-            // High-value products: 1200-2000 DA
-            basePrice = new BigDecimal("1200");
-        } else {
-            // Very high-value products: 2000+ DA
-            basePrice = new BigDecimal("2000");
-        }
-        
-        // Adjust based on wilaya region
-        switch (wilaya.getRegion()) {
-            case NORD:
-                return basePrice; // Standard price for North
-            case SUD:
-                return basePrice.multiply(new BigDecimal("1.5")); // 50% more for South
-            case EST:
-                return basePrice.multiply(new BigDecimal("1.3")); // 30% more for East
-            case OUEST:
-                return basePrice.multiply(new BigDecimal("1.2")); // 20% more for West
-            default:
-                return basePrice;
-        }
-    }
+
+
     
     /**
      * Calculate delivery price for a pack based on its price and wilaya
      */
-    private BigDecimal calculateDeliveryPriceForPack(Pack pack, Wilaya wilaya) {
-        BigDecimal packPrice = pack.getPackPrice();
-        BigDecimal basePrice = new BigDecimal("800"); // Base delivery price for packs
-        
-        // Adjust delivery price based on pack price
-        if (packPrice.compareTo(new BigDecimal("100000")) < 0) {
-            // Low-value packs: 800-1200 DA
-            basePrice = new BigDecimal("800");
-        } else if (packPrice.compareTo(new BigDecimal("200000")) < 0) {
-            // Medium-value packs: 1200-2000 DA
-            basePrice = new BigDecimal("1200");
-        } else if (packPrice.compareTo(new BigDecimal("300000")) < 0) {
-            // High-value packs: 2000-3000 DA
-            basePrice = new BigDecimal("2000");
-        } else {
-            // Very high-value packs: 3000+ DA
-            basePrice = new BigDecimal("3000");
-        }
-        
-        // Adjust based on wilaya region
-        switch (wilaya.getRegion()) {
-            case NORD:
-                return basePrice; // Standard price for North
-            case SUD:
-                return basePrice.multiply(new BigDecimal("1.5")); // 50% more for South
-            case EST:
-                return basePrice.multiply(new BigDecimal("1.3")); // 30% more for East
-            case OUEST:
-                return basePrice.multiply(new BigDecimal("1.2")); // 20% more for West
-            default:
-                return basePrice;
-        }
-    }
+
     
     /**
      * Create region-based delivery prices as fallback
      */
-    private void createRegionBasedDeliveryPrices(List<Product> products, List<Pack> packs) {
-        System.out.println("DataInitializer: Creating region-based delivery prices...");
-        
-        // Create region-based prices for products
-        for (Product product : products) {
-            for (Region region : Region.values()) {
-                try {
-                    // Skip if region-based delivery price already exists
-                    if (deliveryPriceService.getDeliveryPriceForProductAndRegion(product.getId(), region).isPresent()) {
-                        continue;
-                    }
-                    
-                    // Calculate region-based delivery price
-                    BigDecimal regionPrice = calculateRegionBasedDeliveryPrice(product.getPrice(), region, false);
-                    
-                    // Calculate delivery estimation for region
-                    int[] estimation = calculateDeliveryEstimation(region);
-                    
-                    // Create region-based delivery price with estimation
-                    deliveryPriceService.createDeliveryPriceForProductAndRegion(product.getId(), region, regionPrice, estimation[0], estimation[1]);
-                    
-                } catch (Exception e) {
-                    System.err.println("Error creating region-based delivery price for product " + product.getId() + " and region " + region + ": " + e.getMessage());
-                }
-            }
-        }
-        
-        // Create region-based prices for packs
-        for (Pack pack : packs) {
-            for (Region region : Region.values()) {
-                try {
-                    // Skip if region-based delivery price already exists
-                    if (deliveryPriceService.getDeliveryPriceForPackAndRegion(pack.getId(), region).isPresent()) {
-                        continue;
-                    }
-                    
-                    // Calculate region-based delivery price
-                    BigDecimal regionPrice = calculateRegionBasedDeliveryPrice(pack.getPackPrice(), region, true);
-                    
-                    // Calculate delivery estimation for region
-                    int[] estimation = calculateDeliveryEstimation(region);
-                    
-                    // Create region-based delivery price with estimation
-                    deliveryPriceService.createDeliveryPriceForPackAndRegion(pack.getId(), region, regionPrice, estimation[0], estimation[1]);
-                    
-                } catch (Exception e) {
-                    System.err.println("Error creating region-based delivery price for pack " + pack.getId() + " and region " + region + ": " + e.getMessage());
-                }
-            }
-        }
-    }
+
     
     /**
      * Calculate delivery estimation based on region
@@ -1365,6 +1182,208 @@ public class DataInitializer implements CommandLineRunner {
                 return basePrice.multiply(new BigDecimal("1.1"));
             default:
                 return basePrice;
+        }
+    }
+    
+    /**
+     * Initialize delivery prices for products and packs
+     */
+    private void initializeDeliveryPrices() {
+        System.out.println("DataInitializer: Starting delivery prices initialization...");
+        
+        try {
+            // Get all products and packs
+            var productsPage = productService.getAllProducts(PageRequest.of(0, 100));
+            var products = productsPage.getContent(); // Get List<Product>
+            var packs = packService.getAllPacks();
+            
+            // Get all wilayas
+            List<WilayaDTO> wilayas = wilayaService.getAllWilayas();
+            
+            if (products.isEmpty()) {
+                System.out.println("DataInitializer: No products found, skipping delivery price initialization");
+                return;
+            }
+            
+            if (wilayas.isEmpty()) {
+                System.out.println("DataInitializer: No wilayas found, skipping delivery price initialization");
+                return;
+            }
+            
+            int createdCount = 0;
+            
+            // Create delivery prices for first 3 products with first 5 wilayas
+            int productCount = Math.min(3, products.size());
+            int wilayaCount = Math.min(5, wilayas.size());
+            
+            for (int i = 0; i < productCount; i++) {
+                Product product = products.get(i);
+                
+                for (int j = 0; j < wilayaCount; j++) {
+                    WilayaDTO wilaya = wilayas.get(j);
+                    
+                    try {
+                        // Calculate delivery price based on product price and wilaya
+                        BigDecimal productPrice = product.getPrice();
+                        BigDecimal deliveryPrice = calculateDeliveryPriceForWilaya(productPrice, wilaya.getCode());
+                        
+                        // Get estimation days based on wilaya code
+                        int[] estimationDays = getEstimationDaysForWilaya(wilaya.getCode());
+                        
+                        deliveryPriceService.createDeliveryPriceForProductAndWilaya(
+                            product.getId(), 
+                            wilaya.getId(), 
+                            deliveryPrice,
+                            estimationDays[0],
+                            estimationDays[1]
+                        );
+                        
+                        createdCount++;
+                    } catch (Exception e) {
+                        System.err.println("DataInitializer: Error creating delivery price for product " + 
+                            product.getId() + " and wilaya " + wilaya.getId() + ": " + e.getMessage());
+                    }
+                }
+                
+                // Create region-based prices for the product
+                for (Region region : Region.values()) {
+                    try {
+                        BigDecimal productPrice = product.getPrice();
+                        BigDecimal deliveryPrice = calculateRegionBasedDeliveryPrice(productPrice, region, false);
+                        int[] estimationDays = calculateDeliveryEstimation(region);
+                        
+                        deliveryPriceService.createDeliveryPriceForProductAndRegion(
+                            product.getId(),
+                            region,
+                            deliveryPrice,
+                            estimationDays[0],
+                            estimationDays[1]
+                        );
+                        
+                        createdCount++;
+                    } catch (Exception e) {
+                        System.err.println("DataInitializer: Error creating delivery price for product " + 
+                            product.getId() + " and region " + region + ": " + e.getMessage());
+                    }
+                }
+            }
+            
+            // Create delivery prices for first 2 packs with first 3 wilayas
+            int packCount = Math.min(2, packs.size());
+            int packWilayaCount = Math.min(3, wilayas.size());
+            
+            for (int i = 0; i < packCount; i++) {
+                Pack pack = packs.get(i);
+                
+                for (int j = 0; j < packWilayaCount; j++) {
+                    WilayaDTO wilaya = wilayas.get(j);
+                    
+                    try {
+                        // Calculate delivery price based on pack price and wilaya
+                        BigDecimal packPrice = pack.getPackPrice();
+                        BigDecimal deliveryPrice = calculateDeliveryPriceForWilaya(packPrice, wilaya.getCode());
+                        deliveryPrice = deliveryPrice.multiply(new BigDecimal("1.2")); // 20% more for packs
+                        
+                        int[] estimationDays = getEstimationDaysForWilaya(wilaya.getCode());
+                        
+                        deliveryPriceService.createDeliveryPriceForPackAndWilaya(
+                            pack.getId(),
+                            wilaya.getId(),
+                            deliveryPrice,
+                            estimationDays[0],
+                            estimationDays[1]
+                        );
+                        
+                        createdCount++;
+                    } catch (Exception e) {
+                        System.err.println("DataInitializer: Error creating delivery price for pack " + 
+                            pack.getId() + " and wilaya " + wilaya.getId() + ": " + e.getMessage());
+                    }
+                }
+                
+                // Create region-based prices for the pack
+                for (Region region : Region.values()) {
+                    try {
+                        BigDecimal packPrice = pack.getPackPrice();
+                        BigDecimal deliveryPrice = calculateRegionBasedDeliveryPrice(packPrice, region, true);
+                        int[] estimationDays = calculateDeliveryEstimation(region);
+                        
+                        deliveryPriceService.createDeliveryPriceForPackAndRegion(
+                            pack.getId(),
+                            region,
+                            deliveryPrice,
+                            estimationDays[0],
+                            estimationDays[1]
+                        );
+                        
+                        createdCount++;
+                    } catch (Exception e) {
+                        System.err.println("DataInitializer: Error creating delivery price for pack " + 
+                            pack.getId() + " and region " + region + ": " + e.getMessage());
+                    }
+                }
+            }
+            
+            System.out.println("DataInitializer: Created " + createdCount + " delivery prices");
+            
+        } catch (Exception e) {
+            System.err.println("DataInitializer: Error initializing delivery prices: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Calculate delivery price based on wilaya code
+     */
+    private BigDecimal calculateDeliveryPriceForWilaya(BigDecimal itemPrice, String wilayaCode) {
+        // Base delivery price
+        BigDecimal basePrice = new BigDecimal("500");
+        
+        // Adjust based on item value
+        if (itemPrice.compareTo(new BigDecimal("50000")) < 0) {
+            basePrice = new BigDecimal("400");
+        } else if (itemPrice.compareTo(new BigDecimal("100000")) < 0) {
+            basePrice = new BigDecimal("600");
+        } else if (itemPrice.compareTo(new BigDecimal("200000")) < 0) {
+            basePrice = new BigDecimal("800");
+        } else {
+            basePrice = new BigDecimal("1000");
+        }
+        
+        // Adjust based on wilaya (some are more expensive due to distance)
+        int wilayaNum = Integer.parseInt(wilayaCode);
+        if (wilayaNum > 40) {
+            // South wilayas (more expensive)
+            basePrice = basePrice.multiply(new BigDecimal("1.5"));
+        } else if (wilayaNum > 30) {
+            // Some mid/far wilayas
+            basePrice = basePrice.multiply(new BigDecimal("1.3"));
+        } else if (wilayaNum > 20) {
+            // Mid-distance wilayas
+            basePrice = basePrice.multiply(new BigDecimal("1.1"));
+        }
+        
+        return basePrice;
+    }
+    
+    /**
+     * Get estimation days for wilaya
+     */
+    private int[] getEstimationDaysForWilaya(String wilayaCode) {
+        int wilayaNum = Integer.parseInt(wilayaCode);
+        
+        if (wilayaNum <= 16) {
+            // Northern wilayas - faster delivery
+            return new int[]{1, 2};
+        } else if (wilayaNum <= 30) {
+            // Mid-distance wilayas
+            return new int[]{2, 3};
+        } else if (wilayaNum <= 40) {
+            // Far wilayas
+            return new int[]{3, 5};
+        } else {
+            // Southern wilayas - slowest delivery
+            return new int[]{4, 7};
         }
     }
     

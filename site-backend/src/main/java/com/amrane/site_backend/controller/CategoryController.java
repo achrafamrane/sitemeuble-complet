@@ -367,4 +367,23 @@ public class CategoryController {
             return ResponseEntity.badRequest().body(error);
         }
     }
+
+    @Operation(summary = "Recalculate all category product counts", 
+               description = "Recalculates and updates product counts for all categories based on active products")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully recalculated all category product counts")
+    })
+    @PostMapping("/recalculate-counts")
+    public ResponseEntity<Map<String, Object>> recalculateAllProductCounts() {
+        try {
+            categoryService.updateAllCategoryProductCounts();
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Successfully recalculated product counts for all categories");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
 }

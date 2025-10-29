@@ -92,6 +92,138 @@ public class FileUploadController {
         }
     }
 
+    @Operation(summary = "Upload category image", description = "Upload a category image file")
+    @PostMapping("/category")
+    public ResponseEntity<?> uploadCategoryImage(
+            @Parameter(description = "Image file to upload") @RequestParam("file") MultipartFile file) {
+        
+        try {
+            if (file.isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Please select a file to upload");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String contentType = file.getContentType();
+            if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType)) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Only image files are allowed");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            if (file.getSize() > MAX_FILE_SIZE) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "File size must not exceed 5MB");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String filePath = fileStorageService.storeFile(file, "categories");
+            String fileUrl = "http://localhost:" + serverPort + "/uploads" + filePath;
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("url", fileUrl);
+            response.put("path", filePath);
+            response.put("filename", file.getOriginalFilename());
+            response.put("size", file.getSize());
+            response.put("contentType", file.getContentType());
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Failed to upload file: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    @Operation(summary = "Upload category icon", description = "Upload a category icon file")
+    @PostMapping("/category/icon")
+    public ResponseEntity<?> uploadCategoryIcon(
+            @Parameter(description = "Icon file to upload") @RequestParam("file") MultipartFile file) {
+        
+        try {
+            if (file.isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Please select a file to upload");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String contentType = file.getContentType();
+            if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType)) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Only image files are allowed");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            if (file.getSize() > MAX_FILE_SIZE) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "File size must not exceed 5MB");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String filePath = fileStorageService.storeFile(file, "categories/icons");
+            String fileUrl = "http://localhost:" + serverPort + "/uploads" + filePath;
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("url", fileUrl);
+            response.put("path", filePath);
+            response.put("filename", file.getOriginalFilename());
+            response.put("size", file.getSize());
+            response.put("contentType", file.getContentType());
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Failed to upload file: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    @Operation(summary = "Upload pack image", description = "Upload a pack image file")
+    @PostMapping("/pack")
+    public ResponseEntity<?> uploadPackImage(
+            @Parameter(description = "Image file to upload") @RequestParam("file") MultipartFile file) {
+        
+        try {
+            if (file.isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Please select a file to upload");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String contentType = file.getContentType();
+            if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType)) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Only image files are allowed");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            if (file.getSize() > MAX_FILE_SIZE) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "File size must not exceed 5MB");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String filePath = fileStorageService.storeFile(file, "packs");
+            String fileUrl = "http://localhost:" + serverPort + "/uploads" + filePath;
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("url", fileUrl);
+            response.put("path", filePath);
+            response.put("filename", file.getOriginalFilename());
+            response.put("size", file.getSize());
+            response.put("contentType", file.getContentType());
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Failed to upload file: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
     @Operation(summary = "Upload product image", description = "Upload a product image file")
     @PostMapping("/product")
     public ResponseEntity<?> uploadProductImage(

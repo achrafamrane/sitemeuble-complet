@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Sun, Moon, TreePine, Palette, Sparkles } from "lucide-react"
+import { Sun, Moon, Palette, Sparkles } from "lucide-react"
 import { motion } from "framer-motion"
 
 export function ThemeSettings() {
@@ -29,7 +29,7 @@ export function ThemeSettings() {
             <RadioGroup
               value={theme.mode}
               onValueChange={(value) => dispatch(setThemeMode(value as any))}
-              className="grid grid-cols-3 gap-4"
+              className="grid grid-cols-2 gap-4"
             >
               <div>
                 <RadioGroupItem value="light" id="light" className="peer sr-only" />
@@ -51,16 +51,6 @@ export function ThemeSettings() {
                   <span className="text-sm font-medium">Sombre</span>
                 </Label>
               </div>
-              <div>
-                <RadioGroupItem value="wood" id="wood" className="peer sr-only" />
-                <Label
-                  htmlFor="wood"
-                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-card p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary cursor-pointer transition-all"
-                >
-                  <TreePine className="h-6 w-6 mb-2" />
-                  <span className="text-sm font-medium">Bois</span>
-                </Label>
-              </div>
             </RadioGroup>
           </div>
 
@@ -69,8 +59,8 @@ export function ThemeSettings() {
             <Label className="text-base font-semibold">Couleur d'accent</Label>
             <div className="grid grid-cols-4 gap-3">
               {[
-                { value: "brown", color: "bg-[#92400e]", label: "Marron" },
-                { value: "gold", color: "bg-[#b8860b]", label: "Or" },
+                { value: "yellow", color: "bg-yellow-400", label: "Jaune" },
+                { value: "gold", color: "bg-amber-500", label: "Or" },
                 { value: "blue", color: "bg-blue-600", label: "Bleu" },
                 { value: "green", color: "bg-green-600", label: "Vert" },
               ].map((accent) => (

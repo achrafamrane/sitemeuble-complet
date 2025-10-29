@@ -41,28 +41,32 @@ import {
   Menu,
   LogOut,
   Sofa,
-  TreePine,
   Building2,
   DollarSign,
+  Palette,
+  Star,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
+import { moduleColors, getModuleColor, type ModuleName } from "@/lib/moduleColors"
 
 const navigation = [
-  { name: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Produits", href: "/dashboard/products", icon: Package },
-  { name: "Catégories", href: "/dashboard/categories", icon: FolderTree },
-  { name: "Packs", href: "/dashboard/packs", icon: PackageOpen },
-  { name: "Contacts", href: "/dashboard/contacts", icon: Mail, badge: true },
-  { name: "Commandes", href: "/dashboard/orders", icon: ShoppingCart },
-  { name: "Livraisons", href: "/dashboard/deliveries", icon: Truck },
-  { name: "Jours de livraison", href: "/dashboard/delivery-days", icon: Calendar },
-  { name: "Prix de livraison", href: "/dashboard/delivery-prices", icon: DollarSign },
-  { name: "Campagnes", href: "/dashboard/campaigns", icon: Megaphone },
-  { name: "Promotions", href: "/dashboard/promotions", icon: Tag },
-  { name: "Réseaux sociaux", href: "/dashboard/social-media", icon: Share2 },
-  { name: "Service Client", href: "/dashboard/client-service", icon: Building2 },
-  { name: "Paramètres", href: "/dashboard/settings", icon: Settings },
+  { name: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard, module: "dashboard" as ModuleName },
+  { name: "Produits", href: "/dashboard/products", icon: Package, module: "products" as ModuleName },
+  { name: "Catégories", href: "/dashboard/categories", icon: FolderTree, module: "categories" as ModuleName },
+  { name: "Couleurs", href: "/dashboard/colors", icon: Palette, module: "colors" as ModuleName },
+  { name: "Packs", href: "/dashboard/packs", icon: PackageOpen, module: "packs" as ModuleName },
+  { name: "Contacts", href: "/dashboard/contacts", icon: Mail, badge: true, module: "contacts" as ModuleName },
+  { name: "Commandes", href: "/dashboard/orders", icon: ShoppingCart, module: "orders" as ModuleName },
+  { name: "Avis", href: "/dashboard/reviews", icon: Star, module: "reviews" as ModuleName },
+  { name: "Livraisons", href: "/dashboard/deliveries", icon: Truck, module: "deliveries" as ModuleName },
+  { name: "Jours de livraison", href: "/dashboard/delivery-days", icon: Calendar, module: "delivery-days" as ModuleName },
+  { name: "Prix de livraison", href: "/dashboard/delivery-prices", icon: DollarSign, module: "delivery-prices" as ModuleName },
+  { name: "Campagnes", href: "/dashboard/campaigns", icon: Megaphone, module: "campaigns" as ModuleName },
+  { name: "Promotions", href: "/dashboard/promotions", icon: Tag, module: "promotions" as ModuleName },
+  { name: "Réseaux sociaux", href: "/dashboard/social-media", icon: Share2, module: "social-media" as ModuleName },
+  { name: "Service Client", href: "/dashboard/client-service", icon: Building2, module: "client-service" as ModuleName },
+  { name: "Paramètres", href: "/dashboard/settings", icon: Settings, module: "settings" as ModuleName },
 ]
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -77,13 +81,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const unreadContacts = contacts.filter((c) => c.status === "unread").length
 
   useEffect(() => {
-    if (themeState.mode === "wood") {
-      setTheme("light")
-      document.documentElement.classList.add("wood-theme")
-    } else {
-      document.documentElement.classList.remove("wood-theme")
-      setTheme(themeState.mode)
-    }
+    setTheme(themeState.mode)
   }, [themeState.mode, setTheme])
 
   useEffect(() => {
@@ -105,7 +103,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }
 
   const cycleTheme = () => {
-    const modes = ["light", "dark", "wood"] as const
+    const modes = ["light", "dark"] as const
     const currentIndex = modes.indexOf(themeState.mode)
     const nextMode = modes[(currentIndex + 1) % modes.length]
     dispatch(setThemeMode(nextMode))
@@ -113,7 +111,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const getThemeIcon = () => {
     if (themeState.mode === "dark") return <Sun className="h-5 w-5" />
-    if (themeState.mode === "wood") return <TreePine className="h-5 w-5" />
     return <Moon className="h-5 w-5" />
   }
 
@@ -124,7 +121,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         initial={false}
         animate={{ x: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col border-r border-border bg-card/95 backdrop-blur-sm"
+        className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col border-r border-border/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg"
       >
         <motion.div
           initial={false}
@@ -141,30 +138,38 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </div>
         </motion.div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
+        <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto dashboard-scroll">
           {navigation.map((item, index) => {
             const isActive = pathname === item.href
             const Icon = item.icon
+            const colors = moduleColors[item.module]
             return (
               <motion.div
                 key={item.name}
                 initial={false}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.1 * index }}
+                transition={{ duration: 0.3, delay: 0.05 * index }}
               >
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-300",
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-300 relative group",
                     isActive
-                      ? "bg-gradient-primary text-primary-foreground shadow-lg"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:translate-x-1",
+                      ? cn("text-white shadow-lg", `bg-gradient-to-r ${colors.bg}`)
+                      : cn("text-muted-foreground hover:text-foreground", colors.hover),
                   )}
                 >
-                  <Icon className="h-5 w-5 shrink-0" />
-                  <span className="flex-1">{item.name}</span>
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeNav"
+                      className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent rounded-xl"
+                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                    />
+                  )}
+                  <Icon className={cn("h-5 w-5 shrink-0 relative z-10", isActive && "drop-shadow-sm")} />
+                  <span className="flex-1 relative z-10">{item.name}</span>
                   {item.badge && unreadContacts > 0 && (
-                    <Badge variant="destructive" className="h-5 min-w-5 px-1 text-xs animate-pulse">
+                    <Badge variant="destructive" className="h-5 min-w-5 px-1 text-xs animate-pulse relative z-10">
                       {unreadContacts}
                     </Badge>
                   )}
@@ -181,7 +186,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           initial={false}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.5 }}
-          className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-border/50 glass px-4 lg:px-6"
+          className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-border/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-sm px-4 lg:px-6"
         >
           {/* Mobile Menu */}
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
@@ -200,10 +205,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <p className="text-xs text-muted-foreground">Admin Dashboard</p>
                 </div>
               </div>
-              <nav className="flex-1 space-y-1 px-3 py-4">
+              <nav className="flex-1 space-y-1 px-3 py-4 dashboard-scroll">
                 {navigation.map((item) => {
                   const isActive = pathname === item.href
                   const Icon = item.icon
+                  const colors = moduleColors[item.module]
                   return (
                     <Link
                       key={item.name}
@@ -212,11 +218,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       className={cn(
                         "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-300",
                         isActive
-                          ? "bg-gradient-primary text-primary-foreground shadow-lg"
-                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                          ? cn("text-white shadow-lg", `bg-gradient-to-r ${colors.bg}`)
+                          : cn("text-muted-foreground hover:text-foreground", colors.hover),
                       )}
                     >
-                      <Icon className="h-5 w-5 shrink-0" />
+                      <Icon className={cn("h-5 w-5 shrink-0", isActive && "drop-shadow-sm")} />
                       <span className="flex-1">{item.name}</span>
                       {item.badge && unreadContacts > 0 && (
                         <Badge variant="destructive" className="h-5 min-w-5 px-1 text-xs">
@@ -316,12 +322,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </motion.header>
 
         <motion.main
-          initial={false}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="p-4 lg:p-6"
+          transition={{ duration: 0.4, ease: "easeOut" }}
+          className="p-4 lg:p-8 min-h-[calc(100vh-4rem)] bg-gradient-to-br from-slate-50 via-white to-yellow-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-yellow-950/10"
         >
-          {children}
+          <div className="max-w-[1800px] mx-auto animate-fade-in-up">
+            {children}
+          </div>
         </motion.main>
       </div>
     </div>

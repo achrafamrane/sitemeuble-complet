@@ -9,6 +9,7 @@ export const API_CONFIG = {
     CATEGORIES: '/api/categories',
     PRODUCTS: '/api/products',
     PRODUCT_IMAGES: '/api/product-images',
+    PRODUCT_COLORS: '/api/product-colors',
     PACKS: '/api/packs',
     PROMOTIONS: '/api/promotions',
     ORDERS: '/api/orders',

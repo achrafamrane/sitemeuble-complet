@@ -27,6 +27,9 @@ public class DeliveryPriceDTO {
     
     private Boolean active;
     
+    private Integer estimationMinDays;
+    private Integer estimationMaxDays;
+    
     // Constructor for product with wilaya
     public DeliveryPriceDTO(Long id, Long productId, String productName, Long wilayaId, 
                            String wilayaName, String wilayaCode, BigDecimal price, Boolean active) {

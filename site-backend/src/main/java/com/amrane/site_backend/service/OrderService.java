@@ -127,7 +127,9 @@ public class OrderService {
         // Ajouter les frais de livraison au total
         order.setTotal(total.add(shippingCost));
         
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        initializeLazyCollections(savedOrder);
+        return savedOrder;
     }
     
     public Order updateOrderStatus(Long id, Order.OrderStatus status) {
@@ -136,7 +138,9 @@ public class OrderService {
         
         order.setStatus(status);
         
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        initializeLazyCollections(savedOrder);
+        return savedOrder;
     }
     
     public Order updateOrderDeliveryDays(Long id, Integer deliveryDays) {
@@ -145,7 +149,9 @@ public class OrderService {
         
         order.setDeliveryDays(deliveryDays);
         
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        initializeLazyCollections(savedOrder);
+        return savedOrder;
     }
     
     public Order updateOrder(Long id, Order orderDetails) {
@@ -161,7 +167,9 @@ public class OrderService {
         order.setDeliveryCommune(orderDetails.getDeliveryCommune());
         order.setDeliveryAdresse(orderDetails.getDeliveryAdresse());
         
-        return orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        initializeLazyCollections(savedOrder);
+        return savedOrder;
     }
     
     public void deleteOrder(Long id) {

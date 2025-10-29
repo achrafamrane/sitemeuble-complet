@@ -6,6 +6,7 @@ import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { markAsRead, deleteContact } from "@/lib/features/contacts/contactsSlice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
@@ -19,7 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search, Eye, Trash2, Mail, MailOpen } from "lucide-react"
+import { Search, Eye, Trash2, Mail, MailOpen, Bell, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export default function ContactsPage() {
@@ -70,80 +71,136 @@ export default function ContactsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Total Messages</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{contacts.length}</div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Messages</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  {contacts.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Mail className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Messages Non Lus</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">{unreadCount}</div>
+        
+        <Card className="overflow-hidden border-amber-100 hover:border-amber-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-amber-500 to-orange-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Messages Non Lus</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                  {unreadCount}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Bell className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Messages List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Liste des messages</CardTitle>
-          <CardDescription>Consultez et gérez les messages de contact</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher un message..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
+      <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                Liste des messages
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs text-muted-foreground/70">
+                Consultez et gérez les messages
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
+              <span className="font-bold text-primary text-lg">{contacts.length}</span>
+              <span className="text-sm text-muted-foreground">messages</span>
             </div>
           </div>
+        </CardHeader>
+        <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
+          <div className="p-6">
+            <div className="mb-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Rechercher un message..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
 
-          <div className="rounded-md border">
-            <Table>
+            <div className="overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
+              <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Statut</TableHead>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="bg-gradient-to-r from-yellow-400 via-yellow-200 to-white hover:from-yellow-500 hover:via-yellow-300 hover:to-yellow-50 border-0 shadow-lg">
+                  <TableHead className="font-bold text-slate-900 h-12">Statut</TableHead>
+                  <TableHead className="font-bold text-slate-900">Nom</TableHead>
+                  <TableHead className="font-bold text-slate-900">Email</TableHead>
+                  <TableHead className="font-bold text-slate-900">Message</TableHead>
+                  <TableHead className="font-bold text-slate-900">Date</TableHead>
+                  <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredContacts.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center text-muted-foreground h-32">
                       Aucun message trouvé
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredContacts.map((contact) => (
-                    <TableRow key={contact.id} className={contact.status === "unread" ? "bg-accent/50" : ""}>
-                      <TableCell>
+                  filteredContacts.map((contact, index) => (
+                    <TableRow 
+                      key={contact.id} 
+                      className={`
+                        hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50/50 hover:to-purple-50/30 
+                        dark:hover:from-blue-950/30 dark:hover:via-indigo-950/20 dark:hover:to-purple-950/10
+                        transition-all duration-300 group 
+                        border-b border-slate-200/60 dark:border-slate-700/60
+                        hover:border-blue-300 dark:hover:border-blue-700
+                        hover:shadow-md hover:shadow-blue-100/50 dark:hover:shadow-blue-900/20
+                        ${contact.status === "unread" ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800' : index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-900/50'}
+                      `}
+                    >
+                      <TableCell className="py-4">
                         {contact.status === "unread" ? (
-                          <Mail className="h-4 w-4 text-primary" />
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-amber-100 to-yellow-100 dark:from-amber-900/30 dark:to-yellow-900/30 rounded-lg border border-amber-200 dark:border-amber-800 shadow-sm">
+                            <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                            <span className="font-bold text-amber-700 dark:text-amber-300 text-xs">Non lu</span>
+                          </div>
                         ) : (
-                          <MailOpen className="h-4 w-4 text-muted-foreground" />
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+                            <MailOpen className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+                            <span className="font-medium text-slate-600 dark:text-slate-400 text-xs">Lu</span>
+                          </div>
                         )}
                       </TableCell>
-                      <TableCell className="font-medium">{contact.name}</TableCell>
-                      <TableCell>{contact.email}</TableCell>
-                      <TableCell className="max-w-xs truncate">{contact.message}</TableCell>
-                      <TableCell>{new Date(contact.createdAt).toLocaleDateString("fr-FR")}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => handleViewContact(contact.id)}>
+                      <TableCell className="font-bold text-foreground py-4">{contact.name}</TableCell>
+                      <TableCell className="text-slate-600 dark:text-slate-400 py-4">{contact.email}</TableCell>
+                      <TableCell className="max-w-xs truncate text-slate-700 dark:text-slate-300 py-4">{contact.message}</TableCell>
+                      <TableCell className="py-4">
+                        <Badge variant="outline" className="font-medium bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 shadow-sm">
+                          {new Date(contact.createdAt).toLocaleDateString("fr-FR")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right py-4">
+                        <div className="flex justify-end gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleViewContact(contact.id)}
+                            className="h-9 w-9 rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:text-blue-400 transition-all"
+                          >
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button
@@ -153,6 +210,7 @@ export default function ContactsPage() {
                               setContactToDelete(contact.id)
                               setIsDeleteDialogOpen(true)
                             }}
+                            className="h-9 w-9 rounded-lg hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition-all"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -163,6 +221,7 @@ export default function ContactsPage() {
                 )}
               </TableBody>
             </Table>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -199,18 +258,21 @@ export default function ContactsPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
               Cette action est irréversible. Le message sera définitivement supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

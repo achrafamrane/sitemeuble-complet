@@ -131,13 +131,13 @@ public class MappingService {
         dto.setImage(pack.getImage());
         dto.setProducts(pack.getProducts() != null ?
                        pack.getProducts().stream()
-                           .map(pp -> pp.getProduct().getId().toString())
+                           .map(pp -> pp.getProduct().getName())
                            .collect(Collectors.toList()) : null);
         dto.setOriginalPrice(pack.getOriginalPrice());
         dto.setPackPrice(pack.getPackPrice());
         dto.setSavings(pack.getSavings());
-        dto.setFeatures(pack.getFeatures() != null ?
-                       List.of(pack.getFeatures().split(", ")) : null);
+        dto.setFeatures(pack.getFeatures() != null && !pack.getFeatures().isEmpty() ?
+                       List.of(pack.getFeatures().split("\n")) : null);
         dto.setCategory(pack.getCategory());
         dto.setIsAvailable(pack.getIsAvailable());
         dto.setValidUntil(pack.getValidUntil());
@@ -199,6 +199,8 @@ public class MappingService {
         dto.setId(deliveryPrice.getId());
         dto.setPrice(deliveryPrice.getPrice());
         dto.setActive(deliveryPrice.getActive());
+        dto.setEstimationMinDays(deliveryPrice.getEstimationMinDays());
+        dto.setEstimationMaxDays(deliveryPrice.getEstimationMaxDays());
         
         // Set product info if present
         if (deliveryPrice.getProduct() != null) {

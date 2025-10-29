@@ -51,7 +51,9 @@ public class PackService {
     }
     
     public Pack createPack(Pack pack) {
-        return packRepository.save(pack);
+        Pack savedPack = packRepository.save(pack);
+        initializeLazyCollections(savedPack);
+        return savedPack;
     }
     
     public Pack updatePack(Long id, Pack packDetails) {
@@ -68,7 +70,9 @@ public class PackService {
         pack.setIsAvailable(packDetails.getIsAvailable());
         pack.setValidUntil(packDetails.getValidUntil());
         
-        return packRepository.save(pack);
+        Pack savedPack = packRepository.save(pack);
+        initializeLazyCollections(savedPack);
+        return savedPack;
     }
     
     public void deletePack(Long id) {
@@ -85,6 +89,9 @@ public class PackService {
         Product product = productService.getProductById(productId)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + productId));
         
+        // Initialize collections to avoid lazy loading issues
+        initializeLazyCollections(pack);
+        
         PackProduct packProduct = new PackProduct();
         packProduct.setPack(pack);
         packProduct.setProduct(product);
@@ -92,16 +99,23 @@ public class PackService {
         
         pack.getProducts().add(packProduct);
         
-        return packRepository.save(pack);
+        Pack savedPack = packRepository.save(pack);
+        initializeLazyCollections(savedPack);
+        return savedPack;
     }
     
     public Pack removeProductFromPack(Long packId, Long productId) {
         Pack pack = packRepository.findById(packId)
                 .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + packId));
         
+        // Initialize collections to avoid lazy loading issues
+        initializeLazyCollections(pack);
+        
         pack.getProducts().removeIf(pp -> pp.getProduct().getId().equals(productId));
         
-        return packRepository.save(pack);
+        Pack savedPack = packRepository.save(pack);
+        initializeLazyCollections(savedPack);
+        return savedPack;
     }
     
     public Pack togglePackAvailability(Long id) {
@@ -110,6 +124,20 @@ public class PackService {
         
         pack.setIsAvailable(!pack.getIsAvailable());
         
-        return packRepository.save(pack);
+        Pack savedPack = packRepository.save(pack);
+        initializeLazyCollections(savedPack);
+        return savedPack;
+    }
+    
+    /**
+     * Helper method to initialize lazy collections within the transaction
+     */
+    private void initializeLazyCollections(Pack pack) {
+        // Initialize lazy collections
+        if (pack.getProducts() != null) {
+            pack.getProducts().size(); // Force initialization
+        }
+        
+        // DeliveryCompany is eagerly loaded, so no need to initialize it
     }
 }

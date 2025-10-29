@@ -105,6 +105,15 @@ public class ReviewService {
     }
     
     /**
+     * Get all reviews for admin
+     */
+    @Transactional(readOnly = true)
+    public Page<ReviewDTO> getAllReviews(Pageable pageable) {
+        Page<Review> reviews = reviewRepository.findAll(pageable);
+        return reviews.map(this::convertToDTO);
+    }
+    
+    /**
      * Get all pending reviews for admin
      */
     @Transactional(readOnly = true)
@@ -113,6 +122,59 @@ public class ReviewService {
         return reviews.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+    
+    /**
+     * Get review by ID
+     */
+    @Transactional(readOnly = true)
+    public ReviewDTO getReviewById(Long reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new IllegalArgumentException("Avis non trouvé"));
+        return convertToDTO(review);
+    }
+    
+    /**
+     * Update a review
+     */
+    public ReviewDTO updateReview(Long reviewId, ReviewDTO reviewDTO) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new IllegalArgumentException("Avis non trouvé"));
+        
+        // Update fields
+        if (reviewDTO.getCustomerName() != null) {
+            review.setCustomerName(reviewDTO.getCustomerName());
+        }
+        if (reviewDTO.getCustomerEmail() != null) {
+            review.setCustomerEmail(reviewDTO.getCustomerEmail());
+        }
+        if (reviewDTO.getRating() != null) {
+            review.setRating(reviewDTO.getRating());
+        }
+        if (reviewDTO.getComment() != null) {
+            review.setComment(reviewDTO.getComment());
+        }
+        if (reviewDTO.getApproved() != null) {
+            boolean wasApproved = review.getApproved();
+            review.setApproved(reviewDTO.getApproved());
+            
+            // Update product rating if approval status changed
+            if (wasApproved != reviewDTO.getApproved()) {
+                updateProductRating(review.getProduct().getId());
+            }
+        }
+        if (reviewDTO.getVerified() != null) {
+            review.setVerified(reviewDTO.getVerified());
+        }
+        
+        Review savedReview = reviewRepository.save(review);
+        
+        // Update product rating if rating changed
+        if (reviewDTO.getRating() != null && review.getApproved()) {
+            updateProductRating(review.getProduct().getId());
+        }
+        
+        return convertToDTO(savedReview);
     }
     
     /**

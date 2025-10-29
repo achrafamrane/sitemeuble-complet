@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Pencil, Facebook, Instagram, Twitter, Linkedin, Youtube } from "lucide-react"
+import { Pencil, Facebook, Instagram, Twitter, Linkedin, Youtube, Share2, Eye } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export default function SocialMediaPage() {
@@ -110,21 +110,38 @@ export default function SocialMediaPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Total Réseaux</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{socialMedia.length}</div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Réseaux</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  {socialMedia.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Share2 className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Réseaux Visibles</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{visibleCount}</div>
+        
+        <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Réseaux Visibles</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                  {visibleCount}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Eye className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -143,7 +160,7 @@ export default function SocialMediaPage() {
                     </div>
                     {media.platform}
                   </CardTitle>
-                  <CardDescription className="mt-2 truncate">{media.url}</CardDescription>
+                  <CardDescription className="mt-1 text-xs text-muted-foreground/70 truncate">{media.url}</CardDescription>
                 </div>
                 {media.visible ? (
                   <Badge className="bg-green-600">Visible</Badge>

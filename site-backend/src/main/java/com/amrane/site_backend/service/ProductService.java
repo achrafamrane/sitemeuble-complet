@@ -115,7 +115,15 @@ public class ProductService {
             product.setOriginalPrice(product.getPrice());
         }
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product count if product is active
+        if (savedProduct.getActive()) {
+            categoryService.updateCategoryProductCount(category.getId());
+        }
+        
+        return savedProduct;
     }
     
     public Product createProductFromDTO(ProductCreateUpdateDTO dto) {
@@ -156,12 +164,24 @@ public class ProductService {
             product.setDeliveryCompany(deliveryCompany);
         }
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product count if product is active
+        if (savedProduct.getActive()) {
+            categoryService.updateCategoryProductCount(category.getId());
+        }
+        
+        return savedProduct;
     }
     
     public Product updateProduct(Long id, Product productDetails) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        // Store old category and active status to check if they changed
+        Long oldCategoryId = product.getCategory().getId();
+        Boolean oldActiveStatus = product.getActive();
         
         // Vérifier que la catégorie existe
         Category category = categoryService.getCategoryEntityById(productDetails.getCategory().getId())
@@ -192,12 +212,32 @@ public class ProductService {
         product.setCategory(category);
         product.setDeliveryCompany(productDetails.getDeliveryCompany());
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product counts if category changed or active status changed
+        boolean categoryChanged = !oldCategoryId.equals(category.getId());
+        boolean activeStatusChanged = !oldActiveStatus.equals(savedProduct.getActive());
+        
+        if (categoryChanged) {
+            // Update both old and new categories
+            categoryService.updateCategoryProductCount(oldCategoryId);
+            categoryService.updateCategoryProductCount(category.getId());
+        } else if (activeStatusChanged) {
+            // Only update current category if active status changed
+            categoryService.updateCategoryProductCount(category.getId());
+        }
+        
+        return savedProduct;
     }
     
     public Product updateProductFromDTO(Long id, ProductCreateUpdateDTO dto) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        // Store old category and active status to check if they changed
+        Long oldCategoryId = product.getCategory().getId();
+        Boolean oldActiveStatus = product.getActive();
         
         // Récupérer la catégorie par slug
         Category category = categoryService.getCategoryEntityBySlug(dto.getCategory())
@@ -237,12 +277,32 @@ public class ProductService {
             product.setDeliveryCompany(null);
         }
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product counts if category changed or active status changed
+        boolean categoryChanged = !oldCategoryId.equals(category.getId());
+        boolean activeStatusChanged = !oldActiveStatus.equals(savedProduct.getActive());
+        
+        if (categoryChanged) {
+            // Update both old and new categories
+            categoryService.updateCategoryProductCount(oldCategoryId);
+            categoryService.updateCategoryProductCount(category.getId());
+        } else if (activeStatusChanged) {
+            // Only update current category if active status changed
+            categoryService.updateCategoryProductCount(category.getId());
+        }
+        
+        return savedProduct;
     }
     
     public void deleteProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+        
+        // Store category ID and active status before deletion
+        Long categoryId = product.getCategory().getId();
+        Boolean wasActive = product.getActive();
         
         // Delete all product images (including physical files) before deleting the product
         try {
@@ -254,31 +314,49 @@ public class ProductService {
         }
         
         productRepository.delete(product);
+        
+        // Update category product count if product was active
+        if (wasActive) {
+            categoryService.updateCategoryProductCount(categoryId);
+        }
     }
     
     public Product addImageToProduct(Long productId, ProductImage image) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + productId));
         
+        // Initialize collections to avoid lazy loading issues
+        initializeLazyCollections(product);
+        
         image.setProduct(product);
         product.getImages().add(image);
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        return savedProduct;
     }
     
     public Product addColorToProduct(Long productId, ProductColor color) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + productId));
         
+        // Initialize collections to avoid lazy loading issues
+        initializeLazyCollections(product);
+        
         color.setProduct(product);
         product.getAvailableColors().add(color);
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        return savedProduct;
     }
     
     public void removeImageFromProduct(Long productId, Long imageId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + productId));
+        
+        // Initialize collections to avoid lazy loading issues
+        initializeLazyCollections(product);
         
         product.getImages().removeIf(image -> image.getId().equals(imageId));
         productRepository.save(product);
@@ -287,6 +365,9 @@ public class ProductService {
     public void removeColorFromProduct(Long productId, Long colorId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + productId));
+        
+        // Initialize collections to avoid lazy loading issues
+        initializeLazyCollections(product);
         
         product.getAvailableColors().removeIf(color -> color.getId().equals(colorId));
         productRepository.save(product);
@@ -309,8 +390,11 @@ public class ProductService {
         if (product.getPackProducts() != null) {
             product.getPackProducts().size(); // Force initialization
         }
+        if (product.getReviews() != null) {
+            product.getReviews().size(); // Force initialization
+        }
         
-        // Category is now eagerly loaded, so no need to initialize it
+        // Category and DeliveryCompany are eagerly loaded, so no need to initialize them
     }
     
     // Active/Inactive Product Methods
@@ -384,7 +468,13 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
         
         product.setActive(!product.getActive());
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product count
+        categoryService.updateCategoryProductCount(savedProduct.getCategory().getId());
+        
+        return savedProduct;
     }
     
     public Product activateProduct(Long id) {
@@ -392,7 +482,13 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
         
         product.setActive(true);
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product count
+        categoryService.updateCategoryProductCount(savedProduct.getCategory().getId());
+        
+        return savedProduct;
     }
     
     public Product deactivateProduct(Long id) {
@@ -400,7 +496,13 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
         
         product.setActive(false);
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        
+        // Update category product count
+        categoryService.updateCategoryProductCount(savedProduct.getCategory().getId());
+        
+        return savedProduct;
     }
     
     @Transactional(readOnly = true)
@@ -448,7 +550,9 @@ public class ProductService {
             product.setDeliveryCompany(null);
         }
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        initializeLazyCollections(savedProduct);
+        return savedProduct;
     }
     
     /**

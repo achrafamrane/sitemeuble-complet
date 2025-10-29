@@ -51,11 +51,11 @@ public class DeliveryPrice {
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
     
-    @Column(name = "estimation_min_days", nullable = false)
-    private Integer estimationMinDays = 1;
+    @Column(name = "estimation_min_days")
+    private Integer estimationMinDays;
     
-    @Column(name = "estimation_max_days", nullable = false)
-    private Integer estimationMaxDays = 3;
+    @Column(name = "estimation_max_days")
+    private Integer estimationMaxDays;
     
     // Constructors
     public DeliveryPrice(Product product, Wilaya wilaya, BigDecimal price) {
@@ -63,8 +63,6 @@ public class DeliveryPrice {
         this.wilaya = wilaya;
         this.price = price;
         this.active = true;
-        this.estimationMinDays = 1;
-        this.estimationMaxDays = 3;
     }
     
     public DeliveryPrice(Product product, Wilaya wilaya, BigDecimal price, Integer estimationMinDays, Integer estimationMaxDays) {
@@ -81,8 +79,6 @@ public class DeliveryPrice {
         this.region = region;
         this.price = price;
         this.active = true;
-        this.estimationMinDays = 1;
-        this.estimationMaxDays = 3;
     }
     
     public DeliveryPrice(Product product, Region region, BigDecimal price, Integer estimationMinDays, Integer estimationMaxDays) {
@@ -99,8 +95,6 @@ public class DeliveryPrice {
         this.wilaya = wilaya;
         this.price = price;
         this.active = true;
-        this.estimationMinDays = 1;
-        this.estimationMaxDays = 3;
     }
     
     public DeliveryPrice(Pack pack, Wilaya wilaya, BigDecimal price, Integer estimationMinDays, Integer estimationMaxDays) {
@@ -117,8 +111,6 @@ public class DeliveryPrice {
         this.region = region;
         this.price = price;
         this.active = true;
-        this.estimationMinDays = 1;
-        this.estimationMaxDays = 3;
     }
     
     public DeliveryPrice(Pack pack, Region region, BigDecimal price, Integer estimationMinDays, Integer estimationMaxDays) {

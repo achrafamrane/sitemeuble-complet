@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search, Eye, Trash2, Download, RefreshCw } from "lucide-react"
+import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export default function OrdersPage() {
@@ -34,9 +34,22 @@ export default function OrdersPage() {
   const { items: products } = useAppSelector((state) => state.products)
   const { toast } = useToast()
 
+  const [mounted, setMounted] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [filterStatus, setFilterStatus] = useState<string>("all")
+  const [filterPeriod, setFilterPeriod] = useState<string>("all")
+  const [selectedOrder, setSelectedOrder] = useState<string | null>(null)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [orderToDelete, setOrderToDelete] = useState<string | null>(null)
+  const [today, setToday] = useState("")
+  const [thisMonth, setThisMonth] = useState("")
+
   useEffect(() => {
+    setMounted(true)
     dispatch(fetchOrders({ page: 0, size: 100 }))
     dispatch(fetchProducts({ page: 0, size: 100 }))
+    setToday(new Date().toISOString().split("T")[0])
+    setThisMonth(new Date().toISOString().slice(0, 7))
   }, [dispatch])
 
   useEffect(() => {
@@ -48,21 +61,6 @@ export default function OrdersPage() {
       })
     }
   }, [error, toast])
-
-  const [searchQuery, setSearchQuery] = useState("")
-  const [filterStatus, setFilterStatus] = useState<string>("all")
-  const [filterPeriod, setFilterPeriod] = useState<string>("all")
-  const [selectedOrder, setSelectedOrder] = useState<string | null>(null)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [orderToDelete, setOrderToDelete] = useState<string | null>(null)
-
-  const [today, setToday] = useState("")
-  const [thisMonth, setThisMonth] = useState("")
-
-  useEffect(() => {
-    setToday(new Date().toISOString().split("T")[0])
-    setThisMonth(new Date().toISOString().slice(0, 7))
-  }, [])
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
@@ -151,21 +149,30 @@ export default function OrdersPage() {
   const getStatusBadge = (status: Order["status"]) => {
     switch (status) {
       case "PENDING":
-        return <Badge variant="secondary">En attente</Badge>
+        return <Badge variant="secondary" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-slate-500 to-slate-600 text-white">En attente</Badge>
       case "CONFIRMED":
-        return <Badge className="bg-blue-600">Confirmée</Badge>
+        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600">Confirmée</Badge>
       case "PROCESSING":
-        return <Badge className="bg-yellow-600">En traitement</Badge>
+        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-yellow-600 to-amber-600">En traitement</Badge>
       case "SHIPPED":
-        return <Badge className="bg-purple-600">Expédiée</Badge>
+        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-purple-600 to-violet-600">Expédiée</Badge>
       case "DELIVERED":
-        return <Badge className="bg-green-600">Livrée</Badge>
+        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600">Livrée</Badge>
       case "CANCELLED":
-        return <Badge variant="destructive">Annulée</Badge>
+        return <Badge variant="destructive" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-red-600 to-rose-600">Annulée</Badge>
     }
   }
 
-  const selectedOrderData = orders.find((o) => o.id === selectedOrder)
+  const selectedOrderData = orders.find((o) => String(o.id) === selectedOrder)
+
+  // Prevent hydration mismatch by not rendering until mounted on client
+  if (!mounted) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -188,49 +195,97 @@ export default function OrdersPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Total Commandes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{orders.length}</div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Commandes</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  {orders.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <ShoppingCart className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Aujourd'hui</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{todayOrders.length}</div>
+        
+        <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Aujourd'hui</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                  {todayOrders.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Clock className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Ce mois</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{monthOrders.length}</div>
+        
+        <Card className="overflow-hidden border-purple-100 hover:border-purple-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-purple-500 to-violet-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Ce mois</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
+                  {monthOrders.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <CalendarDays className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Revenu Total</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalRevenue.toLocaleString()} DA</div>
+        
+        <Card className="overflow-hidden border-amber-100 hover:border-amber-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-amber-500 to-orange-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Revenu Total</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                  {totalRevenue.toLocaleString()} DA
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <DollarSign className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Orders List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Liste des commandes</CardTitle>
-          <CardDescription>Recherchez et filtrez vos commandes</CardDescription>
+      <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                Liste des commandes
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs text-muted-foreground/70">
+                Recherchez et filtrez vos commandes
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
+              <span className="font-bold text-primary text-lg">{orders.length}</span>
+              <span className="text-sm text-muted-foreground">commandes</span>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-4 md:flex-row md:items-center mb-4">
+        <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
+          <div className="p-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center mb-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -266,48 +321,67 @@ export default function OrdersPage() {
             </Select>
           </div>
 
-          <div className="rounded-md border">
+          <div className="overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Client</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Total</TableHead>
-                  <TableHead>Wilaya</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="bg-gradient-to-r from-yellow-400 via-yellow-200 to-white hover:from-yellow-500 hover:via-yellow-300 hover:to-yellow-50 border-0 shadow-lg">
+                  <TableHead className="font-bold text-slate-900 h-12">ID</TableHead>
+                  <TableHead className="font-bold text-slate-900">Client</TableHead>
+                  <TableHead className="font-bold text-slate-900">Email</TableHead>
+                  <TableHead className="font-bold text-slate-900">Total</TableHead>
+                  <TableHead className="font-bold text-slate-900">Wilaya</TableHead>
+                  <TableHead className="font-bold text-slate-900">Date</TableHead>
+                  <TableHead className="font-bold text-slate-900">Statut</TableHead>
+                  <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading && filteredOrders.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center text-muted-foreground h-32">
                       Chargement...
                     </TableCell>
                   </TableRow>
                 ) : filteredOrders.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center text-muted-foreground h-32">
                       Aucune commande trouvée
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell className="font-medium">#{order.orderNumber || order.id}</TableCell>
-                      <TableCell>{order.deliveryNom} {order.deliveryPrenom}</TableCell>
-                      <TableCell>{order.deliveryEmail}</TableCell>
-                      <TableCell>{order.total.toLocaleString()} DA</TableCell>
-                      <TableCell>{order.deliveryWilaya}</TableCell>
-                      <TableCell>{order.createdAt ? new Date(order.createdAt).toLocaleDateString("fr-FR") : '-'}</TableCell>
-                      <TableCell>
+                  filteredOrders.map((order, index) => (
+                    <TableRow 
+                      key={order.id}
+                      className={`
+                        hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50/50 hover:to-purple-50/30 
+                        dark:hover:from-blue-950/30 dark:hover:via-indigo-950/20 dark:hover:to-purple-950/10
+                        transition-all duration-300 group 
+                        border-b border-slate-200/60 dark:border-slate-700/60
+                        hover:border-blue-300 dark:hover:border-blue-700
+                        hover:shadow-md hover:shadow-blue-100/50 dark:hover:shadow-blue-900/20
+                        ${index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-900/50'}
+                      `}
+                    >
+                      <TableCell className="font-bold text-primary py-4">#{order.orderNumber || order.id}</TableCell>
+                      <TableCell className="font-semibold py-4">{order.deliveryNom} {order.deliveryPrenom}</TableCell>
+                      <TableCell className="text-slate-600 dark:text-slate-400 py-4">{order.deliveryEmail}</TableCell>
+                      <TableCell className="font-bold text-lg bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent py-4">
+                        {order.total.toLocaleString()} DA
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <Badge variant="outline" className="font-medium bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 shadow-sm">
+                          {order.deliveryWilaya}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-slate-700 dark:text-slate-300 py-4">
+                        {order.createdAt ? new Date(order.createdAt).toLocaleDateString("fr-FR") : '-'}
+                      </TableCell>
+                      <TableCell className="py-4">
                         <Select
                           value={order.status}
                           onValueChange={(value: Order["status"]) => handleStatusChange(order.id, value)}
                         >
-                          <SelectTrigger className="w-[140px]">
+                          <SelectTrigger className="w-[140px] border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 hover:from-blue-100 hover:to-indigo-100 dark:hover:from-blue-900 dark:hover:to-indigo-900 transition-all shadow-sm font-medium">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -320,9 +394,14 @@ export default function OrdersPage() {
                           </SelectContent>
                         </Select>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => setSelectedOrder(String(order.id))}>
+                      <TableCell className="text-right py-4">
+                        <div className="flex justify-end gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => setSelectedOrder(String(order.id))}
+                            className="h-9 w-9 rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:text-blue-400 transition-all"
+                          >
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button
@@ -332,6 +411,7 @@ export default function OrdersPage() {
                               setOrderToDelete(String(order.id))
                               setIsDeleteDialogOpen(true)
                             }}
+                            className="h-9 w-9 rounded-lg hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition-all"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -342,6 +422,7 @@ export default function OrdersPage() {
                 )}
               </TableBody>
             </Table>
+          </div>
           </div>
         </CardContent>
       </Card>
@@ -423,18 +504,21 @@ export default function OrdersPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
               Cette action est irréversible. La commande sera définitivement supprimée.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

@@ -10,6 +10,8 @@ import com.amrane.site_backend.repository.PackRepository;
 import com.amrane.site_backend.repository.ProductRepository;
 import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -245,6 +247,18 @@ public class DeliveryPriceService {
         return deliveryPriceRepository.findActiveDeliveryPrices();
     }
     
+    // Get all active delivery prices with pagination
+    @Transactional(readOnly = true)
+    public Page<DeliveryPrice> getAllActiveDeliveryPrices(Pageable pageable) {
+        return deliveryPriceRepository.findActiveDeliveryPrices(pageable);
+    }
+    
+    // Get active delivery prices count
+    @Transactional(readOnly = true)
+    public long getActiveDeliveryPricesCount() {
+        return deliveryPriceRepository.countByActive(true);
+    }
+    
     // Update delivery price
     @Transactional
     public DeliveryPrice updateDeliveryPrice(Long id, BigDecimal newPrice) {
@@ -419,5 +433,27 @@ public class DeliveryPriceService {
             e.printStackTrace();
             throw e;
         }
+    }
+    
+    // Get all products without delivery prices
+    @Transactional(readOnly = true)
+    public List<Product> getProductsWithoutDeliveryPrices() {
+        List<Long> productIdsWithPrices = deliveryPriceRepository.findAllProductIdsWithDeliveryPrices();
+        List<Product> allProducts = productRepository.findAll();
+        
+        return allProducts.stream()
+                .filter(product -> !productIdsWithPrices.contains(product.getId()))
+                .toList();
+    }
+    
+    // Get all packs without delivery prices
+    @Transactional(readOnly = true)
+    public List<Pack> getPacksWithoutDeliveryPrices() {
+        List<Long> packIdsWithPrices = deliveryPriceRepository.findAllPackIdsWithDeliveryPrices();
+        List<Pack> allPacks = packRepository.findAll();
+        
+        return allPacks.stream()
+                .filter(pack -> !packIdsWithPrices.contains(pack.getId()))
+                .toList();
     }
 }

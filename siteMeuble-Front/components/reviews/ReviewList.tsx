@@ -93,10 +93,12 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
   const renderStatistics = () => {
     if (!statistics || statistics.totalReviews === 0) {
       return (
-        <Card className="mb-6">
-          <CardContent className="p-6 text-center">
-            <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Aucun avis pour le moment</h3>
+        <Card className="border-2 border-dashed border-gray-300 bg-gray-50">
+          <CardContent className="p-8 text-center">
+            <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <MessageSquare className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Aucun avis pour le moment</h3>
             <p className="text-gray-600">Soyez le premier à laisser un avis pour ce produit !</p>
           </CardContent>
         </Card>
@@ -104,57 +106,68 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
     }
 
     return (
-      <Card className="mb-6">
+      <Card className="border-2 border-blue-100 bg-gradient-to-br from-blue-50 to-white shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <TrendingUp className="w-5 h-5 text-yellow-500" />
-            <span>Avis clients</span>
-            <Badge variant="secondary" className="ml-2">
+            <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl">Statistiques des avis</span>
+            <Badge variant="secondary" className="ml-2 bg-blue-100 text-blue-700">
               {statistics.totalReviews} avis
             </Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Average rating */}
-          <div className="flex items-center space-x-4">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-yellow-600">
+          <div className="flex flex-col md:flex-row items-center md:space-x-6 space-y-4 md:space-y-0">
+            <div className="text-center bg-white rounded-xl p-6 shadow-md border border-gray-200 min-w-[200px]">
+              <div className="text-5xl font-bold bg-gradient-to-r from-yellow-500 to-yellow-600 bg-clip-text text-transparent mb-2">
                 {statistics.averageRating.toFixed(1)}
               </div>
-              <div className="flex items-center justify-center space-x-1">
+              <div className="flex items-center justify-center space-x-1 mb-2">
                 {[...Array(5)].map((_, i) => (
                   <Star
                     key={i}
-                    className={`w-4 h-4 ${
+                    className={`w-5 h-5 ${
                       i < Math.floor(statistics.averageRating)
                         ? "text-yellow-400 fill-current"
+                        : i < statistics.averageRating
+                        ? "text-yellow-400 fill-current opacity-50"
                         : "text-gray-300"
                     }`}
                   />
                 ))}
               </div>
-              <p className="text-sm text-gray-600 mt-1">Note moyenne</p>
+              <p className="text-sm font-medium text-gray-600">Note moyenne</p>
+              <p className="text-xs text-gray-500 mt-1">Sur {statistics.totalReviews} avis</p>
             </div>
             
-            <Separator orientation="vertical" className="h-16" />
+            <Separator orientation="vertical" className="hidden md:block h-32" />
             
             {/* Rating distribution */}
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-3 w-full">
               {[5, 4, 3, 2, 1].map((rating) => {
                 const count = statistics.ratingCounts[rating] || 0
                 const percentage = statistics.totalReviews > 0 ? (count / statistics.totalReviews) * 100 : 0
                 
                 return (
-                  <div key={rating} className="flex items-center space-x-3">
-                    <span className="text-sm font-medium w-4">{rating}</span>
-                    <Star className="w-3 h-3 text-yellow-400 fill-current" />
-                    <div className="flex-1 bg-gray-200 rounded-full h-2">
+                  <div key={rating} className="flex items-center space-x-3 group cursor-pointer hover:bg-white/50 rounded-lg p-2 transition-all">
+                    <span className="text-sm font-semibold w-4 text-gray-700">{rating}</span>
+                    <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                    <div className="flex-1 bg-gray-200 rounded-full h-3 overflow-hidden">
                       <div
-                        className="bg-yellow-400 h-2 rounded-full transition-all duration-300"
+                        className={`h-3 rounded-full transition-all duration-500 ${
+                          rating >= 4 ? "bg-gradient-to-r from-green-400 to-green-500" :
+                          rating >= 3 ? "bg-gradient-to-r from-yellow-400 to-yellow-500" :
+                          "bg-gradient-to-r from-orange-400 to-orange-500"
+                        }`}
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
-                    <span className="text-sm text-gray-600 w-8">{count}</span>
+                    <span className="text-sm font-medium text-gray-700 w-12 text-right">
+                      {count} ({percentage.toFixed(0)}%)
+                    </span>
                   </div>
                 )
               })}
@@ -171,25 +184,49 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
     }
 
     return (
-      <div className="flex items-center space-x-4 mb-6">
-        <div className="flex items-center space-x-2">
-          <Filter className="w-4 h-4 text-gray-600" />
-          <span className="text-sm font-medium">Filtrer par note:</span>
-        </div>
-        <Select value={selectedRating?.toString() || "all"} onValueChange={handleRatingFilter}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder={t("reviews.allRatings")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("reviews.allRatings")}</SelectItem>
-            {[5, 4, 3, 2, 1].map((rating) => (
-              <SelectItem key={rating} value={rating.toString()}>
-                {rating} {t("reviews.star")}{rating > 1 ? "s" : ""} ({statistics.ratingCounts[rating] || 0})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <Card className="bg-white border border-gray-200">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+                <Filter className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <span className="text-sm font-semibold text-gray-900 block">Filtrer les avis</span>
+                <span className="text-xs text-gray-500">Sélectionnez une note</span>
+              </div>
+            </div>
+            <Select value={selectedRating?.toString() || "all"} onValueChange={handleRatingFilter}>
+              <SelectTrigger className="w-64 border-2 hover:border-blue-400 transition-colors">
+                <SelectValue placeholder="Toutes les notes" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">Toutes les notes</span>
+                    <Badge variant="outline">{statistics.totalReviews}</Badge>
+                  </div>
+                </SelectItem>
+                {[5, 4, 3, 2, 1].map((rating) => (
+                  <SelectItem key={rating} value={rating.toString()}>
+                    <div className="flex items-center gap-2">
+                      <div className="flex">
+                        {[...Array(rating)].map((_, i) => (
+                          <Star key={i} className="w-3 h-3 text-yellow-400 fill-current" />
+                        ))}
+                      </div>
+                      <span>{rating} étoile{rating > 1 ? "s" : ""}</span>
+                      <Badge variant="outline" className="ml-auto">
+                        {statistics.ratingCounts[rating] || 0}
+                      </Badge>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
     )
   }
 
@@ -283,8 +320,9 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
   }
 
   return (
-    <div className="w-full max-w-4xl">
-      {/* Statistics - Always show when no reviews or when statistics are available */}
+    <div className="w-full max-w-4xl space-y-6">
+      {/* Statistics */}
+      {showStatistics && renderStatistics()}
       
       {/* Filter - Only show when there are reviews */}
       {reviews.length > 0 && renderFilter()}
@@ -293,19 +331,26 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
       <div>
         {reviews.length > 0 && (
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <MessageSquare className="w-6 h-6 text-blue-600" />
               {selectedRating 
-                ? `Avis ${selectedRating} étoile${selectedRating > 1 ? "s" : ""} (${reviews.length})`
-                : `Tous les avis (${reviews.length})`
+                ? `Avis ${selectedRating} étoile${selectedRating > 1 ? "s" : ""}`
+                : `Tous les avis`
               }
+              <Badge variant="secondary" className="ml-2">
+                {totalElements} avis
+              </Badge>
             </h3>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowStatistics(!showStatistics)}
-            >
-              {showStatistics ? t("reviews.hideStatistics") : t("reviews.showStatistics")}
-            </Button>
+            {(statistics && statistics.totalReviews > 0) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowStatistics(!showStatistics)}
+                className="hover:bg-gray-100"
+              >
+                {showStatistics ? "Masquer les statistiques" : "Voir les statistiques"}
+              </Button>
+            )}
           </div>
         )}
         

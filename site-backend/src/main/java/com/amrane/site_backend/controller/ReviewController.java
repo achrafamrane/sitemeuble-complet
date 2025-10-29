@@ -96,6 +96,16 @@ public class ReviewController {
     }
     
     /**
+     * Get all reviews (admin only)
+     */
+    @GetMapping
+    @Operation(summary = "Obtenir tous les avis", description = "Récupère tous les avis avec pagination (admin uniquement)")
+    public ResponseEntity<Page<ReviewDTO>> getAllReviews(Pageable pageable) {
+        Page<ReviewDTO> reviews = reviewService.getAllReviews(pageable);
+        return ResponseEntity.ok(reviews);
+    }
+    
+    /**
      * Get all pending reviews (admin only)
      */
     @GetMapping("/pending")
@@ -103,6 +113,36 @@ public class ReviewController {
     public ResponseEntity<List<ReviewDTO>> getPendingReviews() {
         List<ReviewDTO> reviews = reviewService.getPendingReviews();
         return ResponseEntity.ok(reviews);
+    }
+    
+    /**
+     * Get review by ID (admin only)
+     */
+    @GetMapping("/{reviewId}")
+    @Operation(summary = "Obtenir un avis par ID", description = "Récupère un avis spécifique par son ID (admin uniquement)")
+    public ResponseEntity<ReviewDTO> getReviewById(@PathVariable Long reviewId) {
+        try {
+            ReviewDTO review = reviewService.getReviewById(reviewId);
+            return ResponseEntity.ok(review);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+    
+    /**
+     * Update a review (admin only)
+     */
+    @PutMapping("/{reviewId}")
+    @Operation(summary = "Mettre à jour un avis", description = "Met à jour un avis existant (admin uniquement)")
+    public ResponseEntity<?> updateReview(@PathVariable Long reviewId, @Valid @RequestBody ReviewDTO reviewDTO) {
+        try {
+            ReviewDTO updatedReview = reviewService.updateReview(reviewId, reviewDTO);
+            return ResponseEntity.ok(updatedReview);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
     }
     
     /**

@@ -28,8 +28,8 @@ public class ProductColor {
     @Column(nullable = false)
     private String hex;
     
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "product_id", nullable = false)
-    @JsonIgnoreProperties({"images", "availableColors", "orderItems", "packProducts", "reviews", "category", "deliveryCompany"})
+    @JsonIgnoreProperties({"images", "availableColors", "orderItems", "packProducts", "reviews", "category", "deliveryCompany", "hibernateLazyInitializer", "handler"})
     private Product product;
 }

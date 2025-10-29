@@ -11,6 +11,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -337,17 +341,31 @@ public class DeliveryPriceController {
     }
     
     @Operation(summary = "Get all active delivery prices", 
-               description = "Retrieves all active delivery prices")
+               description = "Retrieves all active delivery prices with pagination")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Delivery prices found")
     })
     @GetMapping("/active")
-    public ResponseEntity<List<DeliveryPriceDTO>> getAllActiveDeliveryPrices() {
-        List<DeliveryPrice> deliveryPrices = deliveryPriceService.getAllActiveDeliveryPrices();
-        List<DeliveryPriceDTO> dtos = deliveryPrices.stream()
-                .map(mappingService::toDeliveryPriceDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(dtos);
+    public ResponseEntity<Page<DeliveryPriceDTO>> getAllActiveDeliveryPrices(
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of items per page") @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Field to sort by") @RequestParam(defaultValue = "id") String sortBy,
+            @Parameter(description = "Sort direction (asc/desc)") @RequestParam(defaultValue = "desc") String sortDir) {
+        try {
+            Sort sort = sortDir.equalsIgnoreCase("desc") ? 
+                       Sort.by(sortBy).descending() : 
+                       Sort.by(sortBy).ascending();
+            
+            Pageable pageable = PageRequest.of(page, size, sort);
+            Page<DeliveryPrice> deliveryPrices = deliveryPriceService.getAllActiveDeliveryPrices(pageable);
+            Page<DeliveryPriceDTO> dtos = deliveryPrices.map(mappingService::toDeliveryPriceDTO);
+            
+            return ResponseEntity.ok(dtos);
+        } catch (Exception e) {
+            System.err.println("Error getting active delivery prices: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
     
     @Operation(summary = "Update delivery price", 
@@ -563,6 +581,62 @@ public class DeliveryPriceController {
             e.printStackTrace();
             Map<String, String> error = new HashMap<>();
             error.put("error", "Internal server error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+    
+    @Operation(summary = "Get products without delivery prices", 
+               description = "Retrieves all products that do not have any delivery price configured")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Products found")
+    })
+    @GetMapping("/products/without-prices")
+    public ResponseEntity<?> getProductsWithoutDeliveryPrices() {
+        try {
+            List<com.amrane.site_backend.entity.Product> products = deliveryPriceService.getProductsWithoutDeliveryPrices();
+            
+            // Convert to simple DTO with just id and name
+            List<Map<String, Object>> productDTOs = products.stream()
+                    .map(product -> {
+                        Map<String, Object> dto = new HashMap<>();
+                        dto.put("id", product.getId());
+                        dto.put("name", product.getName());
+                        return dto;
+                    })
+                    .collect(Collectors.toList());
+            
+            return ResponseEntity.ok(productDTOs);
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+    
+    @Operation(summary = "Get packs without delivery prices", 
+               description = "Retrieves all packs that do not have any delivery price configured")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Packs found")
+    })
+    @GetMapping("/packs/without-prices")
+    public ResponseEntity<?> getPacksWithoutDeliveryPrices() {
+        try {
+            List<com.amrane.site_backend.entity.Pack> packs = deliveryPriceService.getPacksWithoutDeliveryPrices();
+            
+            // Convert to simple DTO with just id and name
+            List<Map<String, Object>> packDTOs = packs.stream()
+                    .map(pack -> {
+                        Map<String, Object> dto = new HashMap<>();
+                        dto.put("id", pack.getId());
+                        dto.put("name", pack.getName());
+                        return dto;
+                    })
+                    .collect(Collectors.toList());
+            
+            return ResponseEntity.ok(packDTOs);
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }

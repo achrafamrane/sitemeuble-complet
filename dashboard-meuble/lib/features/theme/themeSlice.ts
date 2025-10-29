@@ -1,7 +1,7 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
 
-export type ThemeMode = "light" | "dark" | "wood"
-export type AccentColor = "brown" | "gold" | "blue" | "green"
+export type ThemeMode = "light" | "dark"
+export type AccentColor = "yellow" | "gold" | "blue" | "green"
 export type BackgroundTexture = "solid" | "gradient" | "dots" | "grid"
 
 interface ThemeState {
@@ -12,7 +12,7 @@ interface ThemeState {
 
 const initialState: ThemeState = {
   mode: "light",
-  accentColor: "brown",
+  accentColor: "yellow",
   backgroundTexture: "solid",
 }
 

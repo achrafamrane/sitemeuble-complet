@@ -5,6 +5,9 @@ import com.amrane.site_backend.entity.Pack;
 import com.amrane.site_backend.entity.Product;
 import com.amrane.site_backend.entity.Region;
 import com.amrane.site_backend.entity.Wilaya;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -49,8 +52,14 @@ public interface DeliveryPriceRepository extends JpaRepository<DeliveryPrice, Lo
     List<DeliveryPrice> findByRegion(@Param("region") Region region);
     
     // Find all active delivery prices
+    @EntityGraph(attributePaths = {"product", "pack", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.active = true")
     List<DeliveryPrice> findActiveDeliveryPrices();
+    
+    // Find all active delivery prices with pagination
+    @EntityGraph(attributePaths = {"product", "pack", "wilaya"})
+    @Query("SELECT DISTINCT dp FROM DeliveryPrice dp WHERE dp.active = true")
+    Page<DeliveryPrice> findActiveDeliveryPrices(Pageable pageable);
     
     // Find all inactive delivery prices
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.active = false")
@@ -87,4 +96,15 @@ public interface DeliveryPriceRepository extends JpaRepository<DeliveryPrice, Lo
     // Find delivery prices by region
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.region = :region AND dp.active = true")
     List<DeliveryPrice> findByRegionName(@Param("region") Region region);
+    
+    // Find all distinct product IDs that have delivery prices
+    @Query("SELECT DISTINCT dp.product.id FROM DeliveryPrice dp WHERE dp.product IS NOT NULL")
+    List<Long> findAllProductIdsWithDeliveryPrices();
+    
+    // Find all distinct pack IDs that have delivery prices
+    @Query("SELECT DISTINCT dp.pack.id FROM DeliveryPrice dp WHERE dp.pack IS NOT NULL")
+    List<Long> findAllPackIdsWithDeliveryPrices();
+    
+    // Count delivery prices by active status
+    long countByActive(boolean active);
 }

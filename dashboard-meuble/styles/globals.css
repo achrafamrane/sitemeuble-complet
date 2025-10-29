@@ -1,82 +1,85 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
+@import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
+/* White and Yellow theme - matching site-front */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Clean white and yellow light mode with better contrast */
+  --background: 0 0% 98%; /* Soft white background */
+  --foreground: 222.2 47% 11%; /* Darker text for better readability */
+  --card: 0 0% 100%; /* Pure white cards */
+  --card-foreground: 222.2 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 47% 11%;
+  --primary: 45 100% 51%; /* Yellow gold #FFD700 */
+  --primary-foreground: 0 0% 10%; /* Dark text on yellow */
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 20% 50%; /* Improved contrast */
+  --accent: 45 100% 51%;
+  --accent-foreground: 0 0% 10%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 214 32% 88%; /* Slightly darker borders */
+  --input: 214 32% 88%;
+  --ring: 45 100% 51%;
+  --chart-1: 45 100% 51%;
+  --chart-2: 38 92% 50%;
+  --chart-3: 32 95% 44%;
+  --chart-4: 27 96% 61%;
+  --chart-5: 25 95% 53%;
+  --radius: 0.5rem;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 222.2 47% 11%;
+  --sidebar-primary: 45 100% 51%;
+  --sidebar-primary-foreground: 0 0% 10%;
+  --sidebar-accent: 210 40% 96%;
+  --sidebar-accent-foreground: 222.2 47.4% 11.2%;
+  --sidebar-border: 214 32% 88%;
+  --sidebar-ring: 45 100% 51%;
 }
 
+/* Dark mode with yellow highlights and better contrast */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: 222 47% 6%; /* Slightly lighter dark background */
+  --foreground: 210 40% 98%; /* Light text */
+  --card: 222 47% 11%; /* Lighter card background */
+  --card-foreground: 210 40% 98%;
+  --popover: 222 47% 11%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 45 100% 51%; /* Yellow gold */
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217 33% 20%; /* Lighter secondary */
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217 33% 20%;
+  --muted-foreground: 215 20% 70%; /* Better contrast */
+  --accent: 45 100% 51%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 63% 31%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217 33% 24%; /* Lighter borders */
+  --input: 217 33% 24%;
+  --ring: 45 100% 51%;
+  --chart-1: 45 100% 51%;
+  --chart-2: 38 92% 50%;
+  --chart-3: 32 95% 44%;
+  --chart-4: 27 96% 61%;
+  --chart-5: 25 95% 53%;
+  --sidebar: 222 47% 9%;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-primary: 45 100% 51%;
+  --sidebar-primary-foreground: 222.2 47.4% 11.2%;
+  --sidebar-accent: 217 33% 20%;
+  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar-border: 217 33% 24%;
+  --sidebar-ring: 45 100% 51%;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Playfair Display", serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -119,7 +122,150 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-serif;
+  }
+}
+
+/* Custom utility classes for animations and effects */
+@layer utilities {
+  /* Glassmorphism effect */
+  .glass {
+    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+  }
+
+  .glass-card {
+    @apply bg-card/90 backdrop-blur-md border border-border/50 shadow-lg;
+  }
+
+  /* Gradient backgrounds */
+  .bg-gradient-warm {
+    background: linear-gradient(135deg, oklch(var(--background)) 0%, oklch(var(--muted)) 100%);
+  }
+
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, oklch(var(--primary)) 0%, oklch(var(--accent)) 100%);
+  }
+
+  /* Animated gradient */
+  .bg-gradient-animated {
+    background: linear-gradient(
+      -45deg,
+      oklch(from var(--primary) l c h / 0.1),
+      oklch(from var(--accent) l c h / 0.1),
+      oklch(from var(--secondary) l c h / 0.1),
+      oklch(from var(--primary) l c h / 0.1)
+    );
+    background-size: 400% 400%;
+    animation: gradient 15s ease infinite;
+  }
+
+  @keyframes gradient {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  /* Shimmer loading effect */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      oklch(var(--muted)) 0%,
+      oklch(from var(--muted-foreground) l c h / 0.2) 50%,
+      oklch(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  /* Hover lift effect */
+  .hover-lift {
+    @apply transition-all duration-300 ease-in-out;
+  }
+
+  .hover-lift:hover {
+    @apply -translate-y-1 shadow-xl;
+  }
+
+  /* Glow effect */
+  .glow {
+    @apply shadow-lg;
+    box-shadow: 0 0 20px oklch(from var(--primary) l c h / 0.3);
+  }
+
+  .glow:hover {
+    box-shadow: 0 0 30px oklch(from var(--primary) l c h / 0.5);
+  }
+
+  /* Smooth transitions */
+  .transition-smooth {
+    @apply transition-all duration-300 ease-in-out;
+  }
+
+  /* Background patterns */
+  .bg-pattern-dots {
+    background-image: radial-gradient(oklch(from var(--muted-foreground) l c h / 0.1) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .bg-pattern-grid {
+    background-image: linear-gradient(oklch(from var(--border) l c h / 0.5) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(from var(--border) l c h / 0.5) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  /* Yellow theme button styles */
+  .btn-hover-lift {
+    @apply transition-all duration-200 hover:scale-105 hover:shadow-md;
+  }
+
+  .btn-white {
+    @apply bg-white border border-yellow-400 text-yellow-600 shadow-md shadow-amber-200/40 hover:bg-yellow-50 hover:shadow-lg hover:shadow-amber-300/50 hover:scale-[1.03] transition-all duration-300 transform;
+  }
+
+  .btn-yellow {
+    @apply bg-gradient-to-r from-yellow-400 to-amber-500 text-white shadow-md shadow-amber-300/40 hover:from-yellow-500 hover:to-amber-600 hover:shadow-lg hover:shadow-amber-400/50 hover:scale-[1.03] transition-all duration-300 transform;
+  }
+
+  .btn-outline {
+    @apply bg-white border border-yellow-400 text-yellow-600 shadow-md shadow-amber-200/40 hover:bg-yellow-50 hover:shadow-lg hover:shadow-amber-300/50 hover:scale-[1.03] transition-all duration-300 transform;
+  }
+
+  .btn-primary {
+    @apply bg-gradient-to-r from-yellow-400 to-amber-500 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-amber-300/40 hover:from-yellow-500 hover:to-amber-600 hover:shadow-lg hover:shadow-amber-400/50 hover:scale-[1.03] transition-all duration-300 transform;
+  }
+
+  .btn-secondary {
+    @apply bg-white border border-gray-200 text-gray-900 font-semibold py-3 px-4 rounded-xl shadow-md shadow-gray-200/40 hover:bg-gray-50 hover:shadow-lg hover:shadow-gray-300/50 hover:scale-[1.03] transition-all duration-300 transform;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-yellow-600 to-yellow-500 bg-clip-text text-transparent;
   }
 }

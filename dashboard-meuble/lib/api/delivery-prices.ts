@@ -30,11 +30,28 @@ export interface CreateDeliveryPriceRequest {
   estimationMaxDays?: number
 }
 
+export interface PagedResponse<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  size: number
+  number: number
+  first: boolean
+  last: boolean
+  empty: boolean
+}
+
 /**
  * Get all active delivery prices
  */
-export async function getAllActiveDeliveryPrices(): Promise<DeliveryPriceDTO[]> {
-  return apiFetch<DeliveryPriceDTO[]>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/active`)
+export async function getAllActiveDeliveryPrices(
+  page: number = 0,
+  size: number = 10,
+  sortBy: string = 'id',
+  sortDir: string = 'desc'
+): Promise<PagedResponse<DeliveryPriceDTO>> {
+  const url = `${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/active?page=${page}&size=${size}&sortBy=${sortBy}&sortDir=${sortDir}`
+  return apiFetch<PagedResponse<DeliveryPriceDTO>>(url)
 }
 
 /**
@@ -196,5 +213,24 @@ export async function deactivateDeliveryPrice(id: number): Promise<void> {
   return apiFetch<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}/deactivate`, {
     method: 'PUT',
   })
+}
+
+export interface ItemWithoutPrice {
+  id: number
+  name: string
+}
+
+/**
+ * Get products without delivery prices
+ */
+export async function getProductsWithoutDeliveryPrices(): Promise<ItemWithoutPrice[]> {
+  return apiFetch<ItemWithoutPrice[]>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/products/without-prices`)
+}
+
+/**
+ * Get packs without delivery prices
+ */
+export async function getPacksWithoutDeliveryPrices(): Promise<ItemWithoutPrice[]> {
+  return apiFetch<ItemWithoutPrice[]>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/packs/without-prices`)
 }
 

@@ -41,14 +41,23 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Plus, Pencil, Trash2, Search, Download, Loader2, RefreshCw, Upload, X, ImageIcon } from "lucide-react"
+import { Plus, Pencil, Trash2, Search, Download, Loader2, RefreshCw, Upload, X, ImageIcon, Eye, MoreVertical, Copy, Package, CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { ProductImageUploader, type ProductImageUploaderRef } from "@/components/product-image-uploader"
 import { useRef } from "react"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export default function ProductsPage() {
   const dispatch = useAppDispatch()
-  const { items: products, loading, error, totalElements, currentPage, pageSize } = useAppSelector((state) => state.products)
+  const { items: products, loading, error, totalElements, totalPages, currentPage, pageSize } = useAppSelector((state) => state.products)
   const { items: categories } = useAppSelector((state) => state.categories)
   const { toast } = useToast()
   const imageUploaderRef = useRef<ProductImageUploaderRef>(null)
@@ -56,6 +65,8 @@ export default function ProductsPage() {
 
   const [searchQuery, setSearchQuery] = useState("")
   const [filterStatus, setFilterStatus] = useState<string>("all")
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(10)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
@@ -95,7 +106,10 @@ export default function ProductsPage() {
 
   // Fetch products and categories on mount
   useEffect(() => {
-    dispatch(fetchProducts({ page: 0, size: 100 }))
+    dispatch(fetchProducts({ page, size }))
+  }, [dispatch, page, size])
+
+  useEffect(() => {
     dispatch(fetchCategories())
     loadDeliveryCompanies()
   }, [dispatch])
@@ -120,22 +134,7 @@ export default function ProductsPage() {
     }
   }, [error, toast])
 
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchQuery.toLowerCase())
-    
-    let matchesStatus = true
-    if (filterStatus === "active") {
-      matchesStatus = product.active === true || product.inStock === true
-    } else if (filterStatus === "inactive") {
-      matchesStatus = product.active === false
-    } else if (filterStatus === "out_of_stock") {
-      matchesStatus = product.inStock === false
-    }
-    
-    return matchesSearch && matchesStatus
-  })
+  const filteredProducts = products
 
   const handleOpenDialog = (product?: Product) => {
     if (product) {
@@ -289,7 +288,7 @@ export default function ProductsPage() {
     setCreatedProductId(null)
     setUploadedImages([])
     setActiveTab("details")
-    dispatch(fetchProducts({ page: 0, size: 100 }))
+    dispatch(fetchProducts({ page, size }))
   }
 
   const handleDelete = async () => {
@@ -329,11 +328,20 @@ export default function ProductsPage() {
   }
 
   const handleRefresh = () => {
-    dispatch(fetchProducts({ page: 0, size: 100 }))
+    dispatch(fetchProducts({ page, size }))
     toast({
       title: "Actualisation",
       description: "Les données ont été actualisées.",
     })
+  }
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage)
+  }
+
+  const handlePageSizeChange = (newSize: number) => {
+    setSize(newSize)
+    setPage(0)
   }
 
   const exportToCSV = () => {
@@ -371,15 +379,54 @@ export default function ProductsPage() {
 
   const getStatusBadge = (product: Product) => {
     if (!product.inStock) {
-      return <Badge variant="destructive">Rupture</Badge>
+      return <Badge variant="destructive" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-red-600 to-rose-600">Rupture</Badge>
     }
     if (product.active === false) {
-      return <Badge variant="secondary">Inactif</Badge>
+      return <Badge variant="secondary" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-slate-500 to-slate-600 text-white">Inactif</Badge>
     }
-    return <Badge className="bg-green-600">Actif</Badge>
+    return <Badge className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 font-bold shadow-md px-3 py-1">Actif</Badge>
+  }
+
+  const handleDuplicateProduct = (product: Product) => {
+    const { id, ...productWithoutId } = product
+    const duplicatedProduct = {
+      ...productWithoutId,
+      name: `${product.name} (Copie)`,
+    }
+    handleOpenDialog()
+    setFormData({
+      name: duplicatedProduct.name,
+      description: duplicatedProduct.description,
+      category: duplicatedProduct.category,
+      price: duplicatedProduct.price.toString(),
+      discountPrice: duplicatedProduct.discountPrice?.toString() || "",
+      originalPrice: duplicatedProduct.originalPrice?.toString() || "",
+      image: duplicatedProduct.image || (duplicatedProduct.images && duplicatedProduct.images[0]) || "",
+      inStock: duplicatedProduct.inStock !== undefined ? duplicatedProduct.inStock : true,
+      featured: duplicatedProduct.featured || false,
+      rating: duplicatedProduct.rating?.toString() || "",
+      reviewCount: duplicatedProduct.reviewCount?.toString() || "",
+      specifications: duplicatedProduct.specifications || "",
+      features: Array.isArray(duplicatedProduct.features) ? duplicatedProduct.features.join('\n') : (duplicatedProduct.features || ""),
+      dimensions: duplicatedProduct.dimensions || "",
+      material: duplicatedProduct.material || "",
+      doorsDrawers: duplicatedProduct.doorsDrawers || "",
+      wardrobeType: duplicatedProduct.wardrobeType || "",
+      additionalOptions: duplicatedProduct.additionalOptions || "",
+      style: duplicatedProduct.style || "",
+      storage: duplicatedProduct.storage || "",
+      idealUse: duplicatedProduct.idealUse || "",
+      conditionPaiement: duplicatedProduct.conditionPaiement || "APRES_LIVRAISON",
+      deliveryCompanyId: duplicatedProduct.deliveryCompanyId?.toString() || "none",
+    })
+    toast({
+      title: "Produit dupliqué",
+      description: "Modifiez les détails et créez le nouveau produit",
+    })
   }
 
   return (
+    <TooltipProvider>
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -628,139 +675,313 @@ export default function ProductsPage() {
 
       {/* Stats Cards */}
       {!loading && products.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Total Produits</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalElements || products.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Produits Actifs</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {products.filter((p) => p.active !== false && p.inStock).length}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+            <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Produits</p>
+                  <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                    {totalElements || products.length}
+                  </h3>
+                </div>
+                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                  <Package className="h-4 w-4 text-white" />
+                </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Rupture de Stock</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{products.filter((p) => !p.inStock).length}</div>
+          
+          <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+            <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Produits Actifs</p>
+                  <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                    {products.filter((p) => p.active !== false && p.inStock).length}
+                  </h3>
+                </div>
+                <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                  <CheckCircle2 className="h-4 w-4 text-white" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="overflow-hidden border-orange-100 hover:border-orange-300 transition-all hover:shadow-lg group">
+            <div className="h-1 bg-gradient-to-r from-orange-500 to-red-600" />
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Rupture de Stock</p>
+                  <h3 className="text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
+                    {products.filter((p) => !p.inStock).length}
+                  </h3>
+                </div>
+                <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                  <AlertTriangle className="h-4 w-4 text-white" />
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* Filters */}
-      {!loading && products.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Liste des produits</CardTitle>
-            <CardDescription>Recherchez et filtrez vos produits</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-4 md:flex-row md:items-center mb-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Rechercher un produit..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
+      {/* Products Table */}
+      <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                Liste des produits
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs text-muted-foreground/70">
+                Gérez vos produits avec pagination
+              </CardDescription>
               </div>
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="w-full md:w-[200px]">
-                  <SelectValue placeholder="Filtrer par statut" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous les statuts</SelectItem>
-                  <SelectItem value="active">Actif</SelectItem>
-                  <SelectItem value="inactive">Inactif</SelectItem>
-                  <SelectItem value="out_of_stock">Rupture</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
+              <span className="font-bold text-primary text-lg">{totalElements}</span>
+              <span className="text-sm text-muted-foreground">produits</span>
             </div>
-
+          </div>
+        </CardHeader>
+        <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
             {/* Table */}
-            <div className="rounded-md border overflow-x-auto">
+          {loading && products.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 space-y-4">
+              <Loader2 className="h-12 w-12 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground">Chargement des produits...</p>
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 space-y-4">
+              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+                <Search className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <div className="text-center">
+                <p className="font-medium">Aucun produit trouvé</p>
+                <p className="text-sm text-muted-foreground mt-1">Commencez par en ajouter un</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Nom</TableHead>
-                    <TableHead>Catégorie</TableHead>
-                    <TableHead>Prix</TableHead>
-                    <TableHead>Prix Remise</TableHead>
-                    <TableHead>Prix Original</TableHead>
-                    <TableHead>Note</TableHead>
-                    <TableHead>Avis</TableHead>
-                    <TableHead>Matériau</TableHead>
-                    <TableHead>Dimensions</TableHead>
-                    <TableHead>Style</TableHead>
-                    <TableHead>Paiement</TableHead>
-                    <TableHead>Livraison</TableHead>
-                    <TableHead>Vedette</TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                  <TableRow className="bg-gradient-to-r from-yellow-400 via-yellow-200 to-white hover:from-yellow-500 hover:via-yellow-300 hover:to-yellow-50 border-0 shadow-lg">
+                    <TableHead className="font-bold text-slate-900 h-12">Nom</TableHead>
+                    <TableHead className="font-bold text-slate-900">Catégorie</TableHead>
+                    <TableHead className="font-bold text-slate-900">Prix</TableHead>
+                    <TableHead className="font-bold text-slate-900">Prix Remise</TableHead>
+                    <TableHead className="font-bold text-slate-900">Prix Original</TableHead>
+                    <TableHead className="font-bold text-slate-900">Note</TableHead>
+                    <TableHead className="font-bold text-slate-900">Avis</TableHead>
+                    <TableHead className="font-bold text-slate-900">Matériau</TableHead>
+                    <TableHead className="font-bold text-slate-900">Dimensions</TableHead>
+                    <TableHead className="font-bold text-slate-900">Style</TableHead>
+                    <TableHead className="font-bold text-slate-900">Paiement</TableHead>
+                    <TableHead className="font-bold text-slate-900">Livraison</TableHead>
+                    <TableHead className="font-bold text-slate-900">Vedette</TableHead>
+                    <TableHead className="font-bold text-slate-900">Statut</TableHead>
+                    <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredProducts.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={15} className="text-center text-muted-foreground">
+                      <TableCell colSpan={15} className="text-center text-muted-foreground h-32">
                         Aucun produit trouvé
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredProducts.map((product) => (
-                      <TableRow key={product.id}>
-                        <TableCell className="font-medium whitespace-nowrap">{product.name}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.category}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.price.toLocaleString()} DA</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.discountPrice ? `${product.discountPrice.toLocaleString()} DA` : '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.originalPrice ? `${product.originalPrice.toLocaleString()} DA` : '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.rating ? `${product.rating}/5` : '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.reviewCount || 0}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.material || '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.dimensions || '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.style || '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">
+                    filteredProducts.map((product, index) => (
+                      <TableRow 
+                        key={product.id} 
+                        className={`
+                          hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50/50 hover:to-purple-50/30 
+                          dark:hover:from-blue-950/30 dark:hover:via-indigo-950/20 dark:hover:to-purple-950/10
+                          transition-all duration-200 group 
+                          border-b border-slate-200/60 dark:border-slate-700/60
+                          hover:border-blue-300 dark:hover:border-blue-700
+                          hover:shadow-md hover:shadow-blue-100/50 dark:hover:shadow-blue-900/20
+                          ${index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-900/50'}
+                        `}
+                      >
+                        <TableCell className="font-medium whitespace-nowrap py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            {product.image && (
+                              <div className="h-10 w-10 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 shadow-sm ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-blue-400 dark:group-hover:ring-blue-600 transition-all">
+                                <img 
+                                  src={product.image} 
+                                  alt={product.name}
+                                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-200"
+                                  onError={(e) => {
+                                    e.currentTarget.src = '/placeholder.svg?height=40&width=40'
+                                  }}
+                                />
+                              </div>
+                            )}
+                            <span className="group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors font-semibold text-sm">{product.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
+                          <Badge variant="outline" className="font-medium bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 shadow-sm text-xs">
+                            {product.category}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap font-bold text-base bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent py-2.5">
+                          {product.price.toLocaleString()} DA
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
+                          {product.discountPrice ? (
+                            <div className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-gradient-to-r from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded border border-green-200 dark:border-green-800">
+                              <span className="text-green-700 dark:text-green-300 font-bold text-xs">
+                                {product.discountPrice.toLocaleString()} DA
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-slate-600 dark:text-slate-400 py-2.5 text-xs">
+                          {product.originalPrice ? `${product.originalPrice.toLocaleString()} DA` : '-'}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
+                          {product.rating ? (
+                            <div className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-gradient-to-r from-amber-100 to-yellow-100 dark:from-amber-900/30 dark:to-yellow-900/30 rounded border border-amber-200 dark:border-amber-800">
+                              <span className="text-amber-500 text-sm">★</span>
+                              <span className="font-bold text-amber-700 dark:text-amber-300 text-xs">{product.rating}</span>
+                              <span className="text-amber-600 dark:text-amber-400 text-xs">/5</span>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
+                          <Badge variant="secondary" className="font-medium bg-gradient-to-r from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 text-slate-700 dark:text-slate-300 text-xs px-2 py-0.5">
+                            {product.reviewCount || 0}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-slate-700 dark:text-slate-300 font-medium py-2.5 text-xs">
+                          {product.material || <span className="text-muted-foreground">-</span>}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-slate-600 dark:text-slate-400 text-xs py-2.5">
+                          {product.dimensions || <span className="text-muted-foreground">-</span>}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-slate-700 dark:text-slate-300 font-medium py-2.5 text-xs">
+                          {product.style || <span className="text-muted-foreground">-</span>}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
+                          <Badge 
+                            variant="outline" 
+                            className={`font-medium text-xs ${
+                              product.conditionPaiement === 'APRES_LIVRAISON' 
+                                ? 'border-blue-400 text-blue-700 bg-gradient-to-r from-blue-100 to-blue-50 dark:border-blue-700 dark:text-blue-300 dark:from-blue-950/50 dark:to-blue-900/30' 
+                                : product.conditionPaiement === 'AVANT_LIVRAISON'
+                                ? 'border-orange-400 text-orange-700 bg-gradient-to-r from-orange-100 to-orange-50 dark:border-orange-700 dark:text-orange-300 dark:from-orange-950/50 dark:to-orange-900/30'
+                                : 'border-purple-400 text-purple-700 bg-gradient-to-r from-purple-100 to-purple-50 dark:border-purple-700 dark:text-purple-300 dark:from-purple-950/50 dark:to-purple-900/30'
+                            }`}
+                          >
                           {product.conditionPaiement === 'APRES_LIVRAISON' ? 'Après' :
                            product.conditionPaiement === 'AVANT_LIVRAISON' ? 'Avant' :
-                           product.conditionPaiement === 'SUR_COMMANDE' ? 'Sur commande' : '-'}
+                           product.conditionPaiement === 'SUR_COMMANDE' ? 'Sur cmd' : '-'}
+                          </Badge>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">{product.deliveryCompany || '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">{product.featured ? <Badge variant="outline">Oui</Badge> : '-'}</TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap text-slate-700 dark:text-slate-300 font-medium py-2.5 text-xs">
+                          {product.deliveryCompany || <span className="text-muted-foreground">-</span>}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
+                          {product.featured ? (
+                            <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 font-bold text-xs px-2 py-0.5">
+                              ⭐
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap py-2.5">
                           <div
-                            className="cursor-pointer inline-block"
+                            className="cursor-pointer inline-block transition-transform hover:scale-110 active:scale-95"
                             onClick={() => handleToggleStatus(product.id)}
                           >
                             {getStatusBadge(product)}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
-                          <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(product)}>
-                              <Pencil className="h-4 w-4" />
+                        <TableCell className="text-right whitespace-nowrap py-2.5">
+                          <div className="flex justify-end gap-1">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  onClick={() => handleOpenDialog(product)}
+                                  className="h-7 w-7 rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:text-blue-400 transition-all"
+                                >
+                              <Pencil className="h-3 w-3" />
                             </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">Modifier</p>
+                              </TooltipContent>
+                            </Tooltip>
+
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
                             <Button
                               variant="ghost"
                               size="icon"
+                                  className="h-7 w-7 rounded-lg hover:bg-muted transition-all"
+                                >
+                                  <MoreVertical className="h-3 w-3" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-40">
+                                <DropdownMenuLabel className="text-xs">Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
+                                  onClick={() => handleOpenDialog(product)}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  <Eye className="h-3 w-3 mr-2" />
+                                  Détails
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleDuplicateProduct(product)}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  <Copy className="h-3 w-3 mr-2" />
+                                  Dupliquer
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleToggleStatus(product.id)}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  {product.active !== false ? (
+                                    <>
+                                      <X className="h-3 w-3 mr-2" />
+                                      Désactiver
+                                    </>
+                                  ) : (
+                                    <>
+                                      <RefreshCw className="h-3 w-3 mr-2" />
+                                      Activer
+                                    </>
+                                  )}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
                               onClick={() => {
                                 setProductToDelete(product.id)
                                 setIsDeleteDialogOpen(true)
                               }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                                  className="cursor-pointer text-destructive focus:text-destructive text-xs"
+                                >
+                                  <Trash2 className="h-3 w-3 mr-2" />
+                                  Supprimer
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -769,31 +990,90 @@ export default function ProductsPage() {
                 </TableBody>
               </Table>
             </div>
-          </CardContent>
-        </Card>
-      )}
 
-      {/* Empty State */}
-      {!loading && products.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">Aucun produit trouvé. Commencez par en ajouter un.</p>
+            {/* Pagination Controls */}
+            <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm px-6 py-5">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Affichage</span>
+                  <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                    <span className="font-bold text-yellow-700 dark:text-yellow-300">
+                      {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
+                    </span>
         </div>
-      )}
+                  <span className="text-muted-foreground">sur</span>
+                  <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                    <span className="font-bold text-yellow-700 dark:text-yellow-300">{totalElements}</span>
+                  </div>
+                  <span className="text-muted-foreground">produits</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
+                    <Select value={size.toString()} onValueChange={(value) => handlePageSizeChange(Number(value))}>
+                      <SelectTrigger className="w-[75px] h-8 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm hover:shadow-md font-medium text-yellow-700 dark:text-yellow-300">
+                        <SelectValue placeholder="Par page" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="5">5</SelectItem>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 0 || loading}
+                      className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                    >
+                      Précédent
+                    </Button>
+                    <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm">
+                      <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Page</span>
+                      <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[24px] text-center">{currentPage + 1}</span>
+                      <span className="text-sm font-medium text-slate-400 dark:text-slate-500">/</span>
+                      <span className="text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage >= totalPages - 1 || loading}
+                      className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                    >
+                      Suivant
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
               Cette action est irréversible. Le produit sera définitivement supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>
@@ -801,5 +1081,6 @@ export default function ProductsPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </TooltipProvider>
   )
 }

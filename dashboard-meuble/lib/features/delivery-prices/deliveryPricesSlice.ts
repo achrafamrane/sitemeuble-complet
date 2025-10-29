@@ -21,21 +21,30 @@ interface DeliveryPricesState {
   items: DeliveryPrice[]
   loading: boolean
   error: string | null
+  totalElements: number
+  totalPages: number
+  currentPage: number
+  pageSize: number
 }
 
 const initialState: DeliveryPricesState = {
   items: [],
   loading: false,
   error: null,
+  totalElements: 0,
+  totalPages: 0,
+  currentPage: 0,
+  pageSize: 10,
 }
 
 // Async Thunks
 export const fetchAllActiveDeliveryPrices = createAsyncThunk(
   'deliveryPrices/fetchAllActive',
-  async (_, { rejectWithValue }) => {
+  async (params: { page?: number; size?: number; sortBy?: string; sortDir?: string } = {}, { rejectWithValue }) => {
     try {
-      const prices = await deliveryPricesApi.getAllActiveDeliveryPrices()
-      return prices
+      const { page = 0, size = 10, sortBy = 'id', sortDir = 'desc' } = params
+      const response = await deliveryPricesApi.getAllActiveDeliveryPrices(page, size, sortBy, sortDir)
+      return response
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch delivery prices')
     }
@@ -204,7 +213,11 @@ const deliveryPricesSlice = createSlice({
       })
       .addCase(fetchAllActiveDeliveryPrices.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload
+        state.items = action.payload.content
+        state.totalElements = action.payload.totalElements
+        state.totalPages = action.payload.totalPages
+        state.currentPage = action.payload.number
+        state.pageSize = action.payload.size
       })
       .addCase(fetchAllActiveDeliveryPrices.rejected, (state, action) => {
         state.loading = false

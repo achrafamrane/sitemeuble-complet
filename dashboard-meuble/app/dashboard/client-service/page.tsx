@@ -63,6 +63,7 @@ import {
   Award,
   Upload,
   X,
+  AlertCircle,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
@@ -710,32 +711,55 @@ export default function ClientServicePage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Services</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{services.length}</div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Services</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  {services.length}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Building2 className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Services Actifs</CardTitle>
-            <Power className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{activeServices}</div>
+        
+        <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Services Actifs</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                  {activeServices}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <Power className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Services Inactifs</CardTitle>
-            <PowerOff className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{services.length - activeServices}</div>
+        
+        <Card className="overflow-hidden border-orange-100 hover:border-orange-300 transition-all hover:shadow-lg group">
+          <div className="h-1 bg-gradient-to-r from-orange-500 to-red-600" />
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Services Inactifs</p>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
+                  {services.length - activeServices}
+                </h3>
+              </div>
+              <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <PowerOff className="h-4 w-4 text-white" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -754,107 +778,135 @@ export default function ClientServicePage() {
       </div>
 
       {/* Services Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Services Client</CardTitle>
-          <CardDescription>
-            Liste complète de vos services client et informations d'entreprise
-          </CardDescription>
+      <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                Services Client
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs text-muted-foreground/70">
+                Liste complète de vos services client
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
+              <span className="font-bold text-primary text-lg">{services.length}</span>
+              <span className="text-sm text-muted-foreground">services</span>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Entreprise</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Horaires</TableHead>
-                <TableHead>Expérience</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+        <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
+          <div className="overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gradient-to-r from-yellow-400 via-yellow-200 to-white hover:from-yellow-500 hover:via-yellow-300 hover:to-yellow-50 border-0 shadow-lg">
+                  <TableHead className="font-bold text-slate-900 h-12">Entreprise</TableHead>
+                  <TableHead className="font-bold text-slate-900">Contact</TableHead>
+                  <TableHead className="font-bold text-slate-900">Horaires</TableHead>
+                  <TableHead className="font-bold text-slate-900">Expérience</TableHead>
+                  <TableHead className="font-bold text-slate-900">Statut</TableHead>
+                  <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground h-32">
                     Chargement...
                   </TableCell>
                 </TableRow>
               ) : filteredServices.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground h-32">
                     Aucun service trouvé
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredServices.map((service) => (
-                  <TableRow key={service.id}>
-                    <TableCell>
+                filteredServices.map((service, index) => (
+                  <TableRow 
+                    key={service.id}
+                    className={`
+                      hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50/50 hover:to-purple-50/30 
+                      dark:hover:from-blue-950/30 dark:hover:via-indigo-950/20 dark:hover:to-purple-950/10
+                      transition-all duration-300 group 
+                      border-b border-slate-200/60 dark:border-slate-700/60
+                      hover:border-blue-300 dark:hover:border-blue-700
+                      hover:shadow-md hover:shadow-blue-100/50 dark:hover:shadow-blue-900/20
+                      ${index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-900/50'}
+                    `}
+                  >
+                    <TableCell className="py-4">
                       <div className="flex items-center gap-3">
                         {service.logoUrl ? (
-                          <img
-                            src={service.logoUrl}
-                            alt={service.logoAltText || service.companyName}
-                            className="w-10 h-10 rounded-full object-cover"
-                            onError={(e) => {
-                              e.currentTarget.src = "/placeholder.svg"
-                            }}
-                          />
+                          <div className="h-12 w-12 rounded-xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 shadow-sm ring-2 ring-slate-200 dark:ring-slate-700 group-hover:ring-blue-400 dark:group-hover:ring-blue-600 transition-all">
+                            <img
+                              src={service.logoUrl}
+                              alt={service.logoAltText || service.companyName}
+                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                              onError={(e) => {
+                                e.currentTarget.src = "/placeholder.svg"
+                              }}
+                            />
+                          </div>
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                            <Building2 className="h-5 w-5 text-primary" />
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30 flex items-center justify-center shadow-sm ring-2 ring-blue-200 dark:ring-blue-800">
+                            <Building2 className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                           </div>
                         )}
                         <div>
-                          <div className="font-medium">{service.companyName}</div>
-                          <div className="text-sm text-muted-foreground">{service.address}</div>
+                          <div className="font-bold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">{service.companyName}</div>
+                          <div className="text-sm text-slate-600 dark:text-slate-400">{service.address}</div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="space-y-1 text-sm">
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-3 w-3 text-muted-foreground" />
-                          {service.phone}
+                    <TableCell className="py-4">
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex items-center gap-2 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded-md">
+                          <Phone className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{service.phone}</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-3 w-3 text-muted-foreground" />
-                          {service.email}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1 text-sm">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-3 w-3 text-muted-foreground" />
-                          {service.workingDays}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-3 w-3 text-muted-foreground" />
-                          {service.workingHours}
+                        <div className="flex items-center gap-2 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded-md">
+                          <Mail className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{service.email}</span>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="py-4">
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex items-center gap-2 px-2 py-1 bg-amber-100 dark:bg-amber-900/30 rounded-md">
+                          <Calendar className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                          <span className="font-medium text-amber-700 dark:text-amber-300">{service.workingDays}</span>
+                        </div>
+                        <div className="flex items-center gap-2 px-2 py-1 bg-amber-100 dark:bg-amber-900/30 rounded-md">
+                          <Clock className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                          <span className="font-medium text-amber-700 dark:text-amber-300">{service.workingHours}</span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-4">
                       {service.experienceYears && (
-                        <div className="flex items-center gap-2 text-sm">
-                          <Award className="h-4 w-4 text-muted-foreground" />
-                          {service.experienceYears} ans
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-purple-100 to-violet-100 dark:from-purple-900/30 dark:to-violet-900/30 rounded-lg border border-purple-200 dark:border-purple-800 shadow-sm">
+                          <Award className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                          <span className="font-bold text-purple-700 dark:text-purple-300">{service.experienceYears} ans</span>
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <Badge variant={service.active ? "default" : "secondary"}>
+                    <TableCell className="py-4">
+                      <Badge 
+                        variant={service.active ? "default" : "secondary"} 
+                        className={service.active ? "font-bold shadow-md px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600" : "font-bold shadow-md px-3 py-1 bg-gradient-to-r from-slate-500 to-slate-600 text-white"}
+                      >
                         {service.active ? "Actif" : "Inactif"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <TableCell className="text-right py-4">
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleToggleStatus(service.id, service.active)}
                           title={service.active ? "Désactiver" : "Activer"}
+                          className="h-9 w-9 rounded-lg hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-950 dark:hover:text-amber-400 transition-all"
                         >
                           {service.active ? (
                             <PowerOff className="h-4 w-4" />
@@ -866,6 +918,7 @@ export default function ClientServicePage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleOpenDialog(service)}
+                          className="h-9 w-9 rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:text-blue-400 transition-all"
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -876,6 +929,7 @@ export default function ClientServicePage() {
                             setServiceToDelete(service.id)
                             setIsDeleteDialogOpen(true)
                           }}
+                          className="h-9 w-9 rounded-lg hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition-all"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -886,21 +940,28 @@ export default function ClientServicePage() {
               )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
               Cette action est irréversible. Le service client sera définitivement supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+            >
               Supprimer
             </AlertDialogAction>
           </AlertDialogFooter>

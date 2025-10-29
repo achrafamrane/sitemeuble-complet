@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
 import { submitReview } from "@/store/slices/reviewsSlice"
 import type { RootState, AppDispatch } from "@/store/store"
@@ -98,43 +99,68 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
     }
   }
 
+  const getRatingLabel = (rating: number) => {
+    if (rating === 5) return "Excellent !"
+    if (rating === 4) return "Très bien"
+    if (rating === 3) return "Bien"
+    if (rating === 2) return "Moyen"
+    if (rating === 1) return "Décevant"
+    return "Sélectionnez une note"
+  }
+
   const renderStars = () => {
     return (
-      <div className="flex items-center space-x-1">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            key={star}
-            type="button"
-            onClick={() => handleInputChange("rating", star)}
-            className="focus:outline-none"
-          >
-            <Star
-              className={`w-6 h-6 transition-colors ${
-                star <= formData.rating
-                  ? "text-yellow-400 fill-current"
-                  : "text-gray-300 hover:text-yellow-300"
-              }`}
-            />
-          </button>
-        ))}
+      <div className="space-y-3">
+        <div className="flex items-center space-x-2">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              onClick={() => handleInputChange("rating", star)}
+              className="focus:outline-none transform transition-all hover:scale-110 active:scale-95"
+            >
+              <Star
+                className={`w-8 h-8 transition-all duration-200 ${
+                  star <= formData.rating
+                    ? "text-yellow-400 fill-current drop-shadow-md"
+                    : "text-gray-300 hover:text-yellow-300"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
         {formData.rating > 0 && (
-          <span className="ml-2 text-sm text-gray-600">
-            {formData.rating} étoile{formData.rating > 1 ? "s" : ""}
-          </span>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className={`${
+              formData.rating >= 4 ? "bg-green-50 text-green-700 border-green-300" :
+              formData.rating >= 3 ? "bg-yellow-50 text-yellow-700 border-yellow-300" :
+              "bg-orange-50 text-orange-700 border-orange-300"
+            }`}>
+              {formData.rating}/5
+            </Badge>
+            <span className="text-sm font-medium text-gray-700">
+              {getRatingLabel(formData.rating)}
+            </span>
+          </div>
         )}
       </div>
     )
   }
 
   return (
-    <Card className="w-full max-w-2xl">
-      <CardHeader>
-        <CardTitle className="flex items-center space-x-2">
-          <Star className="w-5 h-5 text-yellow-500" />
-          <span>Laisser un avis pour "{productName}"</span>
+    <Card className="w-full max-w-2xl border-2 border-blue-100 shadow-lg">
+      <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100">
+        <CardTitle className="flex items-center space-x-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center shadow-md">
+            <Star className="w-5 h-5 text-white fill-current" />
+          </div>
+          <div>
+            <span className="text-xl font-bold text-gray-900 block">Laisser un avis</span>
+            <span className="text-sm font-normal text-gray-600">{productName}</span>
+          </div>
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Name */}
           <div className="space-y-2">
@@ -175,9 +201,11 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
           </div>
 
           {/* Rating */}
-          <div className="space-y-2">
-            <Label>Note *</Label>
-            {renderStars()}
+          <div className="space-y-3">
+            <Label className="text-base font-semibold">Votre note *</Label>
+            <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-4 border-2 border-gray-200">
+              {renderStars()}
+            </div>
             {errors.rating && (
               <p className="text-sm text-red-600 flex items-center">
                 <AlertCircle className="w-4 h-4 mr-1" />
@@ -222,23 +250,28 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
           )}
 
           {/* Submit button */}
-          <Button
-            type="submit"
-            disabled={submitting}
-            className="w-full"
-          >
-            {submitting ? (
-              <div className="flex items-center space-x-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Envoi en cours...</span>
-              </div>
-            ) : (
-              <div className="flex items-center space-x-2">
-                <Send className="w-4 h-4" />
-                <span>Publier l'avis</span>
-              </div>
-            )}
-          </Button>
+          <div className="pt-4 border-t border-gray-200">
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-12 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+            >
+              {submitting ? (
+                <div className="flex items-center space-x-2">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Envoi en cours...</span>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <Send className="w-5 h-5" />
+                  <span>Publier mon avis</span>
+                </div>
+              )}
+            </Button>
+            <p className="text-xs text-gray-500 text-center mt-3">
+              Votre avis sera publié après modération par notre équipe
+            </p>
+          </div>
         </form>
       </CardContent>
     </Card>

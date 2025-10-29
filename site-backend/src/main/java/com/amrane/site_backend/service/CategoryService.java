@@ -3,6 +3,7 @@ package com.amrane.site_backend.service;
 import com.amrane.site_backend.dto.CategoryDTO;
 import com.amrane.site_backend.entity.Category;
 import com.amrane.site_backend.repository.CategoryRepository;
+import com.amrane.site_backend.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,10 @@ public class CategoryService {
 
     @Autowired
     private CategoryRepository categoryRepository;
+
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private ProductRepository productRepository;
 
     /**
      * Get all categories ordered by name
@@ -286,5 +291,32 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public long getInactiveCategoriesCount() {
         return categoryRepository.countByActiveFalse();
+    }
+
+    /**
+     * Update product count for a specific category
+     */
+    public void updateCategoryProductCount(Long categoryId) {
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new IllegalArgumentException("Category not found with id: " + categoryId));
+        
+        Long activeProductCount = productRepository.countActiveProductsByCategoryId(categoryId);
+        category.setProductCount(activeProductCount != null ? activeProductCount.intValue() : 0);
+        categoryRepository.save(category);
+        
+        System.out.println("Updated product count for category " + category.getName() + " to " + category.getProductCount());
+    }
+
+    /**
+     * Recalculate and update product counts for all categories
+     */
+    public void updateAllCategoryProductCounts() {
+        List<Category> categories = categoryRepository.findAll();
+        for (Category category : categories) {
+            Long activeProductCount = productRepository.countActiveProductsByCategoryId(category.getId());
+            category.setProductCount(activeProductCount != null ? activeProductCount.intValue() : 0);
+        }
+        categoryRepository.saveAll(categories);
+        System.out.println("Updated product counts for all categories");
     }
 }

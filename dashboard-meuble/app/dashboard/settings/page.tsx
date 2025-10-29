@@ -1,134 +1,192 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
-import { updateSettings, type Settings } from "@/lib/features/settings/settingsSlice"
+import { updateSettings, fetchActiveSettings, type CompanySettings } from "@/lib/features/settings/settingsSlice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ModuleHeader } from "@/components/ui/modern-card"
 import { Separator } from "@/components/ui/separator"
-import { Store, MapPin, Phone, Mail, ImageIcon } from "lucide-react"
+import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { moduleColors } from "@/lib/moduleColors"
 
 export default function SettingsPage() {
   const dispatch = useAppDispatch()
-  const settings = useAppSelector((state) => state.settings.data)
+  const settings = useAppSelector((state) => state.settings.companySettings)
   const { toast } = useToast()
 
-  const [formData, setFormData] = useState<Settings>(settings)
+  const [formData, setFormData] = useState<CompanySettings>({
+    id: 0,
+    companyName: "",
+    companyEmail: "",
+    companyPhone: "",
+    companyAddress: "",
+    companyDescription: "",
+    experienceYears: 0,
+    supportHours: "",
+    isActive: true,
+  })
+
+  useEffect(() => {
+    dispatch(fetchActiveSettings())
+  }, [dispatch])
+
+  useEffect(() => {
+    if (settings) {
+      setFormData(settings)
+    }
+  }, [settings])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    dispatch(updateSettings(formData))
-    toast({
-      title: "Paramètres mis à jour",
-      description: "Les paramètres de la boutique ont été mis à jour avec succès.",
-    })
+    dispatch(updateSettings({ id: formData.id, settings: formData }))
+      .unwrap()
+      .then(() => {
+        toast({
+          title: "Paramètres mis à jour",
+          description: "Les paramètres de la boutique ont été mis à jour avec succès.",
+        })
+      })
+      .catch((error) => {
+        toast({
+          title: "Erreur",
+          description: error || "Impossible de mettre à jour les paramètres.",
+          variant: "destructive",
+        })
+      })
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page Header */}
-      <div>
-        <h1 className="text-3xl font-serif font-bold text-balance">Paramètres</h1>
-        <p className="text-muted-foreground mt-1">Gérez les informations de votre boutique</p>
-      </div>
+      <ModuleHeader
+        title="Paramètres"
+        description="Gérez les informations de votre boutique"
+        icon={SettingsIcon}
+        gradient={moduleColors.settings.bg}
+      />
 
       {/* Settings Form */}
-      <Card>
+      <Card className="border-2">
+        <div className={`h-2 bg-gradient-to-r ${moduleColors.settings.bg}`} />
         <CardHeader>
-          <CardTitle>Informations de la boutique</CardTitle>
-          <CardDescription>Mettez à jour les informations générales de votre boutique</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className={`p-2.5 rounded-xl bg-gradient-to-br ${moduleColors.settings.bg}`}>
+              <Store className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <CardTitle className="text-xl">Informations de la boutique</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground/70">Mettez à jour les informations de votre boutique</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Store Name */}
-            <div className="space-y-2">
-              <Label htmlFor="storeName" className="flex items-center gap-2">
-                <Store className="h-4 w-4" />
+            <div className="space-y-3">
+              <Label htmlFor="storeName" className="flex items-center gap-2 text-sm font-semibold">
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                  <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                </div>
                 Nom de la boutique
               </Label>
               <Input
                 id="storeName"
-                value={formData.storeName}
-                onChange={(e) => setFormData({ ...formData, storeName: e.target.value })}
+                value={formData.companyName}
+                onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                className="h-12 rounded-xl border-2"
                 required
               />
             </div>
 
-            <Separator />
+            <Separator className="my-6" />
 
             {/* Logo */}
-            <div className="space-y-2">
-              <Label htmlFor="logo" className="flex items-center gap-2">
-                <ImageIcon className="h-4 w-4" />
-                URL du logo
+            <div className="space-y-3">
+              <Label htmlFor="logo" className="flex items-center gap-2 text-sm font-semibold">
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                  <ImageIcon className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                </div>
+                Description
               </Label>
               <Input
                 id="logo"
-                value={formData.logo}
-                onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
-                placeholder="/logo.png"
+                value={formData.companyDescription || ""}
+                onChange={(e) => setFormData({ ...formData, companyDescription: e.target.value })}
+                placeholder="Description de l'entreprise"
+                className="h-12 rounded-xl border-2"
               />
-              <p className="text-xs text-muted-foreground">URL de l'image du logo de votre boutique</p>
+              <p className="text-xs text-muted-foreground ml-8">Description de votre entreprise</p>
             </div>
 
-            <Separator />
+            <Separator className="my-6" />
 
             {/* Address */}
-            <div className="space-y-2">
-              <Label htmlFor="address" className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
+            <div className="space-y-3">
+              <Label htmlFor="address" className="flex items-center gap-2 text-sm font-semibold">
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                  <MapPin className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                </div>
                 Adresse
               </Label>
               <Input
                 id="address"
-                value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                value={formData.companyAddress || ""}
+                onChange={(e) => setFormData({ ...formData, companyAddress: e.target.value })}
+                className="h-12 rounded-xl border-2"
                 required
               />
             </div>
 
-            <Separator />
+            <Separator className="my-6" />
 
             {/* Contact Information */}
             <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="flex items-center gap-2">
-                  <Phone className="h-4 w-4" />
+              <div className="space-y-3">
+                <Label htmlFor="phone" className="flex items-center gap-2 text-sm font-semibold">
+                  <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                    <Phone className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                  </div>
                   Téléphone
                 </Label>
                 <Input
                   id="phone"
                   type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  value={formData.companyPhone}
+                  onChange={(e) => setFormData({ ...formData, companyPhone: e.target.value })}
+                  className="h-12 rounded-xl border-2"
                   required
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email" className="flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
+              <div className="space-y-3">
+                <Label htmlFor="email" className="flex items-center gap-2 text-sm font-semibold">
+                  <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                    <Mail className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                  </div>
                   Email
                 </Label>
                 <Input
                   id="email"
                   type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  value={formData.companyEmail}
+                  onChange={(e) => setFormData({ ...formData, companyEmail: e.target.value })}
+                  className="h-12 rounded-xl border-2"
                   required
                 />
               </div>
             </div>
 
-            <Separator />
+            <Separator className="my-6" />
 
             {/* Submit Button */}
             <div className="flex justify-end">
-              <Button type="submit" size="lg">
+              <Button type="submit" size="lg" className="gap-2">
+                <Save className="h-4 w-4" />
                 Enregistrer les modifications
               </Button>
             </div>
@@ -137,31 +195,52 @@ export default function SettingsPage() {
       </Card>
 
       {/* Preview Card */}
-      <Card>
+      <Card className="border-2 bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800">
+        <div className={`h-2 bg-gradient-to-r ${moduleColors.settings.bg}`} />
         <CardHeader>
-          <CardTitle>Aperçu</CardTitle>
-          <CardDescription>Aperçu des informations de votre boutique</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className={`p-2.5 rounded-xl bg-gradient-to-br ${moduleColors.settings.bg}`}>
+              <ImageIcon className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <CardTitle className="text-xl">Aperçu</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground/70">Informations de votre boutique</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <div className="h-16 w-16 bg-muted rounded-lg flex items-center justify-center">
-                <Store className="h-8 w-8 text-muted-foreground" />
+              <div className={`h-20 w-20 rounded-2xl bg-gradient-to-br ${moduleColors.settings.bg} flex items-center justify-center shadow-lg`}>
+                <Store className="h-10 w-10 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-serif font-semibold">{formData.storeName}</h3>
-                <p className="text-sm text-muted-foreground">{formData.address}</p>
+                <h3 className="text-2xl font-serif font-bold text-slate-900 dark:text-slate-50">{formData.companyName}</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  {formData.companyAddress}
+                </p>
               </div>
             </div>
             <Separator />
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">{formData.phone}</span>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-700/50">
+                <div className="p-2 rounded-lg bg-white dark:bg-slate-800">
+                  <Phone className="h-5 w-5 text-slate-600 dark:text-slate-300" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Téléphone</p>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">{formData.companyPhone}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">{formData.email}</span>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-700/50">
+                <div className="p-2 rounded-lg bg-white dark:bg-slate-800">
+                  <Mail className="h-5 w-5 text-slate-600 dark:text-slate-300" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Email</p>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">{formData.companyEmail}</span>
+                </div>
               </div>
             </div>
           </div>

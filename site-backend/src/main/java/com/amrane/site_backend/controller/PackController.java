@@ -88,20 +88,22 @@ public class PackController {
     }
     
     @PostMapping
-    public ResponseEntity<Pack> createPack(@Valid @RequestBody Pack pack) {
+    public ResponseEntity<PackDTO> createPack(@Valid @RequestBody Pack pack) {
         try {
             Pack createdPack = packService.createPack(pack);
-            return ResponseEntity.status(HttpStatus.CREATED).body(createdPack);
+            PackDTO dto = mappingService.toPackDTO(createdPack);
+            return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().build();
         }
     }
     
     @PutMapping("/{id}")
-    public ResponseEntity<Pack> updatePack(@PathVariable Long id, @Valid @RequestBody Pack packDetails) {
+    public ResponseEntity<PackDTO> updatePack(@PathVariable Long id, @Valid @RequestBody Pack packDetails) {
         try {
             Pack updatedPack = packService.updatePack(id, packDetails);
-            return ResponseEntity.ok(updatedPack);
+            PackDTO dto = mappingService.toPackDTO(updatedPack);
+            return ResponseEntity.ok(dto);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
@@ -118,35 +120,38 @@ public class PackController {
     }
     
     @PostMapping("/{id}/products/{productId}")
-    public ResponseEntity<Pack> addProductToPack(
+    public ResponseEntity<PackDTO> addProductToPack(
             @PathVariable Long id,
             @PathVariable Long productId,
             @RequestParam(defaultValue = "1") Integer quantity) {
         try {
             Pack pack = packService.addProductToPack(id, productId, quantity);
-            return ResponseEntity.ok(pack);
+            PackDTO dto = mappingService.toPackDTO(pack);
+            return ResponseEntity.ok(dto);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
     }
     
     @DeleteMapping("/{id}/products/{productId}")
-    public ResponseEntity<Pack> removeProductFromPack(
+    public ResponseEntity<PackDTO> removeProductFromPack(
             @PathVariable Long id,
             @PathVariable Long productId) {
         try {
             Pack pack = packService.removeProductFromPack(id, productId);
-            return ResponseEntity.ok(pack);
+            PackDTO dto = mappingService.toPackDTO(pack);
+            return ResponseEntity.ok(dto);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
     }
     
     @PutMapping("/{id}/toggle")
-    public ResponseEntity<Pack> togglePackAvailability(@PathVariable Long id) {
+    public ResponseEntity<PackDTO> togglePackAvailability(@PathVariable Long id) {
         try {
             Pack pack = packService.togglePackAvailability(id);
-            return ResponseEntity.ok(pack);
+            PackDTO dto = mappingService.toPackDTO(pack);
+            return ResponseEntity.ok(dto);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
