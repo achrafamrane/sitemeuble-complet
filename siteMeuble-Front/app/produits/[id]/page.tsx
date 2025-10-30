@@ -31,11 +31,31 @@ export default function ProductDetailsPage() {
   const { items: products, loading, error } = useSelector((state: RootState) => state.products)
   const product = useSelector((state: RootState) => selectProductById(state, productId))
   
-  // Debug logging for delivery company
+  // Debug logging for product data including promotions
   useEffect(() => {
     if (product) {
-      console.log('Product delivery company:', product.deliveryCompany)
+      console.group('🔍 Product Debug Information')
+      console.log('Product ID:', product.id)
+      console.log('Product Name:', product.name)
+      console.log('Product Price:', product.price, 'DA')
+      console.log('Delivery Company:', product.deliveryCompany)
+      
+      console.group('💰 Promotion Information')
+      console.log('Has Promotion:', product.hasPromotion)
+      if (product.hasPromotion) {
+        console.log('Promotion Type:', product.promotionType)
+        console.log('Promotion Discount:', product.promotionDiscount, product.promotionType === 'PERCENTAGE' ? '%' : 'DA')
+        console.log('Promotion Amount:', product.promotionAmount, 'DA')
+        console.log('Original Price:', product.price, 'DA')
+        console.log('Promotional Price:', product.promotionalPrice, 'DA')
+        console.log('Savings:', product.promotionAmount, 'DA', `(${((product.promotionAmount || 0) / product.price * 100).toFixed(1)}%)`)
+      } else {
+        console.log('No active promotion for this product')
+      }
+      console.groupEnd()
+      
       console.log('Full product data:', product)
+      console.groupEnd()
     }
   }, [product])
   const reviewStatistics = useSelector((state: RootState) => selectReviewStatistics(state))
@@ -167,31 +187,85 @@ export default function ProductDetailsPage() {
     )
   }
 
-  if (error) {
+  const isEmptyState = error && (error.includes("404") || error.includes("not found"))
+
+  if (error && !isEmptyState) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-500">
-        {t("common.errorLoadingProduct")}: {error}
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <ShoppingCart className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger ce produit. Veuillez vérifier votre connexion internet.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <Button 
+                onClick={() => window.location.reload()} 
+                className="bg-red-500 hover:bg-red-600 text-white"
+              >
+                Réessayer
+              </Button>
+              <Button 
+                onClick={() => router.push("/produits")}
+                variant="outline"
+              >
+                Retour aux produits
+              </Button>
+            </div>
+          </div>
+        </motion.div>
       </div>
     )
   }
 
   if (!product) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center py-12">
-        <div className="text-gray-400 mb-4">
-          <ShoppingCart className="w-16 h-16 mx-auto" />
-        </div>
-        <h3 className="text-xl font-semibold text-gray-900 mb-2">{t("common.noProductsFound")}</h3>
-        <p className="text-gray-600 mb-4">{t("common.tryDifferentFilters")}</p>
-        <Button onClick={() => router.push("/produits")} variant="outline">
-          {t("common.backToProducts")}
-        </Button>
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-200 rounded-2xl p-10 max-w-lg mx-auto shadow-lg">
+            <div className="text-gray-300 mb-6">
+              <ShoppingCart className="w-24 h-24 mx-auto" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-4">Produit introuvable</h1>
+            <p className="text-gray-600 mb-6">
+              Le produit que vous recherchez n'existe pas ou a été supprimé.
+            </p>
+            <Button 
+              onClick={() => router.push("/produits")}
+              className="bg-green-500 hover:bg-green-600 text-white font-semibold shadow-md"
+            >
+              <ShoppingCart className="w-4 h-4 mr-2" />
+              Voir tous les produits
+            </Button>
+          </div>
+        </motion.div>
       </div>
     )
   }
 
-  const displayPrice = product.discountPrice || product.price
-  const hasDiscount = product.discountPrice && product.discountPrice < product.price
+  // Check for active promotion first, then fallback to static discount price
+  const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
+  const displayPrice = hasActivePromotion 
+    ? (product.promotionalPrice || product.price)
+    : (product.discountPrice || product.price)
+  const hasDiscount = hasActivePromotion 
+    ? true 
+    : (product.discountPrice && product.discountPrice < product.price)
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 lg:py-12">
@@ -250,11 +324,38 @@ export default function ProductDetailsPage() {
               <span className="text-4xl font-extrabold text-yellow-600">{displayPrice.toLocaleString("fr-DZ")} DA</span>
               {hasDiscount && (
                 <Badge variant="destructive" className="text-lg px-3 py-1">
-                  {t("common.youSave")} {((1 - displayPrice / product.price) * 100).toFixed(0)}%
+                  {hasActivePromotion && product.promotionType === 'PERCENTAGE' 
+                    ? `${product.promotionDiscount}% ${t("common.off") || 'OFF'}`
+                    : `${t("common.youSave")} ${((1 - displayPrice / product.price) * 100).toFixed(0)}%`
+                  }
                 </Badge>
               )}
               
             </div>
+            
+            {/* Display promotion info if active */}
+            {hasActivePromotion && (
+              <div className="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-lg p-4 mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant="destructive" className="text-sm">
+                    {t("common.activePromotion") || "🎉 Active Promotion"}
+                  </Badge>
+                </div>
+                <div className="text-sm text-gray-700">
+                  {product.promotionType === 'PERCENTAGE' && (
+                    <p className="font-semibold">
+                      {product.promotionDiscount}% {t("common.discount") || "discount"} - 
+                      {t("common.save") || "Save"} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
+                    </p>
+                  )}
+                  {product.promotionType === 'FIXED_AMOUNT' && (
+                    <p className="font-semibold">
+                      {t("common.save") || "Save"} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="mb-6">
                           {/* Full-width Delivery Company Display */}

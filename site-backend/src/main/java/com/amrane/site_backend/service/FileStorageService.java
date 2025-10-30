@@ -93,8 +93,28 @@ public class FileStorageService {
                 // Get absolute path and resolve the file path
                 Path basePath = Paths.get(uploadDir).toAbsolutePath().normalize();
                 
+                // Extract path from URL if it's a full URL
+                String cleanPath = filePath;
+                if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+                    // Extract path after /uploads
+                    int uploadsIndex = filePath.indexOf("/uploads");
+                    if (uploadsIndex != -1) {
+                        cleanPath = filePath.substring(uploadsIndex + "/uploads".length());
+                    } else {
+                        // External URL, not our uploaded file - skip deletion
+                        System.out.println("FileStorageService: Skipping deletion of external URL: " + filePath);
+                        return;
+                    }
+                }
+                
+                // Skip placeholder images
+                if (cleanPath.contains("placeholder")) {
+                    System.out.println("FileStorageService: Skipping deletion of placeholder: " + filePath);
+                    return;
+                }
+                
                 // Remove leading slash if present
-                String cleanPath = filePath.startsWith("/") ? filePath.substring(1) : filePath;
+                cleanPath = cleanPath.startsWith("/") ? cleanPath.substring(1) : cleanPath;
                 
                 Path fullPath = basePath.resolve(cleanPath);
                 System.out.println("FileStorageService: Attempting to delete file: " + fullPath);

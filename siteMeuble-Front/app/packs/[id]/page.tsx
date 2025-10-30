@@ -15,6 +15,8 @@ import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
 import { fetchPacks } from "@/store/slices/packsSlice"
+import type { Product } from "@/store/slices/productsSlice"
+import { fetchProducts } from "@/store/slices/productsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { PACKS_COLORS, PACKS_TW_CLASSES } from "@/lib/packsColors"
@@ -28,15 +30,23 @@ export default function PackDetailsPage() {
   const router = useRouter()
 
   const { items: packs, loading, error } = useSelector((state: RootState) => state.packs)
+  const allProducts = useSelector((state: RootState) => state.products.items)
   const pack = packs.find(p => p.id === packId)
 
   const [quantity, setQuantity] = useState(1)
 
   useEffect(() => {
     if (packs.length === 0) {
-      dispatch(fetchPacks())
+      dispatch(fetchPacks({ reset: true }))
     }
   }, [dispatch, packs.length])
+
+  // Fetch products to display their images in pack details
+  useEffect(() => {
+    if (allProducts.length === 0) {
+      dispatch(fetchProducts({ page: 0, size: 1000, reset: true }))
+    }
+  }, [dispatch, allProducts.length])
 
   // Debug logging for pack data
   useEffect(() => {
@@ -68,10 +78,43 @@ export default function PackDetailsPage() {
     )
   }
 
-  if (error) {
+  const isEmptyState = error && (error.includes("404") || error.includes("not found"))
+
+  if (error && !isEmptyState) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-500">
-        {t("common.errorLoadingPack")}: {error}
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <Package className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger ce pack. Veuillez vérifier votre connexion internet.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <Button 
+                onClick={() => window.location.reload()} 
+                className="bg-red-500 hover:bg-red-600 text-white"
+              >
+                Réessayer
+              </Button>
+              <Button 
+                onClick={() => router.push("/packs")}
+                variant="outline"
+              >
+                Retour aux packs
+              </Button>
+            </div>
+          </div>
+        </motion.div>
       </div>
     )
   }
@@ -79,12 +122,29 @@ export default function PackDetailsPage() {
   if (!pack) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">{t("common.packNotFound")}</h1>
-          <Button onClick={() => router.push("/packs")}>
-            {t("common.backToPacks")}
-          </Button>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-200 rounded-2xl p-10 max-w-lg mx-auto shadow-lg">
+            <div className="text-gray-300 mb-6">
+              <Package className="w-24 h-24 mx-auto" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-4">Pack introuvable</h1>
+            <p className="text-gray-600 mb-6">
+              Le pack que vous recherchez n'existe pas ou a été supprimé.
+            </p>
+            <Button 
+              onClick={() => router.push("/packs")}
+              className="bg-purple-500 hover:bg-purple-600 text-white font-semibold shadow-md"
+            >
+              <Package className="w-4 h-4 mr-2" />
+              Voir tous les packs
+            </Button>
+          </div>
+        </motion.div>
       </div>
     )
   }
@@ -117,22 +177,43 @@ export default function PackDetailsPage() {
           className={`${PACKS_TW_CLASSES.bgCard} rounded-2xl ${PACKS_TW_CLASSES.shadowCard} overflow-hidden`}
         >
           <div className="lg:flex">
-            {/* Pack Image */}
+            {/* Pack Images: aggregate all product images in pack */}
             <div className="lg:w-1/2">
               <Carousel className="w-full">
                 <CarouselContent>
-                  <CarouselItem>
-                    <div className="relative h-96 lg:h-[500px]">
-                      <Image
-                        src={pack.image || "/placeholder.svg"}
-                        alt={pack.name}
-                        fill
-                        className="object-cover"
-                        priority
-                      />
-                    </div>
-                  </CarouselItem>
+                  {(() => {
+                    const productImages = (pack.products || [])
+                      .flatMap((productNameOrId) => {
+                        // Try to find by ID first, then by name (backend sends product names)
+                        const product = (allProducts as Product[]).find(
+                          (pr) => pr.id === productNameOrId || pr.name === productNameOrId
+                        )
+                        if (!product) return [] as string[]
+                        const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
+                        const fallback = product.image ? [product.image] : []
+                        return [...images, ...fallback]
+                      })
+                      .filter((url): url is string => Boolean(url))
+
+                    const imagesToShow = productImages.length > 0 ? productImages : [pack.image || "/placeholder.svg"]
+
+                    return imagesToShow.map((imgUrl, idx) => (
+                      <CarouselItem key={`pack-image-${idx}-${imgUrl}`}>
+                        <div className="relative h-96 lg:h-[500px]">
+                          <Image
+                            src={imgUrl || "/placeholder.svg"}
+                            alt={`${pack.name} - Image ${idx + 1}`}
+                            fill
+                            className="object-cover"
+                            priority={idx === 0}
+                          />
+                        </div>
+                      </CarouselItem>
+                    ))
+                  })()}
                 </CarouselContent>
+                <CarouselPrevious />
+                <CarouselNext />
               </Carousel>
             </div>
 

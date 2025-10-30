@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button"
 import { ArrowRight, Star, Truck, Shield, Award } from "lucide-react"
 import HeroDescription from "@/components/company/HeroDescription"
 import { useExperience } from "@/hooks/useExperience"
+import { useClientService } from "@/hooks/useClientService"
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation()
   const { experience } = useExperience()
+  const { clientService } = useClientService()
   const isRTL = i18n.language === "ar"
 
   return (
@@ -47,8 +49,14 @@ export default function HeroSection() {
             </div>
 
             <h1 className="hero-title font-bold mb-6 leading-tight">
-              <span className="text-gray-900">{t("hero.welcome")}</span>
-              <br />
+              {clientService?.companyName && (
+                <>
+                  <span className="text-gray-900">
+                    {isRTL ? `مرحباً بكم في ${clientService.companyName}` : `Bienvenue chez ${clientService.companyName}`}
+                  </span>
+                  <br />
+                </>
+              )}
               <span className="text-gradient text-4xl lg:text-5xl">{t("hero.subtitle")}</span>
             </h1>
 

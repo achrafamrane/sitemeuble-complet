@@ -1,10 +1,15 @@
 package com.amrane.site_backend.service;
 
+import com.amrane.site_backend.dto.PackCreateUpdateDTO;
+import com.amrane.site_backend.entity.DeliveryCompany;
 import com.amrane.site_backend.entity.Pack;
 import com.amrane.site_backend.entity.PackProduct;
 import com.amrane.site_backend.entity.Product;
+import com.amrane.site_backend.repository.DeliveryCompanyRepository;
 import com.amrane.site_backend.repository.PackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +27,18 @@ public class PackService {
     @Autowired
     private ProductService productService;
     
+    @Autowired
+    private FileStorageService fileStorageService;
+    
+    @Autowired
+    private DeliveryCompanyRepository deliveryCompanyRepository;
+    
     public List<Pack> getAllPacks() {
         return packRepository.findAll();
+    }
+
+    public Page<Pack> getAllPacks(Pageable pageable) {
+        return packRepository.findAll(pageable);
     }
     
     public List<Pack> getAvailablePacks() {
@@ -32,10 +47,6 @@ public class PackService {
     
     public List<Pack> getValidPacks() {
         return packRepository.findValidPacks(LocalDateTime.now());
-    }
-    
-    public List<Pack> getPacksByCategory(String category) {
-        return packRepository.findByCategoryAndAvailable(category);
     }
     
     public List<Pack> getPacksOrderBySavings() {
@@ -50,25 +61,65 @@ public class PackService {
         return packRepository.findById(id);
     }
     
-    public Pack createPack(Pack pack) {
+    public Pack createPack(PackCreateUpdateDTO dto) {
+        Pack pack = new Pack();
+        pack.setName(dto.getName());
+        pack.setDescription(dto.getDescription());
+        pack.setImage(dto.getImage());
+        pack.setOriginalPrice(dto.getOriginalPrice());
+        pack.setPackPrice(dto.getPackPrice());
+        pack.setFeatures(dto.getFeatures());
+        pack.setIsAvailable(dto.getIsAvailable() != null ? dto.getIsAvailable() : true);
+        pack.setValidUntil(dto.getValidUntil());
+        
+        // Set delivery company if provided
+        if (dto.getDeliveryCompanyId() != null) {
+            DeliveryCompany deliveryCompany = deliveryCompanyRepository.findById(dto.getDeliveryCompanyId())
+                    .orElseThrow(() -> new RuntimeException("Delivery company not found with ID: " + dto.getDeliveryCompanyId()));
+            pack.setDeliveryCompany(deliveryCompany);
+        }
+        
         Pack savedPack = packRepository.save(pack);
         initializeLazyCollections(savedPack);
         return savedPack;
     }
     
-    public Pack updatePack(Long id, Pack packDetails) {
+    public Pack updatePack(Long id, PackCreateUpdateDTO dto) {
         Pack pack = packRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + id));
         
-        pack.setName(packDetails.getName());
-        pack.setDescription(packDetails.getDescription());
-        pack.setImage(packDetails.getImage());
-        pack.setOriginalPrice(packDetails.getOriginalPrice());
-        pack.setPackPrice(packDetails.getPackPrice());
-        pack.setFeatures(packDetails.getFeatures());
-        pack.setCategory(packDetails.getCategory());
-        pack.setIsAvailable(packDetails.getIsAvailable());
-        pack.setValidUntil(packDetails.getValidUntil());
+        // Delete old image file if it's being replaced or removed
+        if (pack.getImage() != null && !pack.getImage().isEmpty()) {
+            String newImage = dto.getImage();
+            boolean imageChanged = (newImage == null || newImage.isEmpty() || !pack.getImage().equals(newImage));
+            
+            if (imageChanged) {
+                try {
+                    fileStorageService.deleteFile(pack.getImage());
+                    System.out.println("Deleted old pack image: " + pack.getImage());
+                } catch (Exception e) {
+                    System.err.println("Failed to delete old pack image: " + e.getMessage());
+                }
+            }
+        }
+        
+        pack.setName(dto.getName());
+        pack.setDescription(dto.getDescription());
+        pack.setImage(dto.getImage());
+        pack.setOriginalPrice(dto.getOriginalPrice());
+        pack.setPackPrice(dto.getPackPrice());
+        pack.setFeatures(dto.getFeatures());
+        pack.setIsAvailable(dto.getIsAvailable() != null ? dto.getIsAvailable() : true);
+        pack.setValidUntil(dto.getValidUntil());
+        
+        // Set delivery company if provided
+        if (dto.getDeliveryCompanyId() != null) {
+            DeliveryCompany deliveryCompany = deliveryCompanyRepository.findById(dto.getDeliveryCompanyId())
+                    .orElseThrow(() -> new RuntimeException("Delivery company not found with ID: " + dto.getDeliveryCompanyId()));
+            pack.setDeliveryCompany(deliveryCompany);
+        } else {
+            pack.setDeliveryCompany(null);
+        }
         
         Pack savedPack = packRepository.save(pack);
         initializeLazyCollections(savedPack);
@@ -78,6 +129,16 @@ public class PackService {
     public void deletePack(Long id) {
         Pack pack = packRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + id));
+        
+        // Delete pack image file if exists
+        if (pack.getImage() != null && !pack.getImage().isEmpty()) {
+            try {
+                fileStorageService.deleteFile(pack.getImage());
+                System.out.println("Deleted pack image: " + pack.getImage());
+            } catch (Exception e) {
+                System.err.println("Failed to delete pack image: " + e.getMessage());
+            }
+        }
         
         packRepository.delete(pack);
     }
@@ -92,12 +153,24 @@ public class PackService {
         // Initialize collections to avoid lazy loading issues
         initializeLazyCollections(pack);
         
-        PackProduct packProduct = new PackProduct();
-        packProduct.setPack(pack);
-        packProduct.setProduct(product);
-        packProduct.setQuantity(quantity != null ? quantity : 1);
+        int qtyToAdd = quantity != null && quantity > 0 ? quantity : 1;
         
-        pack.getProducts().add(packProduct);
+        // If the product already exists in the pack, increase its quantity instead of adding a duplicate
+        PackProduct existing = pack.getProducts().stream()
+                .filter(pp -> pp.getProduct() != null && pp.getProduct().getId().equals(product.getId()))
+                .findFirst()
+                .orElse(null);
+        
+        if (existing != null) {
+            int current = existing.getQuantity() != null ? existing.getQuantity() : 0;
+            existing.setQuantity(current + qtyToAdd);
+        } else {
+            PackProduct packProduct = new PackProduct();
+            packProduct.setPack(pack);
+            packProduct.setProduct(product);
+            packProduct.setQuantity(qtyToAdd);
+            pack.getProducts().add(packProduct);
+        }
         
         Pack savedPack = packRepository.save(pack);
         initializeLazyCollections(savedPack);

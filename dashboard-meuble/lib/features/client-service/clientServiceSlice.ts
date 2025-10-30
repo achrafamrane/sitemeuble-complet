@@ -60,6 +60,10 @@ export const fetchActiveClientService = createAsyncThunk(
       const service = await clientServiceApi.getActiveClientService()
       return service
     } catch (error: any) {
+      // Don't reject if no active service found (404), just return null
+      if (error.statusCode === 404) {
+        return null
+      }
       return rejectWithValue(error.message || 'Failed to fetch active client service')
     }
   }

@@ -44,12 +44,14 @@ export default function Footer() {
                   <span className="text-white font-bold text-lg">AM</span>
                 </div>
               )}
-              <div>
-                <span className="text-2xl font-bold">
-                  {mounted && clientService?.companyName ? clientService.companyName : (isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name)}
-                </span>
-                <div className="text-sm text-yellow-400">{t("hero.subtitle")}</div>
-              </div>
+              {mounted && clientService?.companyName && (
+                <div>
+                  <span className="text-2xl font-bold">
+                    {clientService.companyName}
+                  </span>
+                  <div className="text-sm text-yellow-400">{t("hero.subtitle")}</div>
+                </div>
+              )}
             </div>
             <p className="text-gray-300 leading-relaxed">
               {isRTL 
@@ -84,18 +86,18 @@ export default function Footer() {
               <p className="text-gray-300">
                 {isRTL ? "خدمة العملاء متاحة" : "Service client disponible"}
               </p>
-              <p className="text-gray-300">
-                {isRTL ? "توصيل مجاني في جميع أنحاء الجزائر" : "Livraison gratuite partout en Algérie"}
-              </p>
+              
             </div>
           </div>
         </div>
   
         <div className="border-t border-gray-800 mt-12 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
-            <p className="text-gray-400 text-sm">
-              {isRTL ? "© 2024 أمران للأثاث. جميع الحقوق محفوظة." : `© 2024 ${mounted && clientService?.companyName ? clientService.companyName : COMPANY_CONFIG.name}. Tous droits réservés.`}
-            </p>
+            {mounted && clientService?.companyName && (
+              <p className="text-gray-400 text-sm">
+                {isRTL ? `© 2024 ${clientService.companyName}. جميع الحقوق محفوظة.` : `© 2024 ${clientService.companyName}. Tous droits réservés.`}
+              </p>
+            )}
           </div>
         </div>
       </div>

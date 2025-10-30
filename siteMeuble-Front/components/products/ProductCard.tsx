@@ -23,8 +23,25 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
   const { t } = useTranslation()
   const [isHovered, setIsHovered] = useState(false)
 
-  const displayPrice = product.discountPrice || product.price || 0
-  const hasDiscount = product.discountPrice && product.discountPrice < (product.price || 0)
+  // Check for active promotion first, then fallback to static discount price
+  const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
+  const displayPrice = hasActivePromotion 
+    ? product.promotionalPrice 
+    : (product.discountPrice || product.price || 0)
+  const hasDiscount = hasActivePromotion 
+    ? true 
+    : (product.discountPrice && product.discountPrice < (product.price || 0))
+
+  // Debug log for promotion data (only when promotion exists)
+  if (hasActivePromotion && process.env.NODE_ENV === 'development') {
+    console.log(`[ProductCard] ${product.name} - Promotion:`, {
+      type: product.promotionType,
+      discount: product.promotionDiscount,
+      amount: product.promotionAmount,
+      originalPrice: product.price,
+      promotionalPrice: product.promotionalPrice
+    })
+  }
 
   const getPaymentConditionText = (conditionPaiement: string) => {
     switch (conditionPaiement) {
@@ -79,7 +96,10 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                 />
                 {hasDiscount && (
                   <Badge className="absolute top-1 left-1 z-10 bg-red-500 text-xs">
-                    -{Math.round(((product.price - displayPrice) / product.price) * 100)}%
+                    {hasActivePromotion && product.promotionType === 'PERCENTAGE'
+                      ? `-${product.promotionDiscount}%`
+                      : `-${Math.round(((product.price - displayPrice) / product.price) * 100)}%`
+                    }
                   </Badge>
                 )}
               </div>
@@ -179,7 +199,10 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
             {/* Discount Badge */}
             {hasDiscount && (
               <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600">
-                -{Math.round(((product.price - displayPrice) / product.price) * 100)}%
+                {hasActivePromotion && product.promotionType === 'PERCENTAGE'
+                  ? `-${product.promotionDiscount}%`
+                  : `-${Math.round(((product.price - displayPrice) / product.price) * 100)}%`
+                }
               </Badge>
             )}
 

@@ -18,13 +18,20 @@ import com.amrane.site_backend.entity.Product;
 import com.amrane.site_backend.entity.ProductColor;
 import com.amrane.site_backend.entity.ProductImage;
 import com.amrane.site_backend.entity.Promotion;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class MappingService {
+    
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private PromotionService promotionService;
     
     public ProductDTO toProductDTO(Product product) {
         if (product == null) return null;
@@ -73,6 +80,42 @@ public class MappingService {
         // Debug logging for delivery company
         System.out.println("MappingService: Product '" + product.getName() + "' delivery company: " + 
                           (product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : "NULL"));
+        
+        // Calculate and add promotion information
+        try {
+            Long categoryId = product.getCategory() != null ? product.getCategory().getId() : null;
+            BigDecimal currentPrice = product.getPrice();
+            
+            System.out.println("MappingService: Calculating promotion for product ID: " + product.getId() + 
+                              ", Category ID: " + categoryId + ", Price: " + currentPrice);
+            
+            Optional<Promotion> bestPromotion = promotionService.getBestPromotionForProduct(product.getId(), categoryId, currentPrice);
+            
+            if (bestPromotion.isPresent()) {
+                Promotion promotion = bestPromotion.get();
+                dto.setHasPromotion(true);
+                dto.setPromotionType(promotion.getType().name());
+                dto.setPromotionDiscount(promotion.getDiscount());
+                
+                // Calculate promotion amount and promotional price based on current price
+                BigDecimal promotionAmount = promotionService.calculatePromotionAmount(promotion, currentPrice);
+                BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(promotion, currentPrice);
+                
+                dto.setPromotionAmount(promotionAmount);
+                dto.setPromotionalPrice(promotionalPrice);
+                
+                System.out.println("MappingService: Product '" + product.getName() + "' has promotion: " + 
+                                  promotion.getType() + " - " + promotion.getDiscount() + 
+                                  ", Amount: " + promotionAmount + ", Promotional Price: " + promotionalPrice);
+            } else {
+                dto.setHasPromotion(false);
+                System.out.println("MappingService: No promotion found for product '" + product.getName() + "'");
+            }
+        } catch (Exception e) {
+            System.err.println("Error calculating promotion for product '" + product.getName() + "': " + e.getMessage());
+            e.printStackTrace();
+            dto.setHasPromotion(false);
+        }
         
         return dto;
     }
@@ -138,10 +181,38 @@ public class MappingService {
         dto.setSavings(pack.getSavings());
         dto.setFeatures(pack.getFeatures() != null && !pack.getFeatures().isEmpty() ?
                        List.of(pack.getFeatures().split("\n")) : null);
-        dto.setCategory(pack.getCategory());
         dto.setIsAvailable(pack.getIsAvailable());
         dto.setValidUntil(pack.getValidUntil());
         dto.setDeliveryCompany(pack.getDeliveryCompany() != null ? pack.getDeliveryCompany().getName() : null);
+        
+        // Calculate and add promotion information
+        try {
+            BigDecimal currentPrice = pack.getPackPrice();
+            Optional<Promotion> bestPromotion = promotionService.getBestPromotionForPack(currentPrice);
+            
+            if (bestPromotion.isPresent()) {
+                Promotion promotion = bestPromotion.get();
+                dto.setHasPromotion(true);
+                dto.setPromotionType(promotion.getType().name());
+                dto.setPromotionDiscount(promotion.getDiscount());
+                
+                // Calculate promotion amount and promotional price based on pack price
+                BigDecimal promotionAmount = promotionService.calculatePromotionAmount(promotion, currentPrice);
+                BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(promotion, currentPrice);
+                
+                dto.setPromotionAmount(promotionAmount);
+                dto.setPromotionalPrice(promotionalPrice);
+                
+                System.out.println("MappingService: Pack '" + pack.getName() + "' has promotion: " + 
+                                  promotion.getType() + " - " + promotion.getDiscount() + 
+                                  ", Amount: " + promotionAmount + ", Promotional Price: " + promotionalPrice);
+            } else {
+                dto.setHasPromotion(false);
+            }
+        } catch (Exception e) {
+            System.err.println("Error calculating promotion for pack: " + e.getMessage());
+            dto.setHasPromotion(false);
+        }
         
         return dto;
     }

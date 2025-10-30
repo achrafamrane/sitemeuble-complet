@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
-import { Search, Filter, Grid, List } from "lucide-react"
+import { Search, Filter, Grid, List, Package } from "lucide-react"
 import type { RootState, AppDispatch } from "@/store/store"
 import { fetchProducts } from "@/store/slices/productsSlice"
 import { addToCart } from "@/store/slices/cartSlice"
@@ -94,15 +94,39 @@ export default function HomePage() {
     )
   }
 
-  if (error) {
+  const isEmptyState = error && (
+    error.includes("404") || 
+    error.includes("No products") || 
+    products.length === 0
+  )
+
+  if (error && !isEmptyState) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <p className="text-red-500 mb-4">{t("common.errorLoadingProducts")}</p>
-          <Button onClick={() => dispatch(fetchProducts({ page: 0, size: 50, reset: true }))}>
-            {t("common.tryAgain")}
-          </Button>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <Package className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger le contenu. Veuillez vérifier votre connexion internet.
+            </p>
+            <Button 
+              onClick={() => window.location.reload()} 
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              Réessayer
+            </Button>
+          </div>
+        </motion.div>
       </div>
     )
   }

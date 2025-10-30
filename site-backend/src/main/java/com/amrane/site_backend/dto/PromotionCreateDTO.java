@@ -22,7 +22,6 @@ public class PromotionCreateDTO {
     @NotBlank(message = "La description est obligatoire")
     private String description;
     
-    @NotBlank(message = "L'image est obligatoire")
     private String image;
     
     @NotNull(message = "Le type de promotion est obligatoire")
@@ -46,6 +45,8 @@ public class PromotionCreateDTO {
     
     @NotNull(message = "La portée de la promotion est obligatoire")
     private Promotion.PromotionScope scope;
+    
+    private Boolean isActive = true;
     
     // For SPECIFIC_CATEGORIES scope
     private List<Long> categoryIds;

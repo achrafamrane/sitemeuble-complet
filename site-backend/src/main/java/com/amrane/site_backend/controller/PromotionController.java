@@ -205,6 +205,7 @@ public class PromotionController {
             promotion.setValidUntil(promotionDTO.getValidUntil());
             promotion.setMinOrderAmount(promotionDTO.getMinOrderAmount());
             promotion.setScope(promotionDTO.getScope());
+            promotion.setIsActive(promotionDTO.getIsActive() != null ? promotionDTO.getIsActive() : true);
             
             // Create promotion with scope
             Promotion createdPromotion = promotionService.createPromotionWithScope(
@@ -231,5 +232,75 @@ public class PromotionController {
             return ResponseEntity.ok(responseDTO);
         }
         return ResponseEntity.notFound().build();
+    }
+    
+    @GetMapping("/debug/product/{productId}")
+    public ResponseEntity<java.util.Map<String, Object>> debugProductPromotions(@PathVariable Long productId) {
+        try {
+            java.util.Map<String, Object> debugInfo = new java.util.HashMap<>();
+            
+            // Get all active promotions for ALL_PRODUCTS
+            List<Promotion> allProductsPromos = promotionService.getActivePromotionsForAllProducts();
+            debugInfo.put("allProductsPromotions", allProductsPromos.size());
+            debugInfo.put("allProductsPromotionsList", allProductsPromos.stream()
+                .map(p -> "ID: " + p.getId() + " - " + p.getTitle() + " (" + p.getType() + ": " + p.getDiscount() + ")")
+                .toList());
+            
+            // Get promotions for specific product (from promotion_products table)
+            List<Promotion> specificProductPromos = promotionService.getActivePromotionsForProduct(productId);
+            debugInfo.put("specificProductPromotions", specificProductPromos.size());
+            debugInfo.put("specificProductPromotionsList", specificProductPromos.stream()
+                .map(p -> {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("ID: ").append(p.getId()).append(" - ");
+                    sb.append(p.getTitle()).append(" (");
+                    sb.append("Scope: ").append(p.getScope()).append(", ");
+                    sb.append("Type: ").append(p.getType()).append(", ");
+                    sb.append("Discount: ").append(p.getDiscount()).append(")");
+                    return sb.toString();
+                })
+                .toList());
+            
+            // Get all applicable promotions
+            List<Promotion> allApplicable = promotionService.getApplicablePromotionsForProduct(productId);
+            debugInfo.put("totalApplicablePromotions", allApplicable.size());
+            debugInfo.put("applicablePromotionsList", allApplicable.stream()
+                .map(p -> "ID: " + p.getId() + " - " + p.getTitle() + " (Scope: " + p.getScope() + ", Type: " + p.getType() + ", Discount: " + p.getDiscount() + ")")
+                .toList());
+            
+            // Check all promotions and their linked products
+            List<Promotion> allActivePromotions = promotionService.getActivePromotions();
+            java.util.List<String> allPromotionsDebug = new java.util.ArrayList<>();
+            for (Promotion promo : allActivePromotions) {
+                StringBuilder sb = new StringBuilder();
+                sb.append("Promotion ID: ").append(promo.getId());
+                sb.append(" | Title: ").append(promo.getTitle());
+                sb.append(" | Scope: ").append(promo.getScope());
+                sb.append(" | Type: ").append(promo.getType());
+                sb.append(" | Discount: ").append(promo.getDiscount());
+                
+                try {
+                    if (promo.getApplicableProducts() != null) {
+                        sb.append(" | Linked Products: [");
+                        sb.append(promo.getApplicableProducts().stream()
+                            .map(prod -> prod.getId().toString())
+                            .collect(java.util.stream.Collectors.joining(", ")));
+                        sb.append("]");
+                    }
+                } catch (Exception e) {
+                    sb.append(" | Linked Products: Error loading");
+                }
+                
+                allPromotionsDebug.add(sb.toString());
+            }
+            debugInfo.put("allActivePromotionsWithProducts", allPromotionsDebug);
+            
+            return ResponseEntity.ok(debugInfo);
+        } catch (Exception e) {
+            java.util.Map<String, Object> errorInfo = new java.util.HashMap<>();
+            errorInfo.put("error", e.getMessage());
+            errorInfo.put("stackTrace", java.util.Arrays.toString(e.getStackTrace()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorInfo);
+        }
     }
 }

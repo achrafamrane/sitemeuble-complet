@@ -112,6 +112,20 @@ export const searchCategories = createAsyncThunk(
   }
 )
 
+export const recalculateProductCounts = createAsyncThunk(
+  'categories/recalculateProductCounts',
+  async (_, { rejectWithValue, dispatch }) => {
+    try {
+      const result = await categoriesApi.recalculateProductCounts()
+      // After recalculating, fetch the updated categories
+      await dispatch(fetchCategories())
+      return result
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to recalculate product counts')
+    }
+  }
+)
+
 const categoriesSlice = createSlice({
   name: "categories",
   initialState,
@@ -215,6 +229,19 @@ const categoriesSlice = createSlice({
       state.items = action.payload
     })
     builder.addCase(searchCategories.rejected, (state, action) => {
+      state.loading = false
+      state.error = action.payload as string
+    })
+
+    // Recalculate product counts
+    builder.addCase(recalculateProductCounts.pending, (state) => {
+      state.loading = true
+      state.error = null
+    })
+    builder.addCase(recalculateProductCounts.fulfilled, (state) => {
+      state.loading = false
+    })
+    builder.addCase(recalculateProductCounts.rejected, (state, action) => {
       state.loading = false
       state.error = action.payload as string
     })

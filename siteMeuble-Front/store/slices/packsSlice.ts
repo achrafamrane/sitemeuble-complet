@@ -10,10 +10,15 @@ export interface Pack {
   packPrice: number
   savings: number
   features: string[]
-  category: string
   isAvailable: boolean
   validUntil?: string
   deliveryCompany?: string
+  // Promotion fields
+  hasPromotion?: boolean
+  promotionType?: string
+  promotionDiscount?: number
+  promotionAmount?: number
+  promotionalPrice?: number
 }
 
 interface PacksState {
@@ -44,7 +49,7 @@ export const fetchPacks = createAsyncThunk(
   "packs/fetchPacks", 
   async ({ page = 0, size = 10, reset = false }: { page?: number; size?: number; reset?: boolean } = {}) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/packs?page=${page}&size=${size}`)
+      const response = await fetch(`${API_BASE_URL}/packs/page?page=${page}&size=${size}`)
       
       if (!response.ok) {
         throw new Error(`Failed to fetch packs: ${response.status} ${response.statusText}`)
@@ -65,10 +70,15 @@ export const fetchPacks = createAsyncThunk(
           packPrice: typeof item.packPrice === 'number' && item.packPrice >= 0 ? item.packPrice : 0,
           savings: typeof item.savings === 'number' && item.savings >= 0 ? item.savings : 0,
           features: Array.isArray(item.features) ? item.features : [],
-          category: item.category || 'Uncategorized',
           isAvailable: Boolean(item.isAvailable),
           validUntil: item.validUntil || undefined,
           deliveryCompany: item.deliveryCompany || undefined,
+          // Promotion fields
+          hasPromotion: item.hasPromotion || false,
+          promotionType: item.promotionType || undefined,
+          promotionDiscount: typeof item.promotionDiscount === 'number' ? item.promotionDiscount : undefined,
+          promotionAmount: typeof item.promotionAmount === 'number' ? item.promotionAmount : undefined,
+          promotionalPrice: typeof item.promotionalPrice === 'number' ? item.promotionalPrice : undefined,
         }
       })
       
@@ -102,11 +112,16 @@ const packsSlice = createSlice({
         state.loading = false
         const { packs, paginationInfo } = action.payload
         
-        if (paginationInfo.reset) {
-          state.items = packs
-        } else {
-          state.items = [...state.items, ...packs]
+        const mergedItems = paginationInfo.reset
+          ? packs
+          : [...state.items, ...packs]
+
+        // Deduplicate by id to avoid repeated packs across pages
+        const uniqueById = new Map<string, typeof mergedItems[number]>()
+        for (const pack of mergedItems) {
+          if (pack && pack.id) uniqueById.set(pack.id, pack)
         }
+        state.items = Array.from(uniqueById.values())
         
         state.hasMore = paginationInfo.hasMore
         state.currentPage = paginationInfo.currentPage

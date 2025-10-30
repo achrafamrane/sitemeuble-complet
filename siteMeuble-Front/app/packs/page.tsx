@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
 import { fetchPacks } from "@/store/slices/packsSlice"
+import type { Product } from "@/store/slices/productsSlice"
+import { fetchProducts } from "@/store/slices/productsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -14,17 +16,41 @@ import { Input } from "@/components/ui/input"
 import { Search, Package, Star, ShoppingCart, Eye } from "lucide-react"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { PACKS_COLORS, PACKS_TW_CLASSES } from "@/lib/packsColors"
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel"
+import type { CarouselApi } from "@/components/ui/carousel"
 
 export default function PacksPage() {
   const { t, i18n } = useTranslation()
   const isRTL = i18n.language === "ar"
   const dispatch = useDispatch<AppDispatch>()
-  const { items: packs, loading, error } = useSelector((state: RootState) => state.packs)
+  const { items: packs, loading, error, hasMore, currentPage } = useSelector((state: RootState) => state.packs)
+  const allProducts = useSelector((state: RootState) => state.products.items)
   const [searchTerm, setSearchTerm] = useState("")
 
   useEffect(() => {
-    dispatch(fetchPacks())
+    dispatch(fetchPacks({ page: 0, size: 10, reset: true }))
   }, [dispatch])
+
+  // Fetch products to display their images in pack cards
+  useEffect(() => {
+    if (allProducts.length === 0) {
+      dispatch(fetchProducts({ page: 0, size: 1000, reset: true }))
+    }
+  }, [dispatch, allProducts.length])
+
+  const handleLoadMore = useCallback(() => {
+    // Avoid duplicate loads while loading
+    if (loading) return
+    dispatch(fetchPacks({ page: currentPage + 1, size: 10, reset: false }))
+  }, [dispatch, currentPage, loading])
+
+  const { loadingRef } = useInfiniteScroll({
+    hasMore,
+    loading,
+    onLoadMore: handleLoadMore,
+    threshold: 300,
+  })
 
   const filteredPacks = packs.filter(
     (pack) =>
@@ -32,7 +58,47 @@ export default function PacksPage() {
       pack.description.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  // Empty state component
+  function PackImageCarousel({ imageUrls }: { imageUrls: string[] }) {
+    const [api, setApi] = useState<CarouselApi | null>(null)
+
+    useEffect(() => {
+      if (!api || imageUrls.length <= 1) return
+      const interval = setInterval(() => {
+        api.scrollNext()
+      }, 2500)
+      return () => clearInterval(interval)
+    }, [api, imageUrls.length])
+
+    if (imageUrls.length <= 1) {
+      const url = imageUrls[0] || "/placeholder.svg"
+      return (
+        <img
+          src={url}
+          alt="pack image"
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+      )
+    }
+
+    return (
+      <Carousel className="w-full h-full" opts={{ loop: true }} setApi={setApi}>
+        <CarouselContent>
+          {imageUrls.map((url, idx) => (
+            <CarouselItem key={`${url}-${idx}`}>
+              <img
+                src={url || "/placeholder.svg"}
+                alt={`pack image ${idx + 1}`}
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
+    )
+  }
+
   const EmptyState = () => (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -40,11 +106,40 @@ export default function PacksPage() {
       transition={{ duration: 0.6 }}
       className="text-center py-16"
     >
-      <div className="text-gray-400 mb-6">
-        <Package className="w-20 h-20 mx-auto" />
+      <div className="bg-gradient-to-br from-purple-50 to-blue-50 border-2 border-purple-200 rounded-3xl p-12 max-w-2xl mx-auto shadow-lg">
+        <div className="text-purple-400 mb-6">
+          <Package className="w-24 h-24 mx-auto" />
+        </div>
+        <h3 className="text-3xl font-bold text-gray-900 mb-4">
+          {searchTerm ? "Aucun pack trouvé" : "Aucun pack disponible"}
+        </h3>
+        <p className="text-lg text-gray-700 mb-6 max-w-xl mx-auto">
+          {searchTerm 
+            ? `Aucun pack ne correspond à votre recherche "${searchTerm}". Essayez avec d'autres mots-clés.`
+            : "Nous préparons de nouveaux packs exceptionnels pour vous. Revenez bientôt pour découvrir nos offres !"
+          }
+        </p>
+        <div className="flex gap-4 justify-center">
+          {searchTerm ? (
+            <Button 
+              onClick={() => setSearchTerm("")}
+              className="bg-purple-500 hover:bg-purple-600 text-white font-semibold shadow-md"
+            >
+              Effacer la recherche
+            </Button>
+          ) : (
+            <Button 
+              asChild
+              className="bg-purple-500 hover:bg-purple-600 text-white font-semibold shadow-md"
+            >
+              <Link href="/produits">
+                <ShoppingCart className="w-4 h-4 mr-2" />
+                Voir nos produits
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
-      <h3 className="text-2xl font-semibold text-gray-900 mb-3">{t("common.noPacksFound")}</h3>
-      <p className="text-gray-600 mb-6 max-w-md mx-auto">{t("common.tryDifferentFilters")}</p>
     </motion.div>
   )
 
@@ -56,10 +151,39 @@ export default function PacksPage() {
     )
   }
 
-  if (error) {
+  const isEmptyState = error && (
+    error.includes("404") || 
+    error.includes("No packs") || 
+    packs.length === 0
+  )
+
+  if (error && !isEmptyState) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-500">
-        {t("common.errorLoadingPacks")}: {error}
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <Package className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger les packs. Veuillez vérifier votre connexion internet.
+            </p>
+            <Button 
+              onClick={() => window.location.reload()} 
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              Réessayer
+            </Button>
+          </div>
+        </motion.div>
       </div>
     )
   }
@@ -106,11 +230,26 @@ export default function PacksPage() {
                 className={`${PACKS_TW_CLASSES.bgCard} rounded-2xl ${PACKS_TW_CLASSES.shadowCard} overflow-hidden hover:${PACKS_TW_CLASSES.shadowCardHover} transition-all duration-300`}
               >
                 <div className="relative overflow-hidden h-64">
-                  <img
-                    src={pack.image || "/placeholder.svg"}
-                    alt={pack.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
+                  {(() => {
+                    const productImages = (pack.products || [])
+                      .flatMap((productNameOrId) => {
+                        // Try to find by ID first, then by name (backend sends product names)
+                        const product = (allProducts as Product[]).find(
+                          (pr) => pr.id === productNameOrId || pr.name === productNameOrId
+                        )
+                        if (!product) return [] as string[]
+                        const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
+                        const fallback = product.image ? [product.image] : []
+                        return [...images, ...fallback]
+                      })
+                      .filter((url): url is string => Boolean(url))
+
+                    const imagesToShow = productImages.length > 0 ? productImages : [pack.image || "/placeholder.svg"]
+
+                    return (
+                      <PackImageCarousel imageUrls={imagesToShow} />
+                    )
+                  })()}
                   <div className="absolute top-4 left-4">
                     <Badge className={`${PACKS_TW_CLASSES.badgeSavings} font-bold text-lg px-3 py-1`}>
                       {t("common.youSave")} {pack.savings.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
@@ -194,6 +333,24 @@ export default function PacksPage() {
           </div>
         ) : (
           <EmptyState />
+        )}
+
+        {/* Infinite Scroll Sentinel / Manual Load More Fallback */}
+        {filteredPacks.length > 0 && (
+          <div className="mt-10 flex flex-col items-center">
+            {loading && (
+              <div className="py-6">
+                <LoadingSpinner />
+              </div>
+            )}
+            {!loading && hasMore && (
+              <Button onClick={handleLoadMore} variant="outline">
+                Charger plus
+              </Button>
+            )}
+            {/* Sentinel for IntersectionObserver */}
+            <div ref={loadingRef as any} className="h-1 w-full" />
+          </div>
         )}
       </div>
     </div>

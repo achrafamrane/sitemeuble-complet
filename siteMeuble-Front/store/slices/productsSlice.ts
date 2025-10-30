@@ -31,6 +31,12 @@ export interface Product {
   conditionPaiement?: string
   active?: boolean
   deliveryCompany?: string
+  // Promotion fields
+  hasPromotion?: boolean
+  promotionType?: string
+  promotionDiscount?: number
+  promotionAmount?: number
+  promotionalPrice?: number
 }
 
 interface ProductsState {
@@ -108,7 +114,20 @@ export const fetchProducts = createAsyncThunk(
       
       // Debug logging for API response
       console.log('API Response - First product delivery company:', products[0]?.deliveryCompany)
-      console.log('API Response - Sample product data:', products[0])
+      console.log('API Response - First product promotion data:', {
+        hasPromotion: products[0]?.hasPromotion,
+        promotionType: products[0]?.promotionType,
+        promotionDiscount: products[0]?.promotionDiscount,
+        promotionAmount: products[0]?.promotionAmount,
+        promotionalPrice: products[0]?.promotionalPrice
+      })
+      
+      // Count products with promotions
+      const productsWithPromotions = products.filter((p: any) => p.hasPromotion === true)
+      console.log(`📊 Products with promotions: ${productsWithPromotions.length} out of ${products.length}`)
+      if (productsWithPromotions.length > 0) {
+        console.log('Sample promoted product:', productsWithPromotions[0])
+      }
       
       // Convert backend data to frontend format
       const frontendProducts: Product[] = products.map((item: any, index: number) => {
@@ -145,8 +164,14 @@ export const fetchProducts = createAsyncThunk(
           storage: item.storage || '',
           idealUse: item.idealUse || '',
           conditionPaiement: item.conditionPaiement || '',
-          active: item.active !== undefined ? item.active : true, // Default to true if not provided
+          active: item.active !== undefined ? item.active : true,
           deliveryCompany: item.deliveryCompany || undefined,
+          // Promotion fields
+          hasPromotion: item.hasPromotion || false,
+          promotionType: item.promotionType || undefined,
+          promotionDiscount: typeof item.promotionDiscount === 'number' ? item.promotionDiscount : undefined,
+          promotionAmount: typeof item.promotionAmount === 'number' ? item.promotionAmount : undefined,
+          promotionalPrice: typeof item.promotionalPrice === 'number' ? item.promotionalPrice : undefined,
         };
         
         // Debug logging for mapping

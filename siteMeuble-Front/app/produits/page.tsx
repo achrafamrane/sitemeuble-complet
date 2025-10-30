@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
+import { useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
 import { Search, Package, X, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -30,6 +31,7 @@ const PAGINATION_THRESHOLD = 9
 export default function ProductsPage() {
   const dispatch = useDispatch<AppDispatch>()
   const { t, i18n } = useTranslation()
+  const searchParams = useSearchParams()
   const { 
     items: products, 
     loading, 
@@ -80,6 +82,15 @@ export default function ProductsPage() {
     // Fetch categories
     dispatch(fetchCategories())
   }, [dispatch, products.length])
+
+  // Handle URL query parameter for category filtering
+  useEffect(() => {
+    const categoryParam = searchParams.get('category')
+    if (categoryParam && categoryParam !== filters.category) {
+      dispatch(setFilters({ category: categoryParam }))
+      setLocalCurrentPage(1)
+    }
+  }, [searchParams, dispatch])
 
   // Filter and sort products
   const filteredAndSortedProducts = useMemo(() => {
@@ -273,21 +284,72 @@ export default function ProductsPage() {
     )
   }
 
-  if (error) {
+  const isEmptyState = error && (
+    error.includes("404") || 
+    error.includes("No products") || 
+    products.length === 0
+  )
+
+  if (error && !isEmptyState) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-          <div className="text-red-500 text-center">
-            <h2 className="text-xl font-semibold mb-2">{t("common.error")}</h2>
-            <p className="text-gray-600 mb-4">{error}</p>
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <Package className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger les produits. Veuillez vérifier votre connexion internet.
+            </p>
             <Button 
-              onClick={() => dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))}
-              variant="outline"
+              onClick={() => window.location.reload()} 
+              className="bg-red-500 hover:bg-red-600 text-white"
             >
-              {t("common.retry")}
+              Réessayer
             </Button>
           </div>
-        </div>
+        </motion.div>
+      </div>
+    )
+  }
+
+  if (products.length === 0 && !loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-3xl p-12 max-w-2xl mx-auto shadow-lg">
+            <div className="text-green-400 mb-6">
+              <Package className="w-24 h-24 mx-auto" />
+            </div>
+            <h3 className="text-3xl font-bold text-gray-900 mb-4">
+              Aucun produit disponible
+            </h3>
+            <p className="text-lg text-gray-700 mb-6 max-w-xl mx-auto">
+              Nous préparons de nouveaux produits exceptionnels pour vous. Revenez bientôt pour découvrir notre catalogue !
+            </p>
+            <div className="flex gap-4 justify-center">
+              <Button 
+                onClick={() => dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))}
+                className="bg-green-500 hover:bg-green-600 text-white font-semibold shadow-md"
+              >
+                Réessayer
+              </Button>
+            </div>
+          </div>
+        </motion.div>
       </div>
     )
   }

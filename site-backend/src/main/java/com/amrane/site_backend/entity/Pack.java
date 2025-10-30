@@ -45,19 +45,13 @@ public class Pack {
     @Column(name = "pack_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal packPrice;
     
-    @NotNull(message = "Les économies sont obligatoires")
     @DecimalMin(value = "0.0", message = "Les économies doivent être positives")
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(precision = 10, scale = 2)
     private BigDecimal savings;
     
     @Size(max = 1000, message = "Les caractéristiques ne peuvent pas dépasser 1000 caractères")
     @Column(columnDefinition = "TEXT")
     private String features;
-    
-    @NotBlank(message = "La catégorie est obligatoire")
-    @Size(max = 100, message = "La catégorie ne peut pas dépasser 100 caractères")
-    @Column(nullable = false)
-    private String category;
     
     @Column(name = "is_available")
     private Boolean isAvailable = true;

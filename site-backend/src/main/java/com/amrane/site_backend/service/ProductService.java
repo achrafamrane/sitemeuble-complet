@@ -37,6 +37,9 @@ public class ProductService {
     @org.springframework.context.annotation.Lazy
     private ProductImageService productImageService;
     
+    @Autowired
+    private FileStorageService fileStorageService;
+    
     @Transactional(readOnly = true)
     public Page<Product> getAllProducts(Pageable pageable) {
         Page<Product> products = productRepository.findAll(pageable);
@@ -187,6 +190,21 @@ public class ProductService {
         Category category = categoryService.getCategoryEntityById(productDetails.getCategory().getId())
                 .orElseThrow(() -> new RuntimeException("Catégorie non trouvée"));
         
+        // Delete old main image file if it's being replaced or removed
+        if (product.getImage() != null && !product.getImage().isEmpty()) {
+            String newImage = productDetails.getImage();
+            boolean imageChanged = (newImage == null || newImage.isEmpty() || !product.getImage().equals(newImage));
+            
+            if (imageChanged) {
+                try {
+                    fileStorageService.deleteFile(product.getImage());
+                    System.out.println("Deleted old product main image: " + product.getImage());
+                } catch (Exception e) {
+                    System.err.println("Failed to delete old product main image: " + e.getMessage());
+                }
+            }
+        }
+        
         product.setName(productDetails.getName());
         product.setDescription(productDetails.getDescription());
         product.setPrice(productDetails.getPrice());
@@ -242,6 +260,21 @@ public class ProductService {
         // Récupérer la catégorie par slug
         Category category = categoryService.getCategoryEntityBySlug(dto.getCategory())
                 .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec le slug: " + dto.getCategory()));
+        
+        // Delete old main image file if it's being replaced or removed
+        if (product.getImage() != null && !product.getImage().isEmpty()) {
+            String newImage = dto.getImage();
+            boolean imageChanged = (newImage == null || newImage.isEmpty() || !product.getImage().equals(newImage));
+            
+            if (imageChanged) {
+                try {
+                    fileStorageService.deleteFile(product.getImage());
+                    System.out.println("Deleted old product main image: " + product.getImage());
+                } catch (Exception e) {
+                    System.err.println("Failed to delete old product main image: " + e.getMessage());
+                }
+            }
+        }
         
         // Mettre à jour les champs
         product.setName(dto.getName());

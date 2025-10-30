@@ -59,12 +59,14 @@ export default function Header() {
                 <span className="text-white font-bold text-lg">AM</span>
               </div>
             )}
-            <div>
-              <span className="text-2xl font-bold text-gray-900">
-                {mounted && clientService?.companyName ? clientService.companyName : (isRTL ? "أمران للأثاث" : COMPANY_CONFIG.name)}
-              </span>
-              <div className="text-xs text-yellow-600 font-medium">{t("hero.subtitle")}</div>
-            </div>
+            {mounted && clientService?.companyName && (
+              <div>
+                <span className="text-2xl font-bold text-gray-900">
+                  {clientService.companyName}
+                </span>
+                <div className="text-xs text-yellow-600 font-medium">{t("hero.subtitle")}</div>
+              </div>
+            )}
           </Link>
 
           {/* Desktop Navigation */}

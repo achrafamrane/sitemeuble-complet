@@ -63,7 +63,6 @@ export default function PacksPage() {
     name: "",
     description: "",
     image: "",
-    category: "",
     originalPrice: "",
     packPrice: "",
     features: "",
@@ -108,7 +107,6 @@ export default function PacksPage() {
         name: pack.name,
         description: pack.description,
         image: pack.image,
-        category: pack.category,
         originalPrice: pack.originalPrice.toString(),
         packPrice: pack.packPrice.toString(),
         features: Array.isArray(pack.features) ? pack.features.join('\n') : (pack.features || ""),
@@ -123,7 +121,6 @@ export default function PacksPage() {
         name: "",
         description: "",
         image: "",
-        category: "",
         originalPrice: "",
         packPrice: "",
         features: "",
@@ -143,8 +140,8 @@ export default function PacksPage() {
     const packData: PackCreateUpdateDTO = {
       name: formData.name,
       description: formData.description,
-      image: formData.image || "https://via.placeholder.com/400",
-      category: formData.category,
+      // Use a placeholder image if no image is provided
+      image: formData.image.trim() || "https://via.placeholder.com/600x400?text=No+Image",
       originalPrice: Number.parseFloat(formData.originalPrice),
       packPrice: Number.parseFloat(formData.packPrice),
       features: formData.features.trim() ? formData.features : undefined,
@@ -297,26 +294,6 @@ export default function PacksPage() {
                       onChange={(e) => setFormData({ ...formData, image: e.target.value })}
                       placeholder="https://example.com/image.jpg"
                     />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="category">Catégorie *</Label>
-                    <Select
-                      value={formData.category}
-                      onValueChange={(value) => setFormData({ ...formData, category: value })}
-                      required
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionnez une catégorie" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category.id} value={category.name}>
-                            {category.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </div>
 
                   <div className="space-y-2">
@@ -516,10 +493,34 @@ export default function PacksPage() {
                         )}
                       </div>
                       <CardDescription className="mt-1 text-xs text-muted-foreground/70 line-clamp-2">{pack.description}</CardDescription>
+                      {/* Product Images Grid */}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {pack.products
+                          .map((productNameOrId) =>
+                            products.find(
+                              (p) => p.id?.toString() === productNameOrId || p.name === productNameOrId
+                            )
+                          )
+                          .filter((product): product is typeof products[number] => !!product)
+                          .map((product, i) => (
+                            <img
+                              key={product.id || i}
+                              src={product.image}
+                              alt={product.name}
+                              className="w-10 h-10 object-cover rounded border border-muted"
+                              title={product.name}
+                            />
+                          ))}
+                        {pack.products.filter((productNameOrId) =>
+                          products.find(
+                            (p) => p.id?.toString() === productNameOrId || p.name === productNameOrId
+                          )
+                        ).length === 0 && (
+                          <span className="text-xs text-muted-foreground italic">Aucune image de produit</span>
+                        )}
+                      </div>
                     </div>
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/50 dark:to-indigo-900/50 flex items-center justify-center border border-blue-200 dark:border-blue-800 shadow-sm">
-                      <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                    </div>
+                    {/* Remove old image circle and icon here: */}
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-6">
@@ -564,12 +565,6 @@ export default function PacksPage() {
                       )}
                     </div>
                   </div>
-                  {pack.category && (
-                    <div>
-                      <p className="text-xs text-muted-foreground mb-1">Catégorie</p>
-                      <Badge variant="secondary">{pack.category}</Badge>
-                    </div>
-                  )}
                   {pack.deliveryCompany && (
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">Livraison</p>

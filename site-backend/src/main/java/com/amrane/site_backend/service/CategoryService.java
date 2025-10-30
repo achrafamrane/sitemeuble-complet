@@ -23,6 +23,9 @@ public class CategoryService {
     @org.springframework.context.annotation.Lazy
     private ProductRepository productRepository;
 
+    @Autowired
+    private FileStorageService fileStorageService;
+
     /**
      * Get all categories ordered by name
      */
@@ -110,6 +113,36 @@ public class CategoryService {
             throw new IllegalArgumentException("Category with slug '" + categoryDTO.getSlug() + "' already exists");
         }
 
+        // Delete old image file if it's being replaced or removed
+        if (existingCategory.getImage() != null && !existingCategory.getImage().isEmpty()) {
+            String newImage = categoryDTO.getImage();
+            boolean imageChanged = (newImage == null || newImage.isEmpty() || !existingCategory.getImage().equals(newImage));
+            
+            if (imageChanged) {
+                try {
+                    fileStorageService.deleteFile(existingCategory.getImage());
+                    System.out.println("Deleted old category image: " + existingCategory.getImage());
+                } catch (Exception e) {
+                    System.err.println("Failed to delete old category image: " + e.getMessage());
+                }
+            }
+        }
+        
+        // Delete old icon file if it's being replaced or removed
+        if (existingCategory.getIcon() != null && !existingCategory.getIcon().isEmpty()) {
+            String newIcon = categoryDTO.getIcon();
+            boolean iconChanged = (newIcon == null || newIcon.isEmpty() || !existingCategory.getIcon().equals(newIcon));
+            
+            if (iconChanged) {
+                try {
+                    fileStorageService.deleteFile(existingCategory.getIcon());
+                    System.out.println("Deleted old category icon: " + existingCategory.getIcon());
+                } catch (Exception e) {
+                    System.err.println("Failed to delete old category icon: " + e.getMessage());
+                }
+            }
+        }
+
         // Update fields
         existingCategory.setName(categoryDTO.getName());
         existingCategory.setDescription(categoryDTO.getDescription());
@@ -127,9 +160,31 @@ public class CategoryService {
      * Delete a category
      */
     public void deleteCategory(Long id) {
-        if (!categoryRepository.existsById(id)) {
-            throw new IllegalArgumentException("Category not found with id: " + id);
+        // Get the category to retrieve image paths before deletion
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Category not found with id: " + id));
+        
+        // Delete category image file if exists
+        if (category.getImage() != null && !category.getImage().isEmpty()) {
+            try {
+                fileStorageService.deleteFile(category.getImage());
+                System.out.println("Deleted category image: " + category.getImage());
+            } catch (Exception e) {
+                System.err.println("Failed to delete category image: " + e.getMessage());
+            }
         }
+        
+        // Delete category icon file if exists
+        if (category.getIcon() != null && !category.getIcon().isEmpty()) {
+            try {
+                fileStorageService.deleteFile(category.getIcon());
+                System.out.println("Deleted category icon: " + category.getIcon());
+            } catch (Exception e) {
+                System.err.println("Failed to delete category icon: " + e.getMessage());
+            }
+        }
+        
+        // Delete the category from database
         categoryRepository.deleteById(id);
     }
 
@@ -161,13 +216,16 @@ public class CategoryService {
      * Convert Entity to DTO
      */
     private CategoryDTO convertToDTO(Category category) {
+        // Calculate product count dynamically
+        Long activeProductCount = productRepository.countActiveProductsByCategoryId(category.getId());
+        
         return new CategoryDTO(
                 category.getId(),
                 category.getName(),
                 category.getDescription(),
                 category.getImage(),
                 category.getIcon(),
-                category.getProductCount(),
+                activeProductCount != null ? activeProductCount.intValue() : 0,
                 category.getSlug(),
                 category.getActive()
         );

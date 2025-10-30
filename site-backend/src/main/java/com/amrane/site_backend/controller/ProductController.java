@@ -180,9 +180,34 @@ public class ProductController {
     public ResponseEntity<ProductDTO> getProductById(
             @Parameter(description = "ID of the product to retrieve", required = true) 
             @PathVariable Long id) {
+        System.out.println("\n=== ProductController.getProductById ===");
+        System.out.println("ProductController: Getting product by ID: " + id);
         Optional<Product> product = productService.getProductById(id);
-        return product.map(p -> ResponseEntity.ok(mappingService.toProductDTO(p)))
-                      .orElse(ResponseEntity.notFound().build());
+        if (product.isPresent()) {
+            Product prod = product.get();
+            System.out.println("ProductController: Product found: " + prod.getName());
+            System.out.println("ProductController: Product price: " + prod.getPrice());
+            System.out.println("ProductController: Product category ID: " + (prod.getCategory() != null ? prod.getCategory().getId() : "null"));
+            
+            ProductDTO dto = mappingService.toProductDTO(prod);
+            
+            System.out.println("ProductController: ProductDTO hasPromotion: " + dto.getHasPromotion());
+            if (dto.getHasPromotion() != null && dto.getHasPromotion()) {
+                System.out.println("ProductController: Promotion details:");
+                System.out.println("  - Type: " + dto.getPromotionType());
+                System.out.println("  - Discount: " + dto.getPromotionDiscount());
+                System.out.println("  - Amount: " + dto.getPromotionAmount() + " DA");
+                System.out.println("  - Original Price: " + prod.getPrice() + " DA");
+                System.out.println("  - Promotional Price: " + dto.getPromotionalPrice() + " DA");
+            } else {
+                System.out.println("ProductController: No promotion found for this product");
+            }
+            System.out.println("=== End ProductController.getProductById ===\n");
+            
+            return ResponseEntity.ok(dto);
+        }
+        System.out.println("ProductController: Product not found with ID: " + id);
+        return ResponseEntity.notFound().build();
     }
     
     @GetMapping("/search/name")

@@ -13,7 +13,7 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Search, Clock, Gift, Package, ShoppingBag, Calendar } from "lucide-react"
+import { Search, Gift } from "lucide-react"
 import PromotionalItems from "@/components/promotions/PromotionalItems"
 
 export default function PromotionsPage() {
@@ -63,10 +63,41 @@ export default function PromotionsPage() {
     )
   }
 
-  if (error) {
+  // Check if it's a real error or just empty promotions
+  const isEmptyState = error && (
+    error.includes("404") || 
+    error.includes("No promotions") || 
+    promotions.length === 0
+  )
+
+  // Show error only if it's a real network/server error, not an empty state
+  if (error && !isEmptyState) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-500">
-        {t("common.errorLoadingPromotions")}: {error}
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <Gift className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger les promotions. Veuillez vérifier votre connexion internet.
+            </p>
+            <Button 
+              onClick={() => window.location.reload()} 
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              Réessayer
+            </Button>
+          </div>
+        </motion.div>
       </div>
     )
   }
@@ -113,7 +144,7 @@ export default function PromotionsPage() {
             <p className="text-gray-600">{t("promotions.allPromotionsDesc")}</p>
           </div>
           
-          <PromotionalItems maxHeight="h-96" searchTerm={searchTerm} />
+          <PromotionalItems searchTerm={searchTerm} itemsPerPage={12} />
         </motion.div>
       </div>
     </div>

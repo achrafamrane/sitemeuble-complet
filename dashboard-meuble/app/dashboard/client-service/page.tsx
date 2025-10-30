@@ -12,6 +12,7 @@ import {
   deactivateClientService,
   type ClientService,
 } from "@/lib/features/client-service/clientServiceSlice"
+import { API_CONFIG } from "@/lib/api/config"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -189,7 +190,7 @@ export default function ClientServicePage() {
         const uploadFormData = new FormData()
         uploadFormData.append('file', selectedImageFile)
 
-        const response = await fetch('http://localhost:8089/api/upload/logo', {
+        const response = await fetch(`${API_CONFIG.BASE_URL}/api/upload/logo`, {
           method: 'POST',
           body: uploadFormData,
         })
@@ -578,7 +579,7 @@ export default function ClientServicePage() {
                         <p className="text-xs">
                           {selectedImageFile
                             ? `Fichier: ${selectedImageFile.name} (${(selectedImageFile.size / 1024).toFixed(0)} Ko)`
-                            : formData.logoUrl.startsWith('http://localhost:8089') 
+                            : formData.logoUrl.startsWith(API_CONFIG.BASE_URL) 
                             ? 'Image téléchargée sur le serveur' 
                             : formData.logoUrl.startsWith('data:')
                             ? 'Image en base64'

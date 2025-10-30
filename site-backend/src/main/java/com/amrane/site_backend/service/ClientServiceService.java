@@ -19,6 +19,9 @@ public class ClientServiceService {
     @Autowired
     private ClientServiceRepository clientServiceRepository;
     
+    @Autowired
+    private FileStorageService fileStorageService;
+    
     /**
      * Get all client services
      */
@@ -152,6 +155,21 @@ public class ClientServiceService {
             throw new IllegalArgumentException("Une entreprise avec ce téléphone existe déjà");
         }
         
+        // Delete old logo file if it's being replaced or removed
+        if (clientService.getLogoUrl() != null && !clientService.getLogoUrl().isEmpty()) {
+            String newLogo = clientServiceDTO.getLogoUrl();
+            boolean logoChanged = (newLogo == null || newLogo.isEmpty() || !clientService.getLogoUrl().equals(newLogo));
+            
+            if (logoChanged) {
+                try {
+                    fileStorageService.deleteFile(clientService.getLogoUrl());
+                    System.out.println("Deleted old client service logo: " + clientService.getLogoUrl());
+                } catch (Exception e) {
+                    System.err.println("Failed to delete old client service logo: " + e.getMessage());
+                }
+            }
+        }
+        
         // Update fields
         clientService.setCompanyName(clientServiceDTO.getCompanyName());
         clientService.setAddress(clientServiceDTO.getAddress());
@@ -180,9 +198,21 @@ public class ClientServiceService {
      * Delete a client service
      */
     public void deleteClientService(Long id) {
-        if (!clientServiceRepository.existsById(id)) {
-            throw new IllegalArgumentException("Service client non trouvé avec l'ID: " + id);
+        // Get the client service to retrieve logo URL before deletion
+        ClientService clientService = clientServiceRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Service client non trouvé avec l'ID: " + id));
+        
+        // Delete logo file if exists
+        if (clientService.getLogoUrl() != null && !clientService.getLogoUrl().isEmpty()) {
+            try {
+                fileStorageService.deleteFile(clientService.getLogoUrl());
+                System.out.println("Deleted client service logo: " + clientService.getLogoUrl());
+            } catch (Exception e) {
+                System.err.println("Failed to delete client service logo: " + e.getMessage());
+            }
         }
+        
+        // Delete the client service from database
         clientServiceRepository.deleteById(id);
     }
     

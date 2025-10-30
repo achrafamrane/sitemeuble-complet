@@ -86,4 +86,12 @@ export async function searchCategories(query: string): Promise<CategoryDTO[]> {
   return apiFetch<CategoryDTO[]>(`${API_CONFIG.ENDPOINTS.CATEGORIES}/search?q=${encodeURIComponent(query)}`)
 }
 
+/**
+ * Recalculate product counts for all categories
+ */
+export async function recalculateProductCounts(): Promise<{ message: string }> {
+  return apiFetch<{ message: string }>(`${API_CONFIG.ENDPOINTS.CATEGORIES}/recalculate-counts`, {
+    method: 'POST',
+  })
+}
 

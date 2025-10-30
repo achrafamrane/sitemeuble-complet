@@ -32,8 +32,7 @@ public class Promotion {
     @Column(columnDefinition = "TEXT")
     private String description;
     
-    @NotBlank(message = "L'image est obligatoire")
-    @Column(nullable = false)
+    @Column(nullable = true)
     private String image;
     
     @Enumerated(EnumType.STRING)
@@ -88,8 +87,8 @@ public class Promotion {
     
     public enum PromotionType {
         PERCENTAGE("Pourcentage"),
-        FIXED("Montant fixe"),
-        SHIPPING("Livraison gratuite");
+        FIXED_AMOUNT("Montant fixe"),
+        FREE_SHIPPING("Livraison gratuite");
         
         private final String displayName;
         

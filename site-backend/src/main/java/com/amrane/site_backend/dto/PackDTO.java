@@ -21,8 +21,14 @@ public class PackDTO {
     private BigDecimal packPrice;
     private BigDecimal savings;
     private List<String> features;
-    private String category;
     private Boolean isAvailable;
     private LocalDateTime validUntil;
     private String deliveryCompany;
+    
+    // Promotion fields
+    private Boolean hasPromotion;
+    private String promotionType; // PERCENTAGE or FIXED_AMOUNT
+    private BigDecimal promotionDiscount;
+    private BigDecimal promotionAmount; // Calculated amount
+    private BigDecimal promotionalPrice; // Price after promotion
 }

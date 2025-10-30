@@ -9,6 +9,7 @@ import type { RootState, AppDispatch } from "@/store/store"
 import { fetchCategories } from "@/store/slices/categoriesSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
 import { Search, Grid3X3 } from "lucide-react"
 
 export default function CategoriesPage() {
@@ -36,7 +37,6 @@ export default function CategoriesPage() {
       )
   )
 
-  // Empty state component
   const EmptyState = () => (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -44,11 +44,40 @@ export default function CategoriesPage() {
       transition={{ duration: 0.6 }}
       className="text-center py-16"
     >
-      <div className="text-gray-400 mb-6">
-        <Grid3X3 className="w-20 h-20 mx-auto" />
+      <div className="bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-3xl p-12 max-w-2xl mx-auto shadow-lg">
+        <div className="text-blue-400 mb-6">
+          <Grid3X3 className="w-24 h-24 mx-auto" />
+        </div>
+        <h3 className="text-3xl font-bold text-gray-900 mb-4">
+          {searchTerm ? "Aucune catégorie trouvée" : "Aucune catégorie disponible"}
+        </h3>
+        <p className="text-lg text-gray-700 mb-6 max-w-xl mx-auto">
+          {searchTerm 
+            ? `Aucune catégorie ne correspond à votre recherche "${searchTerm}". Essayez avec d'autres mots-clés.`
+            : "Nous organisons nos catégories pour vous offrir la meilleure expérience. Revenez bientôt !"
+          }
+        </p>
+        <div className="flex gap-4 justify-center">
+          {searchTerm ? (
+            <Button 
+              onClick={() => setSearchTerm("")}
+              className="bg-blue-500 hover:bg-blue-600 text-white font-semibold shadow-md"
+            >
+              Effacer la recherche
+            </Button>
+          ) : (
+            <Button 
+              asChild
+              className="bg-blue-500 hover:bg-blue-600 text-white font-semibold shadow-md"
+            >
+              <Link href="/produits">
+                <Search className="w-4 h-4 mr-2" />
+                Voir tous les produits
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
-      <h3 className="text-2xl font-semibold text-gray-900 mb-3">{t("common.noCategoriesFound")}</h3>
-      <p className="text-gray-600 mb-6 max-w-md mx-auto">{t("common.tryDifferentFilters")}</p>
     </motion.div>
   )
 
@@ -60,10 +89,39 @@ export default function CategoriesPage() {
     )
   }
 
-  if (error) {
+  const isEmptyState = error && (
+    error.includes("404") || 
+    error.includes("No categories") || 
+    categories.length === 0
+  )
+
+  if (error && !isEmptyState) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-500">
-        {t("common.errorLoadingCategories")}: {error}
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center py-16 px-4"
+        >
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 max-w-md mx-auto shadow-lg">
+            <div className="text-red-400 mb-4">
+              <Grid3X3 className="w-16 h-16 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-semibold text-red-900 mb-3">
+              Erreur de connexion
+            </h3>
+            <p className="text-red-700 mb-4">
+              Impossible de charger les catégories. Veuillez vérifier votre connexion internet.
+            </p>
+            <Button 
+              onClick={() => window.location.reload()} 
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              Réessayer
+            </Button>
+          </div>
+        </motion.div>
       </div>
     )
   }
@@ -110,7 +168,7 @@ export default function CategoriesPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
               >
-                <Link href={`/produits?category=${category.id}`}>
+                <Link href={`/produits?category=${category.slug}`}>
                   <div className="group relative overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white">
                     <div className="relative overflow-hidden h-64">
                       <img

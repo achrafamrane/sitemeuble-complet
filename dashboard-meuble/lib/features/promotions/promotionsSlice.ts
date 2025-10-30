@@ -13,7 +13,7 @@ export interface Promotion {
   validUntil: string
   isActive: boolean
   minOrderAmount?: number
-  scope: 'ALL_PRODUCTS' | 'CATEGORY' | 'PRODUCT' | 'PACK'
+  scope: 'ALL_PRODUCTS' | 'SPECIFIC_CATEGORIES' | 'SPECIFIC_PRODUCTS' | 'ALL_PACKS'
   applicableCategories?: Array<{ id: number; name: string; slug: string }>
   applicableProducts?: Array<{ id: number; name: string; price: number }>
 }

@@ -39,4 +39,11 @@ public class ProductDTO {
     private Boolean active;
     private String deliveryCompany;
     private Long deliveryCompanyId;
+    
+    // Promotion fields
+    private Boolean hasPromotion;
+    private String promotionType; // PERCENTAGE or FIXED_AMOUNT
+    private BigDecimal promotionDiscount;
+    private BigDecimal promotionAmount; // Calculated amount
+    private BigDecimal promotionalPrice; // Price after promotion
 }

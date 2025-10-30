@@ -19,7 +19,6 @@ export interface PackDTO {
   packPrice: number
   savings?: number
   features?: string[]
-  category: string
   isAvailable?: boolean
   validUntil?: string
   deliveryCompany?: string
@@ -33,7 +32,6 @@ export interface PackCreateUpdateDTO {
   originalPrice: number
   packPrice: number
   features?: string
-  category: string
   isAvailable?: boolean
   validUntil?: string
   deliveryCompanyId?: number
@@ -122,12 +120,4 @@ export async function removeProductFromPack(packId: number, productId: number): 
 export async function searchPacks(name: string): Promise<PackDTO[]> {
   return apiFetch<PackDTO[]>(`${API_CONFIG.ENDPOINTS.PACKS}/search?name=${encodeURIComponent(name)}`)
 }
-
-/**
- * Get packs by category
- */
-export async function getPacksByCategory(category: string): Promise<PackDTO[]> {
-  return apiFetch<PackDTO[]>(`${API_CONFIG.ENDPOINTS.PACKS}/category/${encodeURIComponent(category)}`)
-}
-
 

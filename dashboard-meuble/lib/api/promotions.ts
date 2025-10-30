@@ -16,7 +16,7 @@ export interface PromotionDTO {
   validUntil: string
   isActive: boolean
   minOrderAmount?: number
-  scope: 'ALL_PRODUCTS' | 'CATEGORY' | 'PRODUCT' | 'PACK'
+  scope: 'ALL_PRODUCTS' | 'SPECIFIC_CATEGORIES' | 'SPECIFIC_PRODUCTS' | 'ALL_PACKS'
   applicableCategories?: Array<{ id: number; name: string; slug: string }>
   applicableProducts?: Array<{ id: number; name: string; price: number }>
 }
@@ -46,21 +46,19 @@ export async function getPromotionById(id: number): Promise<PromotionDTO> {
  * Create a new promotion
  */
 export async function createPromotion(promotion: Partial<PromotionDTO>): Promise<PromotionDTO> {
-  // If promotion has scope-specific data, use the scope endpoint
-  if (promotion.scope && (promotion.scope === 'CATEGORY' || promotion.scope === 'PRODUCT')) {
-    return apiFetch<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/create-with-scope`, {
-      method: 'POST',
-      body: JSON.stringify({
-        ...promotion,
-        categoryIds: promotion.applicableCategories?.map(c => c.id) || [],
-        productIds: promotion.applicableProducts?.map(p => p.id) || [],
-      }),
-    })
-  }
+  const payload: any = { ...promotion }
   
-  return apiFetch<PromotionDTO>(API_CONFIG.ENDPOINTS.PROMOTIONS, {
+  // Prepare the data for the create-with-scope endpoint
+  payload.categoryIds = promotion.applicableCategories?.map(c => c.id) || []
+  payload.productIds = promotion.applicableProducts?.map(p => p.id) || []
+  
+  delete payload.applicableCategories
+  delete payload.applicableProducts
+  
+  // Always use the create-with-scope endpoint as it handles all scope types
+  return apiFetch<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/create-with-scope`, {
     method: 'POST',
-    body: JSON.stringify(promotion),
+    body: JSON.stringify(payload),
   })
 }
 
@@ -68,9 +66,20 @@ export async function createPromotion(promotion: Partial<PromotionDTO>): Promise
  * Update an existing promotion
  */
 export async function updatePromotion(id: number, promotion: Partial<PromotionDTO>): Promise<PromotionDTO> {
+  const payload: any = { ...promotion }
+  
+  // If promotion has scope-specific data, prepare the data
+  if (promotion.scope && (promotion.scope === 'SPECIFIC_CATEGORIES' || promotion.scope === 'SPECIFIC_PRODUCTS')) {
+    payload.categoryIds = promotion.applicableCategories?.map(c => c.id) || []
+    payload.productIds = promotion.applicableProducts?.map(p => p.id) || []
+    
+    delete payload.applicableCategories
+    delete payload.applicableProducts
+  }
+  
   return apiFetch<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}`, {
     method: 'PUT',
-    body: JSON.stringify(promotion),
+    body: JSON.stringify(payload),
   })
 }
 

@@ -41,7 +41,7 @@ export default function CategoriesSection() {
               transition={{ duration: 0.6, delay: index * 0.1 }} // Stagger animation with delay
               viewport={{ once: true }}
             >
-              <Link href={`/categories/${category.id}`}>
+              <Link href={`/produits?category=${category.slug}`}>
                 <div className="group relative overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-105">
                   <img
                     src={category.image || "/placeholder.svg?height=300&width=300"}

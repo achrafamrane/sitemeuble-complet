@@ -37,8 +37,34 @@ export async function getAllClientServices(): Promise<ClientServiceDTO[]> {
 /**
  * Fetch active client service
  */
-export async function getActiveClientService(): Promise<ClientServiceDTO> {
-  return apiFetch<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/active`)
+export async function getActiveClientService(): Promise<ClientServiceDTO | null> {
+  const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/active`
+  
+  try {
+    const response = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    // Handle 404 silently - no active client service found
+    if (response.status === 404) {
+      return null
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.message || `HTTP error ${response.status}`)
+    }
+
+    return await response.json()
+  } catch (error) {
+    // Only throw non-404 errors
+    if (error instanceof Error && !error.message.includes('404')) {
+      throw error
+    }
+    return null
+  }
 }
 
 /**

@@ -6,7 +6,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "pack_products")
+@Table(
+    name = "pack_products",
+    uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"pack_id", "product_id"})
+    }
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

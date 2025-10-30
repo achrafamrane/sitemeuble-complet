@@ -13,7 +13,6 @@ export interface Pack {
   packPrice: number
   savings: number
   features: string[]
-  category: string
   isAvailable: boolean
   validUntil?: string
   deliveryCompany?: string
@@ -46,7 +45,6 @@ function packDtoToPack(dto: PackDTO): Pack {
     packPrice: dto.packPrice,
     savings: dto.savings || 0,
     features: dto.features || [],
-    category: dto.category,
     isAvailable: dto.isAvailable !== undefined ? dto.isAvailable : true,
     validUntil: dto.validUntil,
     deliveryCompany: dto.deliveryCompany,
@@ -98,8 +96,17 @@ export const createPack = createAsyncThunk(
       
       // Add products to pack if provided
       if (newPack.id && packData.productIds && packData.productIds.length > 0) {
+        // Deduplicate any accidental duplicates from UI state
+        const seen = new Set<number>()
         for (const { productId, quantity } of packData.productIds) {
-          await packsApi.addProductToPack(newPack.id, productId, quantity)
+          if (seen.has(productId)) continue
+          seen.add(productId)
+          try {
+            await packsApi.addProductToPack(newPack.id, productId, quantity)
+          } catch (err: any) {
+            // Continue adding the rest; backend might reject duplicates or invalid items
+            // Surface the last error by throwing after loop if needed
+          }
         }
         // Fetch the updated pack with products
         const updatedPack = await packsApi.getPackById(newPack.id)

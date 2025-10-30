@@ -1,11 +1,14 @@
 package com.amrane.site_backend.controller;
 
 import com.amrane.site_backend.dto.PackDTO;
+import com.amrane.site_backend.dto.PackCreateUpdateDTO;
 import com.amrane.site_backend.entity.Pack;
 import com.amrane.site_backend.service.PackService;
 import com.amrane.site_backend.service.MappingService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +37,14 @@ public class PackController {
                 .collect(Collectors.toList());
         return ResponseEntity.ok(packDTOs);
     }
+
+    @Operation(summary = "Get packs with pagination", description = "Returns a paginated list of packs. Supports standard Spring pageable params: page, size, sort.")
+    @GetMapping("/page")
+    public ResponseEntity<Page<PackDTO>> getPacksPage(Pageable pageable) {
+        Page<Pack> page = packService.getAllPacks(pageable);
+        Page<PackDTO> dtoPage = page.map(mappingService::toPackDTO);
+        return ResponseEntity.ok(dtoPage);
+    }
     
     @GetMapping("/available")
     public ResponseEntity<List<PackDTO>> getAvailablePacks() {
@@ -47,15 +58,6 @@ public class PackController {
     @GetMapping("/valid")
     public ResponseEntity<List<PackDTO>> getValidPacks() {
         List<Pack> packs = packService.getValidPacks();
-        List<PackDTO> packDTOs = packs.stream()
-                .map(mappingService::toPackDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(packDTOs);
-    }
-    
-    @GetMapping("/category/{category}")
-    public ResponseEntity<List<PackDTO>> getPacksByCategory(@PathVariable String category) {
-        List<Pack> packs = packService.getPacksByCategory(category);
         List<PackDTO> packDTOs = packs.stream()
                 .map(mappingService::toPackDTO)
                 .collect(Collectors.toList());
@@ -88,20 +90,22 @@ public class PackController {
     }
     
     @PostMapping
-    public ResponseEntity<PackDTO> createPack(@Valid @RequestBody Pack pack) {
+    public ResponseEntity<?> createPack(@Valid @RequestBody PackCreateUpdateDTO packDTO) {
         try {
-            Pack createdPack = packService.createPack(pack);
+            Pack createdPack = packService.createPack(packDTO);
             PackDTO dto = mappingService.toPackDTO(createdPack);
             return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of(
+                    "message", e.getMessage() != null ? e.getMessage() : "Requête invalide"
+            ));
         }
     }
     
     @PutMapping("/{id}")
-    public ResponseEntity<PackDTO> updatePack(@PathVariable Long id, @Valid @RequestBody Pack packDetails) {
+    public ResponseEntity<PackDTO> updatePack(@PathVariable Long id, @Valid @RequestBody PackCreateUpdateDTO packDTO) {
         try {
-            Pack updatedPack = packService.updatePack(id, packDetails);
+            Pack updatedPack = packService.updatePack(id, packDTO);
             PackDTO dto = mappingService.toPackDTO(updatedPack);
             return ResponseEntity.ok(dto);
         } catch (RuntimeException e) {

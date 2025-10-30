@@ -15,9 +15,6 @@ public interface PackRepository extends JpaRepository<Pack, Long> {
     @Query("SELECT p FROM Pack p WHERE p.isAvailable = true")
     List<Pack> findAvailablePacks();
     
-    @Query("SELECT p FROM Pack p WHERE p.category = :category AND p.isAvailable = true")
-    List<Pack> findByCategoryAndAvailable(@Param("category") String category);
-    
     @Query("SELECT p FROM Pack p WHERE p.isAvailable = true AND (p.validUntil IS NULL OR p.validUntil >= :now)")
     List<Pack> findValidPacks(@Param("now") LocalDateTime now);
     

@@ -4,9 +4,11 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import Image from "next/image"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { logout } from "@/lib/features/auth/authSlice"
 import { setThemeMode } from "@/lib/features/theme/themeSlice"
+import { fetchActiveClientService } from "@/lib/features/client-service/clientServiceSlice"
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -75,10 +77,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = useAppSelector((state) => state.auth.user)
   const contacts = useAppSelector((state) => state.contacts.items)
   const themeState = useAppSelector((state) => state.theme)
+  const activeService = useAppSelector((state) => state.clientService.activeService)
   const { theme, setTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const unreadContacts = contacts.filter((c) => c.status === "unread").length
+
+  useEffect(() => {
+    dispatch(fetchActiveClientService())
+  }, [dispatch])
 
   useEffect(() => {
     setTheme(themeState.mode)
@@ -129,11 +136,22 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="flex h-16 items-center gap-3 border-b border-border px-6"
         >
-          <div className="bg-gradient-primary text-primary-foreground p-2 rounded-xl shadow-lg">
-            <Sofa className="h-6 w-6" />
-          </div>
+          {activeService?.logoUrl ? (
+            <div className="relative w-10 h-10 rounded-xl overflow-hidden shadow-lg">
+              <Image
+                src={activeService.logoUrl}
+                alt={activeService.logoAltText || activeService.companyName || "Company Logo"}
+                fill
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <div className="bg-gradient-primary text-primary-foreground p-2 rounded-xl shadow-lg">
+              <Sofa className="h-6 w-6" />
+            </div>
+          )}
           <div>
-            <h1 className="text-xl font-serif font-semibold">Amrane Meuble</h1>
+            <h1 className="text-xl font-serif font-semibold">{activeService?.companyName || ""}</h1>
             <p className="text-xs text-muted-foreground">Admin Dashboard</p>
           </div>
         </motion.div>
@@ -197,11 +215,22 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0">
               <div className="flex h-16 items-center gap-3 border-b border-border px-6">
-                <div className="bg-gradient-primary text-primary-foreground p-2 rounded-xl shadow-lg">
-                  <Sofa className="h-6 w-6" />
-                </div>
+                {activeService?.logoUrl ? (
+                  <div className="relative w-10 h-10 rounded-xl overflow-hidden shadow-lg">
+                    <Image
+                      src={activeService.logoUrl}
+                      alt={activeService.logoAltText || activeService.companyName || "Company Logo"}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="bg-gradient-primary text-primary-foreground p-2 rounded-xl shadow-lg">
+                    <Sofa className="h-6 w-6" />
+                  </div>
+                )}
                 <div>
-                  <h1 className="text-xl font-serif font-semibold">Amrane Meuble</h1>
+                  <h1 className="text-xl font-serif font-semibold">{activeService?.companyName || ""}</h1>
                   <p className="text-xs text-muted-foreground">Admin Dashboard</p>
                 </div>
               </div>

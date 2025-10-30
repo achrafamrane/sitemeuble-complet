@@ -11,6 +11,9 @@ import {
   togglePromotionStatus,
   type Promotion,
 } from "@/lib/features/promotions/promotionsSlice"
+import { fetchCategories } from "@/lib/features/categories/categoriesSlice"
+import { fetchProducts } from "@/lib/features/products/productsSlice"
+import { fetchPacks } from "@/lib/features/packs/packsSlice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -43,10 +46,16 @@ import { useToast } from "@/hooks/use-toast"
 export default function PromotionsPage() {
   const dispatch = useAppDispatch()
   const { items: promotions, loading, error } = useAppSelector((state) => state.promotions)
+  const { items: categories } = useAppSelector((state) => state.categories)
+  const { items: products } = useAppSelector((state) => state.products)
+  const { items: packs } = useAppSelector((state) => state.packs)
   const { toast } = useToast()
 
   useEffect(() => {
     dispatch(fetchPromotions())
+    dispatch(fetchCategories())
+    dispatch(fetchProducts({ size: 1000 }))
+    dispatch(fetchPacks())
   }, [dispatch])
 
   useEffect(() => {
@@ -70,12 +79,16 @@ export default function PromotionsPage() {
     code: "",
     discount: "",
     type: "PERCENTAGE" as const,
-    scope: "ALL_PRODUCTS" as const,
+    scope: "ALL_PRODUCTS" as "ALL_PRODUCTS" | "SPECIFIC_CATEGORIES" | "SPECIFIC_PRODUCTS" | "ALL_PACKS",
     validFrom: "",
     validUntil: "",
     isActive: true,
     minOrderAmount: "",
   })
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("")
+  const [selectedProductId, setSelectedProductId] = useState<string>("")
+  const [selectedPackId, setSelectedPackId] = useState<string>("")
 
   const activePromotions = promotions.filter((p) => p.isActive).length
 
@@ -94,6 +107,24 @@ export default function PromotionsPage() {
         isActive: promotion.isActive,
         minOrderAmount: promotion.minOrderAmount?.toString() || "",
       })
+      
+      if (promotion.scope === "SPECIFIC_CATEGORIES" && promotion.applicableCategories && promotion.applicableCategories.length > 0) {
+        setSelectedCategoryId(promotion.applicableCategories[0].id.toString())
+      } else {
+        setSelectedCategoryId("")
+      }
+      
+      if (promotion.scope === "SPECIFIC_PRODUCTS" && promotion.applicableProducts && promotion.applicableProducts.length > 0) {
+        setSelectedProductId(promotion.applicableProducts[0].id.toString())
+      } else {
+        setSelectedProductId("")
+      }
+      
+      if (promotion.scope === "ALL_PACKS") {
+        setSelectedPackId("")
+      } else {
+        setSelectedPackId("")
+      }
     } else {
       setEditingPromotion(null)
       setFormData({
@@ -108,6 +139,9 @@ export default function PromotionsPage() {
         isActive: true,
         minOrderAmount: "",
       })
+      setSelectedCategoryId("")
+      setSelectedProductId("")
+      setSelectedPackId("")
     }
     setIsDialogOpen(true)
   }
@@ -115,17 +149,36 @@ export default function PromotionsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const promotionData = {
+    const promotionData: any = {
       title: formData.title,
       description: formData.description,
       code: formData.code,
       discount: Number.parseFloat(formData.discount),
       type: formData.type,
       scope: formData.scope,
-      validFrom: formData.validFrom,
-      validUntil: formData.validUntil,
+      validFrom: formData.validFrom ? `${formData.validFrom}T00:00:00` : undefined,
+      validUntil: formData.validUntil ? `${formData.validUntil}T23:59:59` : undefined,
       isActive: formData.isActive,
       minOrderAmount: formData.minOrderAmount ? Number.parseFloat(formData.minOrderAmount) : undefined,
+      image: "/placeholder.svg",
+    }
+
+    if (formData.scope === "SPECIFIC_CATEGORIES" && selectedCategoryId) {
+      const category = categories.find(c => c.id === Number(selectedCategoryId))
+      if (category) {
+        promotionData.applicableCategories = [{ id: category.id, name: category.name, slug: category.slug }]
+      }
+    }
+
+    if (formData.scope === "SPECIFIC_PRODUCTS" && selectedProductId) {
+      const product = products.find(p => p.id === Number(selectedProductId))
+      if (product) {
+        promotionData.applicableProducts = [{ id: product.id, name: product.name, price: product.price }]
+      }
+    }
+
+    if (formData.scope === "ALL_PACKS" && selectedPackId) {
+      promotionData.applicablePackId = Number(selectedPackId)
     }
 
     try {
@@ -278,18 +331,77 @@ export default function PromotionsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="scope">Portée *</Label>
-                <Select value={formData.scope} onValueChange={(value: any) => setFormData({ ...formData, scope: value })}>
+                <Select value={formData.scope} onValueChange={(value: any) => {
+                  setFormData({ ...formData, scope: value })
+                  setSelectedCategoryId("")
+                  setSelectedProductId("")
+                  setSelectedPackId("")
+                }}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL_PRODUCTS">Tous les produits</SelectItem>
-                    <SelectItem value="CATEGORY">Catégorie</SelectItem>
-                    <SelectItem value="PRODUCT">Produit</SelectItem>
-                    <SelectItem value="PACK">Pack</SelectItem>
+                    <SelectItem value="SPECIFIC_CATEGORIES">Catégorie spécifique</SelectItem>
+                    <SelectItem value="SPECIFIC_PRODUCTS">Produit spécifique</SelectItem>
+                    <SelectItem value="ALL_PACKS">Tous les packs</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+
+              {formData.scope === "SPECIFIC_CATEGORIES" && (
+                <div className="space-y-2">
+                  <Label htmlFor="categoryId">Sélectionner une catégorie *</Label>
+                  <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choisir une catégorie" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={category.id.toString()}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {formData.scope === "SPECIFIC_PRODUCTS" && (
+                <div className="space-y-2">
+                  <Label htmlFor="productId">Sélectionner un produit *</Label>
+                  <Select value={selectedProductId} onValueChange={setSelectedProductId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choisir un produit" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((product) => (
+                        <SelectItem key={product.id} value={product.id.toString()}>
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {formData.scope === "ALL_PACKS" && (
+                <div className="space-y-2">
+                  <Label htmlFor="packId">Sélectionner un pack (optionnel)</Label>
+                  <Select value={selectedPackId} onValueChange={setSelectedPackId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choisir un pack" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {packs.map((pack) => (
+                        <SelectItem key={pack.id} value={pack.id.toString()}>
+                          {pack.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
