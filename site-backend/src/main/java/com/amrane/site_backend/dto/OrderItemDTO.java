@@ -14,8 +14,9 @@ public class OrderItemDTO {
     
     private Long id;
     
-    @NotNull(message = "L'ID du produit est obligatoire")
     private Long productId;
+    
+    private Long packId;
     
     @NotNull(message = "La quantité est obligatoire")
     @Min(value = 1, message = "La quantité doit être au moins 1")

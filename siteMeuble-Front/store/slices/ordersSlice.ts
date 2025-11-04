@@ -157,13 +157,25 @@ export const createOrder = createAsyncThunk(
         deliveryWilaya: orderData.address.wilaya,
         deliveryCommune: orderData.address.commune,
         deliveryAdresse: orderData.address.adresse,
-        items: orderData.items.map(item => ({
-          productId: parseInt(item.product.id),
-          quantity: item.quantity,
-          unitPrice: (item.product.price || 0).toString(),
-          totalPrice: ((item.product.price || 0) * item.quantity).toString(),
-          selectedColor: item.selectedColor
-        }))
+        items: orderData.items.map(item => {
+          if (item.type === "pack" && item.pack) {
+            return {
+              packId: parseInt(item.pack.id),
+              quantity: item.quantity,
+              unitPrice: (item.pack.packPrice || 0).toString(),
+              totalPrice: ((item.pack.packPrice || 0) * item.quantity).toString(),
+            }
+          } else if (item.type === "product" && item.product) {
+            return {
+              productId: parseInt(item.product.id),
+              quantity: item.quantity,
+              unitPrice: (item.product.price || 0).toString(),
+              totalPrice: ((item.product.price || 0) * item.quantity).toString(),
+              selectedColor: item.selectedColor
+            }
+          }
+          throw new Error('Invalid cart item type')
+        })
       }
 
       const response = await fetch(`${API_BASE_URL}/orders`, {

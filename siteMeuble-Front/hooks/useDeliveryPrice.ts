@@ -56,27 +56,34 @@ export const useDeliveryPrice = ({
       
       setDeliveryCost(response.totalDeliveryCost || 0)
       
-      // For now, set default estimation days based on wilaya code
-      // TODO: Fetch actual estimation from API when backend supports it
-      if (wilayaCode) {
-        // Set estimation based on wilaya code (Algerian regions)
-        const wilayaNum = parseInt(wilayaCode)
-        if (wilayaNum >= 1 && wilayaNum <= 16) {
-          // North region (Algiers, Oran, etc.)
-          setEstimationMinDays(1)
-          setEstimationMaxDays(2)
-        } else if (wilayaNum >= 17 && wilayaNum <= 32) {
-          // East region
-          setEstimationMinDays(2)
-          setEstimationMaxDays(4)
-        } else if (wilayaNum >= 33 && wilayaNum <= 48) {
-          // West region
-          setEstimationMinDays(2)
-          setEstimationMaxDays(3)
+      // Use estimation days from backend response
+      if (response.estimationMinDays != null && response.estimationMaxDays != null) {
+        setEstimationMinDays(response.estimationMinDays)
+        setEstimationMaxDays(response.estimationMaxDays)
+      } else {
+        // Fallback: set default estimation days based on wilaya code if backend doesn't provide them
+        if (wilayaCode) {
+          const wilayaNum = parseInt(wilayaCode)
+          if (wilayaNum >= 1 && wilayaNum <= 16) {
+            // North region (Algiers, Oran, etc.)
+            setEstimationMinDays(1)
+            setEstimationMaxDays(2)
+          } else if (wilayaNum >= 17 && wilayaNum <= 32) {
+            // East region
+            setEstimationMinDays(2)
+            setEstimationMaxDays(4)
+          } else if (wilayaNum >= 33 && wilayaNum <= 48) {
+            // West region
+            setEstimationMinDays(2)
+            setEstimationMaxDays(3)
+          } else {
+            // South region (remote areas)
+            setEstimationMinDays(3)
+            setEstimationMaxDays(5)
+          }
         } else {
-          // South region (remote areas)
-          setEstimationMinDays(3)
-          setEstimationMaxDays(5)
+          setEstimationMinDays(null)
+          setEstimationMaxDays(null)
         }
       }
     } catch (err) {

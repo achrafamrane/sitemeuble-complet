@@ -1,5 +1,6 @@
 package com.amrane.site_backend.service;
 
+import com.amrane.site_backend.dto.DeliveryCalculationResponseDTO;
 import com.amrane.site_backend.entity.DeliveryPrice;
 import com.amrane.site_backend.entity.Pack;
 import com.amrane.site_backend.entity.Product;
@@ -323,11 +324,20 @@ public class DeliveryPriceService {
     // Calculate delivery cost for multiple products and wilaya
     @Transactional(readOnly = true)
     public BigDecimal calculateDeliveryCostForProductsAndWilaya(String wilayaCode, List<Long> productIds, List<Long> packIds) {
+        DeliveryCalculationResponseDTO result = calculateDeliveryCostWithEstimation(wilayaCode, productIds, packIds);
+        return result.getTotalDeliveryCost();
+    }
+    
+    // Calculate delivery cost with estimation days for multiple products and wilaya
+    @Transactional(readOnly = true)
+    public DeliveryCalculationResponseDTO calculateDeliveryCostWithEstimation(String wilayaCode, List<Long> productIds, List<Long> packIds) {
         try {
             System.out.println("DeliveryPriceService: Calculating delivery cost for wilaya: " + wilayaCode + 
                              ", products: " + productIds + ", packs: " + packIds);
             
             BigDecimal totalCost = BigDecimal.ZERO;
+            List<Integer> minDaysList = new ArrayList<>();
+            List<Integer> maxDaysList = new ArrayList<>();
             
             // Validate inputs
             if (wilayaCode == null || wilayaCode.trim().isEmpty()) {
@@ -367,16 +377,30 @@ public class DeliveryPriceService {
                     Optional<DeliveryPrice> deliveryPriceOpt = getDeliveryPriceForProductAndWilaya(productId, wilaya.getId());
                     
                     if (deliveryPriceOpt.isPresent()) {
-                        BigDecimal price = deliveryPriceOpt.get().getPrice();
+                        DeliveryPrice dp = deliveryPriceOpt.get();
+                        BigDecimal price = dp.getPrice();
                         totalCost = totalCost.add(price);
+                        if (dp.getEstimationMinDays() != null) {
+                            minDaysList.add(dp.getEstimationMinDays());
+                        }
+                        if (dp.getEstimationMaxDays() != null) {
+                            maxDaysList.add(dp.getEstimationMaxDays());
+                        }
                         System.out.println("DeliveryPriceService: Found delivery price for product " + productId + ": " + price);
                     } else {
                         // Try to find delivery price for this product and region
                         Optional<DeliveryPrice> regionDeliveryPriceOpt = getDeliveryPriceForProductAndRegion(productId, wilaya.getRegion());
                         
                         if (regionDeliveryPriceOpt.isPresent()) {
-                            BigDecimal price = regionDeliveryPriceOpt.get().getPrice();
+                            DeliveryPrice dp = regionDeliveryPriceOpt.get();
+                            BigDecimal price = dp.getPrice();
                             totalCost = totalCost.add(price);
+                            if (dp.getEstimationMinDays() != null) {
+                                minDaysList.add(dp.getEstimationMinDays());
+                            }
+                            if (dp.getEstimationMaxDays() != null) {
+                                maxDaysList.add(dp.getEstimationMaxDays());
+                            }
                             System.out.println("DeliveryPriceService: Found region delivery price for product " + productId + ": " + price);
                         } else {
                             System.out.println("DeliveryPriceService: No delivery price found for product " + productId + " in wilaya " + wilaya.getName());
@@ -404,16 +428,30 @@ public class DeliveryPriceService {
                     Optional<DeliveryPrice> deliveryPriceOpt = getDeliveryPriceForPackAndWilaya(packId, wilaya.getId());
                     
                     if (deliveryPriceOpt.isPresent()) {
-                        BigDecimal price = deliveryPriceOpt.get().getPrice();
+                        DeliveryPrice dp = deliveryPriceOpt.get();
+                        BigDecimal price = dp.getPrice();
                         totalCost = totalCost.add(price);
+                        if (dp.getEstimationMinDays() != null) {
+                            minDaysList.add(dp.getEstimationMinDays());
+                        }
+                        if (dp.getEstimationMaxDays() != null) {
+                            maxDaysList.add(dp.getEstimationMaxDays());
+                        }
                         System.out.println("DeliveryPriceService: Found delivery price for pack " + packId + ": " + price);
                     } else {
                         // Try to find delivery price for this pack and region
                         Optional<DeliveryPrice> regionDeliveryPriceOpt = getDeliveryPriceForPackAndRegion(packId, wilaya.getRegion());
                         
                         if (regionDeliveryPriceOpt.isPresent()) {
-                            BigDecimal price = regionDeliveryPriceOpt.get().getPrice();
+                            DeliveryPrice dp = regionDeliveryPriceOpt.get();
+                            BigDecimal price = dp.getPrice();
                             totalCost = totalCost.add(price);
+                            if (dp.getEstimationMinDays() != null) {
+                                minDaysList.add(dp.getEstimationMinDays());
+                            }
+                            if (dp.getEstimationMaxDays() != null) {
+                                maxDaysList.add(dp.getEstimationMaxDays());
+                            }
                             System.out.println("DeliveryPriceService: Found region delivery price for pack " + packId + ": " + price);
                         } else {
                             System.out.println("DeliveryPriceService: No delivery price found for pack " + packId + " in wilaya " + wilaya.getName());
@@ -426,10 +464,23 @@ public class DeliveryPriceService {
                 }
             }
             
-            System.out.println("DeliveryPriceService: Total delivery cost: " + totalCost);
-            return totalCost;
+            // Calculate min and max estimation days
+            Integer estimationMinDays = null;
+            Integer estimationMaxDays = null;
+            if (!minDaysList.isEmpty()) {
+                estimationMinDays = minDaysList.stream().min(Integer::compareTo).orElse(null);
+            }
+            if (!maxDaysList.isEmpty()) {
+                estimationMaxDays = maxDaysList.stream().max(Integer::compareTo).orElse(null);
+            }
+            
+            System.out.println("DeliveryPriceService: Total delivery cost: " + totalCost + 
+                             ", Estimation: " + estimationMinDays + "-" + estimationMaxDays + " days");
+            
+            return new DeliveryCalculationResponseDTO(wilayaCode, productIds, packIds, totalCost, 
+                                                     estimationMinDays, estimationMaxDays);
         } catch (Exception e) {
-            System.err.println("DeliveryPriceService: Unexpected error in calculateDeliveryCostForProductsAndWilaya: " + e.getMessage());
+            System.err.println("DeliveryPriceService: Unexpected error in calculateDeliveryCostWithEstimation: " + e.getMessage());
             e.printStackTrace();
             throw e;
         }

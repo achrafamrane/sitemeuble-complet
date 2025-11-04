@@ -560,14 +560,16 @@ public class DeliveryPriceController {
             System.out.println("DeliveryPriceController: Processed - wilayaCode: " + wilayaCode + 
                              ", productIds: " + productIds + ", packIds: " + packIds);
             
-            BigDecimal totalCost = deliveryPriceService.calculateDeliveryCostForProductsAndWilaya(
-                    wilayaCode, productIds, packIds);
+            com.amrane.site_backend.dto.DeliveryCalculationResponseDTO result = 
+                    deliveryPriceService.calculateDeliveryCostWithEstimation(wilayaCode, productIds, packIds);
             
             Map<String, Object> response = new HashMap<>();
-            response.put("wilayaCode", wilayaCode);
-            response.put("productIds", productIds);
-            response.put("packIds", packIds);
-            response.put("totalDeliveryCost", totalCost);
+            response.put("wilayaCode", result.getWilayaCode());
+            response.put("productIds", result.getProductIds());
+            response.put("packIds", result.getPackIds());
+            response.put("totalDeliveryCost", result.getTotalDeliveryCost());
+            response.put("estimationMinDays", result.getEstimationMinDays());
+            response.put("estimationMaxDays", result.getEstimationMaxDays());
             
             System.out.println("DeliveryPriceController: Returning response: " + response);
             return ResponseEntity.ok(response);

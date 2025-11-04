@@ -5,6 +5,8 @@ export interface DeliveryPriceResponse {
   productIds: number[]
   packIds: number[]
   totalDeliveryCost: number
+  estimationMinDays?: number | null
+  estimationMaxDays?: number | null
 }
 
 export interface DeliveryPrice {

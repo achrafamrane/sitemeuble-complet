@@ -238,9 +238,17 @@ public class OrderController {
                 itemData.put("quantity", item.getQuantity());
                 itemData.put("unitPrice", item.getUnitPrice());
                 itemData.put("totalPrice", item.getTotalPrice());
-                itemData.put("productId", item.getProduct().getId());
-                itemData.put("productName", item.getProduct().getName());
                 itemData.put("selectedColor", item.getSelectedColor());
+                
+                if (item.getProduct() != null) {
+                    itemData.put("productId", item.getProduct().getId());
+                    itemData.put("productName", item.getProduct().getName());
+                }
+                if (item.getPack() != null) {
+                    itemData.put("packId", item.getPack().getId());
+                    itemData.put("packName", item.getPack().getName());
+                }
+                
                 items.add(itemData);
             }
             response.put("items", items);
@@ -392,8 +400,6 @@ public class OrderController {
         
         List<Map<String, Object>> items = order.getItems().stream()
             .map(item -> {
-                System.out.println("🛍️ Processing item: " + item.getId() + " for product: " + item.getProduct().getId());
-                
                 Map<String, Object> itemMap = new HashMap<>();
                 itemMap.put("id", item.getId());
                 itemMap.put("quantity", item.getQuantity());
@@ -401,16 +407,31 @@ public class OrderController {
                 itemMap.put("totalPrice", item.getTotalPrice());
                 itemMap.put("selectedColor", item.getSelectedColor());
                 
-                // Simplified product information
-                Map<String, Object> productMap = new HashMap<>();
-                productMap.put("id", item.getProduct().getId());
-                productMap.put("name", item.getProduct().getName());
-                productMap.put("price", item.getProduct().getPrice());
-                productMap.put("image", item.getProduct().getImage());
-                productMap.put("category", item.getProduct().getCategory() != null ? item.getProduct().getCategory().getSlug() : null);
-                productMap.put("inStock", item.getProduct().getInStock());
+                if (item.getProduct() != null) {
+                    System.out.println("🛍️ Processing item: " + item.getId() + " for product: " + item.getProduct().getId());
+                    // Simplified product information
+                    Map<String, Object> productMap = new HashMap<>();
+                    productMap.put("id", item.getProduct().getId());
+                    productMap.put("name", item.getProduct().getName());
+                    productMap.put("price", item.getProduct().getPrice());
+                    productMap.put("image", item.getProduct().getImage());
+                    productMap.put("category", item.getProduct().getCategory() != null ? item.getProduct().getCategory().getSlug() : null);
+                    productMap.put("inStock", item.getProduct().getInStock());
+                    itemMap.put("product", productMap);
+                }
                 
-                itemMap.put("product", productMap);
+                if (item.getPack() != null) {
+                    System.out.println("📦 Processing item: " + item.getId() + " for pack: " + item.getPack().getId());
+                    // Simplified pack information
+                    Map<String, Object> packMap = new HashMap<>();
+                    packMap.put("id", item.getPack().getId());
+                    packMap.put("name", item.getPack().getName());
+                    packMap.put("packPrice", item.getPack().getPackPrice());
+                    packMap.put("image", item.getPack().getImage());
+                    packMap.put("isAvailable", item.getPack().getIsAvailable());
+                    itemMap.put("pack", packMap);
+                }
+                
                 return itemMap;
             })
             .collect(java.util.stream.Collectors.toList());

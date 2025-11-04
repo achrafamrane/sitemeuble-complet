@@ -4,12 +4,13 @@ import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
-import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, Truck, Clock, Phone, Mail, Globe } from "lucide-react"
+import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, Truck, Clock, Phone, Mail, Globe, ArrowRight, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel"
 import Image from "next/image"
+import Link from "next/link"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
@@ -17,6 +18,7 @@ import type { RootState, AppDispatch } from "@/store/store"
 import { fetchPacks } from "@/store/slices/packsSlice"
 import type { Product } from "@/store/slices/productsSlice"
 import { fetchProducts } from "@/store/slices/productsSlice"
+import { addToCart } from "@/store/slices/cartSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { PACKS_COLORS, PACKS_TW_CLASSES } from "@/lib/packsColors"
@@ -59,8 +61,14 @@ export default function PackDetailsPage() {
   const handleAddToCart = () => {
     if (!pack) return
     
-    // Add pack to cart logic here
-    toast.success(t("common.addedToCart"))
+    if (!pack.isAvailable) {
+      toast.error(t("common.outOfStock") as string)
+      return
+    }
+    
+    // Add pack to cart
+    dispatch(addToCart({ pack, quantity }))
+    toast.success(t("common.addedToCart", { product: pack.name }) as string)
   }
 
   const handleOrderNow = () => {
@@ -94,23 +102,23 @@ export default function PackDetailsPage() {
               <Package className="w-16 h-16 mx-auto" />
             </div>
             <h3 className="text-2xl font-semibold text-red-900 mb-3">
-              Erreur de connexion
+              {t("packs.connectionError")}
             </h3>
             <p className="text-red-700 mb-4">
-              Impossible de charger ce pack. Veuillez vérifier votre connexion internet.
+              {t("packs.errorLoadingPack")}
             </p>
             <div className="flex gap-3 justify-center">
               <Button 
                 onClick={() => window.location.reload()} 
                 className="bg-red-500 hover:bg-red-600 text-white"
               >
-                Réessayer
+                {t("common.tryAgain")}
               </Button>
               <Button 
                 onClick={() => router.push("/packs")}
                 variant="outline"
               >
-                Retour aux packs
+                {t("packs.backToPacks")}
               </Button>
             </div>
           </div>
@@ -132,16 +140,16 @@ export default function PackDetailsPage() {
             <div className="text-gray-300 mb-6">
               <Package className="w-24 h-24 mx-auto" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">Pack introuvable</h1>
+            <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("packs.packNotFound")}</h1>
             <p className="text-gray-600 mb-6">
-              Le pack que vous recherchez n'existe pas ou a été supprimé.
+              {t("packs.packNotFoundDescription")}
             </p>
             <Button 
               onClick={() => router.push("/packs")}
               className="bg-purple-500 hover:bg-purple-600 text-white font-semibold shadow-md"
             >
               <Package className="w-4 h-4 mr-2" />
-              Voir tous les packs
+              {t("packs.seeAllPacks")}
             </Button>
           </div>
         </motion.div>
@@ -151,6 +159,20 @@ export default function PackDetailsPage() {
 
   const hasDiscount = pack.originalPrice > pack.packPrice
   const displayPrice = pack.packPrice
+
+  // Get products included in the pack
+  const packProducts = (pack.products || [])
+    .map((productNameOrId) => {
+      // Try to find by ID first, then by name (backend sends product names)
+      const product = (allProducts as Product[]).find(
+        (pr) => pr.id === productNameOrId || pr.name === productNameOrId
+      )
+      return product
+    })
+    .filter((product): product is Product => Boolean(product))
+
+  // Get other packs (exclude current pack)
+  const otherPacks = packs.filter(p => p.id !== packId).slice(0, 4)
 
   return (
     <div className={`min-h-screen ${PACKS_TW_CLASSES.bgPage}`} dir={isRTL ? "rtl" : "ltr"}>
@@ -320,6 +342,214 @@ export default function PackDetailsPage() {
             </div>
           </div>
         </motion.div>
+
+        {/* Products Included in Pack */}
+        {packProducts.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className={`mt-8 ${PACKS_TW_CLASSES.bgCard} rounded-2xl ${PACKS_TW_CLASSES.shadowCard} p-6 lg:p-10`}
+          >
+            <h2 className={`text-2xl lg:text-3xl font-bold ${PACKS_TW_CLASSES.textHeading} mb-6 flex items-center gap-2`}>
+              <Package className="w-6 h-6" />
+              {t("packs.productsIncluded")}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {packProducts.map((product, index) => {
+                const hasProductDiscount = product.discountPrice && product.discountPrice < (product.price || 0)
+                const productDisplayPrice = product.discountPrice || product.price || 0
+                const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
+                const finalDisplayPrice = hasActivePromotion ? product.promotionalPrice : productDisplayPrice
+
+                return (
+                  <motion.div
+                    key={product.id || `product-${index}`}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: index * 0.1 }}
+                    className={`${PACKS_TW_CLASSES.bgSecondaryLight} rounded-xl overflow-hidden hover:${PACKS_TW_CLASSES.shadowCardHover} transition-all duration-300 group cursor-pointer`}
+                    onClick={() => router.push(`/produits/${product.id}`)}
+                  >
+                    <div className="relative h-48 overflow-hidden bg-gray-100">
+                      <Image
+                        src={product.images?.[0] || product.image || "/placeholder.svg"}
+                        alt={product.name}
+                        fill
+                        className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      />
+                      {(hasProductDiscount || hasActivePromotion) && (
+                        <Badge className="absolute top-2 left-2 bg-red-500 text-white">
+                          {hasActivePromotion && product.promotionType === 'PERCENTAGE'
+                            ? `-${product.promotionDiscount}%`
+                            : `-${Math.round(((product.price - finalDisplayPrice) / product.price) * 100)}%`
+                          }
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className={`text-lg font-semibold ${PACKS_TW_CLASSES.textHeading} mb-2 line-clamp-2 group-hover:${PACKS_TW_CLASSES.textPrimary} transition-colors`}>
+                        {product.name}
+                      </h3>
+                      <p className={`${PACKS_TW_CLASSES.textNeutral} text-sm mb-3 line-clamp-2`}>
+                        {product.description}
+                      </p>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          {hasProductDiscount && !hasActivePromotion && (
+                            <span className={`${PACKS_TW_CLASSES.textMuted} line-through text-sm mr-2`}>
+                              {product.price?.toLocaleString("fr-DZ")} DA
+                            </span>
+                          )}
+                          <span className={`text-xl font-bold ${PACKS_TW_CLASSES.textPrimary}`}>
+                            {finalDisplayPrice.toLocaleString("fr-DZ")} DA
+                          </span>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={PACKS_TW_CLASSES.btnSecondary}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/produits/${product.id}`)
+                          }}
+                        >
+                          <Eye className="w-4 h-4 mr-1" />
+                          {t("common.viewDetails")}
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )
+              })}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Other Packs Section */}
+        {otherPacks.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="mt-8"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h2 className={`text-2xl lg:text-3xl font-bold ${PACKS_TW_CLASSES.textHeading} flex items-center gap-2`}>
+                <Package className="w-6 h-6" />
+                {t("packs.otherPacks")}
+              </h2>
+              <Button
+                asChild
+                variant="outline"
+                className={PACKS_TW_CLASSES.btnSecondary}
+              >
+                <Link href="/packs">
+                  {t("packs.seeAllPacks")}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {otherPacks.map((otherPack, index) => {
+                const otherPackImages = (otherPack.products || [])
+                  .flatMap((productNameOrId) => {
+                    const product = (allProducts as Product[]).find(
+                      (pr) => pr.id === productNameOrId || pr.name === productNameOrId
+                    )
+                    if (!product) return [] as string[]
+                    const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
+                    const fallback = product.image ? [product.image] : []
+                    return [...images, ...fallback]
+                  })
+                  .filter((url): url is string => Boolean(url))
+
+                const imageToShow = otherPackImages.length > 0 ? otherPackImages[0] : (otherPack.image || "/placeholder.svg")
+                const hasOtherPackDiscount = otherPack.originalPrice > otherPack.packPrice
+
+                return (
+                  <motion.div
+                    key={otherPack.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: index * 0.1 }}
+                    className={`${PACKS_TW_CLASSES.bgCard} rounded-xl ${PACKS_TW_CLASSES.shadowCard} overflow-hidden hover:${PACKS_TW_CLASSES.shadowCardHover} transition-all duration-300 group cursor-pointer`}
+                    onClick={() => router.push(`/packs/${otherPack.id}`)}
+                  >
+                    <div className="relative h-48 overflow-hidden bg-gray-100">
+                      <Image
+                        src={imageToShow}
+                        alt={otherPack.name}
+                        fill
+                        className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                      />
+                      <div className="absolute top-2 left-2">
+                        <Badge className={`${PACKS_TW_CLASSES.badgeSavings} font-bold text-xs px-2 py-1`}>
+                          {t("common.youSave")} {otherPack.savings.toLocaleString("fr-DZ")} DA
+                        </Badge>
+                      </div>
+                      {!otherPack.isAvailable && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                          <Badge variant="destructive" className="text-sm px-3 py-1">
+                            {t("common.outOfStock")}
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className={`text-lg font-semibold ${PACKS_TW_CLASSES.textHeading} mb-2 line-clamp-2 group-hover:${PACKS_TW_CLASSES.textPrimary} transition-colors`}>
+                        {otherPack.name}
+                      </h3>
+                      <p className={`${PACKS_TW_CLASSES.textNeutral} text-sm mb-3 line-clamp-2`}>
+                        {otherPack.description}
+                      </p>
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          {hasOtherPackDiscount && (
+                            <span className={`${PACKS_TW_CLASSES.textMuted} line-through text-sm mr-2`}>
+                              {otherPack.originalPrice.toLocaleString("fr-DZ")} DA
+                            </span>
+                          )}
+                          <span className={`text-xl font-bold ${PACKS_TW_CLASSES.textPrimary}`}>
+                            {otherPack.packPrice.toLocaleString("fr-DZ")} DA
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="order"
+                          size="sm"
+                          className={`${PACKS_TW_CLASSES.btnOrder} flex-1 text-xs`}
+                          disabled={!otherPack.isAvailable}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/commander?packId=${otherPack.id}&type=pack`)
+                          }}
+                        >
+                          <ShoppingCart className="w-3 h-3 mr-1" />
+                          {t("common.orderNow")}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={PACKS_TW_CLASSES.btnSecondary}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/packs/${otherPack.id}`)
+                          }}
+                        >
+                          <Eye className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )
+              })}
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   )

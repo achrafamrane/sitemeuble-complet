@@ -151,8 +151,13 @@ function OrderFormContent() {
         deliveryWilaya: data.wilaya,
         deliveryCommune: data.commune,
         deliveryAdresse: data.address,
-        items: [{
-          productId: parseInt(item?.id || "0"),
+        items: [pack ? {
+          packId: parseInt(pack.id),
+          quantity: orderData.quantity,
+          unitPrice: getItemPrice(item).toString(),
+          totalPrice: (orderData.totalPrice || 0).toString(),
+        } : {
+          productId: parseInt(product?.id || "0"),
           quantity: orderData.quantity,
           unitPrice: getItemPrice(item).toString(),
           totalPrice: (orderData.totalPrice || 0).toString(),

@@ -258,7 +258,16 @@ public class MappingService {
         dto.setQuantity(orderItem.getQuantity());
         dto.setUnitPrice(orderItem.getUnitPrice());
         dto.setTotalPrice(orderItem.getTotalPrice());
-        dto.setProduct(toProductDTO(orderItem.getProduct()));
+        dto.setSelectedColor(orderItem.getSelectedColor());
+        
+        if (orderItem.getProduct() != null) {
+            dto.setProductId(orderItem.getProduct().getId());
+            dto.setProduct(toProductDTO(orderItem.getProduct()));
+        }
+        
+        if (orderItem.getPack() != null) {
+            dto.setPackId(orderItem.getPack().getId());
+        }
         
         return dto;
     }

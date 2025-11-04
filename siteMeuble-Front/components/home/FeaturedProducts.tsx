@@ -105,7 +105,7 @@ export default function FeaturedProducts() {
                 <ProductCard
                   product={product}
                   onAddToCart={(product) => {
-                    dispatch(addToCart(product))
+                    dispatch(addToCart({ product }))
                     toast.success(t("common.addedToCart", { product: product.name }))
                   }}
                 />

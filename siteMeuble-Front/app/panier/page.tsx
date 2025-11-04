@@ -79,76 +79,86 @@ export default function CartPage() {
             {/* Cart Items */}
             <div className="lg:col-span-2">
               <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                {items.map((item, index) => (
-                  <motion.div
-                    key={item.product.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: index * 0.1 }}
-                    className="p-6 border-b border-gray-200 last:border-b-0"
-                  >
-                    <div className="flex items-center space-x-4">
-                      <Image
-                        src={item.product.image || "/placeholder.svg"}
-                        alt={item.product.name}
-                        width={100}
-                        height={100}
-                        className="w-20 h-20 object-cover rounded-lg"
-                      />
+                {items.map((item, index) => {
+                  const itemId = item.type === "product" ? item.product?.id : item.pack?.id
+                  const itemName = item.type === "product" ? item.product?.name : item.pack?.name
+                  const itemDescription = item.type === "product" ? item.product?.description : item.pack?.description
+                  const itemImage = item.type === "product" ? item.product?.image : item.pack?.image
+                  const itemPrice = item.type === "product" ? item.product?.price : item.pack?.packPrice
+                  
+                  if (!itemId || !itemName) return null
+                  
+                  return (
+                    <motion.div
+                      key={itemId}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.4, delay: index * 0.1 }}
+                      className="p-6 border-b border-gray-200 last:border-b-0"
+                    >
+                      <div className="flex items-center space-x-4">
+                        <Image
+                          src={itemImage || "/placeholder.svg"}
+                          alt={itemName}
+                          width={100}
+                          height={100}
+                          className="w-20 h-20 object-cover rounded-lg"
+                        />
 
-                      <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-1">{item.product.name}</h3>
-                        <p className="text-gray-600 text-sm mb-2">{(item.product.description || '').substring(0, 100)}...</p>
-                        {item.selectedColor && (
-                          <div className="flex items-center mb-2">
-                            <span className="text-gray-600 text-sm mr-2">{t("common.selectedColor") as string}:</span>
-                            <span className="text-gray-600 text-sm font-medium">{item.selectedColor}</span>
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between">
-                          <span className="text-xl font-bold text-gray-900">
-                            {(item.product.price || 0).toLocaleString("fr-FR")} {t("common.currency") as string}
-                          </span>
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold text-gray-900 mb-1">{itemName}</h3>
+                          <p className="text-gray-600 text-sm mb-2">{(itemDescription || '').substring(0, 100)}...</p>
+                          {item.type === "product" && item.selectedColor && (
+                            <div className="flex items-center mb-2">
+                              <span className="text-gray-600 text-sm mr-2">{t("common.selectedColor") as string}:</span>
+                              <span className="text-gray-600 text-sm font-medium">{item.selectedColor}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between">
+                            <span className="text-xl font-bold text-gray-900">
+                              {(itemPrice || 0).toLocaleString("fr-FR")} {t("common.currency") as string}
+                            </span>
 
-                          {/* Quantity Controls */}
-                          <div className="flex items-center space-x-2">
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleQuantityChange(item.product.id, item.quantity - 1)}
-                              className="w-8 h-8"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </Button>
-                            <span className="w-8 text-center font-semibold">{item.quantity}</span>
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleQuantityChange(item.product.id, item.quantity + 1)}
-                              className="w-8 h-8"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </Button>
+                            {/* Quantity Controls */}
+                            <div className="flex items-center space-x-2">
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => handleQuantityChange(itemId, item.quantity - 1)}
+                                className="w-8 h-8"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </Button>
+                              <span className="w-8 text-center font-semibold">{item.quantity}</span>
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => handleQuantityChange(itemId, item.quantity + 1)}
+                                className="w-8 h-8"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </Button>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="text-right">
-                        <div className="text-lg font-bold text-gray-900 mb-2">
-                          {((item.product.price || 0) * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
+                        <div className="text-right">
+                          <div className="text-lg font-bold text-gray-900 mb-2">
+                            {((itemPrice || 0) * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemoveItem(itemId, itemName)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemoveItem(item.product.id, item.product.name)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  )
+                })}
               </div>
             </div>
 

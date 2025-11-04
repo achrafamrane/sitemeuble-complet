@@ -26,6 +26,9 @@ public class OrderService {
     private ProductService productService;
     
     @Autowired
+    private PackService packService;
+    
+    @Autowired
     private DeliveryPriceService deliveryPriceService;
     
     @Autowired
@@ -110,13 +113,21 @@ public class OrderService {
         // Calculer le total de la commande
         BigDecimal total = BigDecimal.ZERO;
         for (OrderItem item : order.getItems()) {
-            Product product = productService.getProductById(item.getProduct().getId())
-                    .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + item.getProduct().getId()));
+            if (item.getProduct() != null) {
+                // Handle product
+                Product product = productService.getProductById(item.getProduct().getId())
+                        .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + item.getProduct().getId()));
+                item.setProduct(product);
+                item.setUnitPrice(product.getPrice());
+            } else if (item.getPack() != null) {
+                // Handle pack
+                Pack pack = packService.getPackById(item.getPack().getId())
+                        .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + item.getPack().getId()));
+                item.setPack(pack);
+                item.setUnitPrice(pack.getPackPrice());
+            }
             
-            item.setProduct(product);
-            item.setUnitPrice(product.getPrice());
             item.setOrder(order);
-            
             total = total.add(item.getTotalPrice());
         }
         
@@ -183,11 +194,15 @@ public class OrderService {
         if (order != null && order.getItems() != null) {
             // Force initialization of lazy collection
             order.getItems().size();
-            // Initialize each order item's product
+            // Initialize each order item's product or pack
             order.getItems().forEach(item -> {
                 if (item.getProduct() != null) {
                     // Force initialization of product lazy fields if any
                     item.getProduct().getName();
+                }
+                if (item.getPack() != null) {
+                    // Force initialization of pack lazy fields if any
+                    item.getPack().getName();
                 }
             });
         }
@@ -217,33 +232,61 @@ public class OrderService {
         
         Wilaya wilaya = wilayaOpt.get();
         
-        // Calculate shipping cost for each product in the order
+        // Calculate shipping cost for each product or pack in the order
         for (OrderItem item : order.getItems()) {
-            Product product = item.getProduct();
-            if (product == null) continue;
-            
-            // Try to find delivery price for this product and wilaya
-            Optional<DeliveryPrice> deliveryPriceOpt = deliveryPriceService
-                    .getDeliveryPriceForProductAndWilaya(product.getId(), wilaya.getId());
-            
-            if (deliveryPriceOpt.isPresent()) {
-                // Use specific wilaya delivery price
-                DeliveryPrice deliveryPrice = deliveryPriceOpt.get();
-                totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
-            } else {
-                // Try to find delivery price for this product and region
-                Optional<DeliveryPrice> regionDeliveryPriceOpt = deliveryPriceService
-                        .getDeliveryPriceForProductAndRegion(product.getId(), wilaya.getRegion());
+            if (item.getProduct() != null) {
+                // Handle product
+                Product product = item.getProduct();
                 
-                if (regionDeliveryPriceOpt.isPresent()) {
-                    // Use region-based delivery price
-                    DeliveryPrice deliveryPrice = regionDeliveryPriceOpt.get();
+                // Try to find delivery price for this product and wilaya
+                Optional<DeliveryPrice> deliveryPriceOpt = deliveryPriceService
+                        .getDeliveryPriceForProductAndWilaya(product.getId(), wilaya.getId());
+                
+                if (deliveryPriceOpt.isPresent()) {
+                    // Use specific wilaya delivery price
+                    DeliveryPrice deliveryPrice = deliveryPriceOpt.get();
                     totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
                 } else {
-                    // No delivery price found for this product, use default or skip
-                    // You can implement a default shipping cost logic here if needed
-                    System.out.println("No delivery price found for product " + product.getId() + 
-                                     " and wilaya " + wilaya.getCode());
+                    // Try to find delivery price for this product and region
+                    Optional<DeliveryPrice> regionDeliveryPriceOpt = deliveryPriceService
+                            .getDeliveryPriceForProductAndRegion(product.getId(), wilaya.getRegion());
+                    
+                    if (regionDeliveryPriceOpt.isPresent()) {
+                        // Use region-based delivery price
+                        DeliveryPrice deliveryPrice = regionDeliveryPriceOpt.get();
+                        totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
+                    } else {
+                        // No delivery price found for this product, use default or skip
+                        System.out.println("No delivery price found for product " + product.getId() + 
+                                         " and wilaya " + wilaya.getCode());
+                    }
+                }
+            } else if (item.getPack() != null) {
+                // Handle pack
+                Pack pack = item.getPack();
+                
+                // Try to find delivery price for this pack and wilaya
+                Optional<DeliveryPrice> deliveryPriceOpt = deliveryPriceService
+                        .getDeliveryPriceForPackAndWilaya(pack.getId(), wilaya.getId());
+                
+                if (deliveryPriceOpt.isPresent()) {
+                    // Use specific wilaya delivery price
+                    DeliveryPrice deliveryPrice = deliveryPriceOpt.get();
+                    totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
+                } else {
+                    // Try to find delivery price for this pack and region
+                    Optional<DeliveryPrice> regionDeliveryPriceOpt = deliveryPriceService
+                            .getDeliveryPriceForPackAndRegion(pack.getId(), wilaya.getRegion());
+                    
+                    if (regionDeliveryPriceOpt.isPresent()) {
+                        // Use region-based delivery price
+                        DeliveryPrice deliveryPrice = regionDeliveryPriceOpt.get();
+                        totalShippingCost = totalShippingCost.add(deliveryPrice.getPrice());
+                    } else {
+                        // No delivery price found for this pack, use default or skip
+                        System.out.println("No delivery price found for pack " + pack.getId() + 
+                                         " and wilaya " + wilaya.getCode());
+                    }
                 }
             }
         }

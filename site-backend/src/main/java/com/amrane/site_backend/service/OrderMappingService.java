@@ -5,6 +5,7 @@ import com.amrane.site_backend.dto.OrderItemDTO;
 import com.amrane.site_backend.entity.Order;
 import com.amrane.site_backend.entity.OrderItem;
 import com.amrane.site_backend.entity.Product;
+import com.amrane.site_backend.entity.Pack;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,9 @@ public class OrderMappingService {
     
     @Autowired
     private ProductService productService;
+    
+    @Autowired
+    private PackService packService;
     
     public Order convertToEntity(OrderDTO orderDTO) {
         Order order = new Order();
@@ -52,11 +56,21 @@ public class OrderMappingService {
     private OrderItem convertToOrderItem(OrderItemDTO orderItemDTO) {
         OrderItem orderItem = new OrderItem();
         
-        // Get product from database
-        Product product = productService.getProductById(orderItemDTO.getProductId())
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + orderItemDTO.getProductId()));
+        // Handle product or pack
+        if (orderItemDTO.getProductId() != null) {
+            // Get product from database
+            Product product = productService.getProductById(orderItemDTO.getProductId())
+                    .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + orderItemDTO.getProductId()));
+            orderItem.setProduct(product);
+        } else if (orderItemDTO.getPackId() != null) {
+            // Get pack from database
+            Pack pack = packService.getPackById(orderItemDTO.getPackId())
+                    .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + orderItemDTO.getPackId()));
+            orderItem.setPack(pack);
+        } else {
+            throw new RuntimeException("Un item de commande doit avoir soit un produit soit un pack");
+        }
         
-        orderItem.setProduct(product);
         orderItem.setQuantity(orderItemDTO.getQuantity());
         orderItem.setUnitPrice(orderItemDTO.getUnitPrice());
         orderItem.setTotalPrice(orderItemDTO.getTotalPrice());
