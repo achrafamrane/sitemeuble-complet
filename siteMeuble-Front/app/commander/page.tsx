@@ -141,6 +141,31 @@ function OrderFormContent() {
 
 
       // Call real API
+      // Build order item - ensure we only send packId OR productId, never both
+      let orderItem: any
+      if (pack) {
+        // Ordering a pack - only send packId
+        orderItem = {
+          packId: parseInt(pack.id),
+          quantity: orderData.quantity,
+          unitPrice: getItemPrice(item).toString(),
+          totalPrice: (orderData.totalPrice || 0).toString(),
+        }
+        console.log('🔵 Creating order for PACK:', pack.id, pack.name)
+      } else if (product) {
+        // Ordering a product - only send productId
+        orderItem = {
+          productId: parseInt(product.id),
+          quantity: orderData.quantity,
+          unitPrice: getItemPrice(item).toString(),
+          totalPrice: (orderData.totalPrice || 0).toString(),
+          selectedColor: selectedColor && 'availableColors' in product ? product.availableColors?.find((c: any) => c.hex === selectedColor)?.name : undefined
+        }
+        console.log('🟢 Creating order for PRODUCT:', product.id, product.name)
+      } else {
+        throw new Error('Neither pack nor product found')
+      }
+
       const orderPayload = {
         total: orderData.totalPrice + (deliveryCost || 0),
         shippingCost: deliveryCost || 0,
@@ -151,19 +176,17 @@ function OrderFormContent() {
         deliveryWilaya: data.wilaya,
         deliveryCommune: data.commune,
         deliveryAdresse: data.address,
-        items: [pack ? {
-          packId: parseInt(pack.id),
-          quantity: orderData.quantity,
-          unitPrice: getItemPrice(item).toString(),
-          totalPrice: (orderData.totalPrice || 0).toString(),
-        } : {
-          productId: parseInt(product?.id || "0"),
-          quantity: orderData.quantity,
-          unitPrice: getItemPrice(item).toString(),
-          totalPrice: (orderData.totalPrice || 0).toString(),
-          selectedColor: selectedColor && product && 'availableColors' in product ? product.availableColors?.find((c: any) => c.hex === selectedColor)?.name : undefined
-        }]
+        items: [orderItem]
       }
+
+      // Debug log - verify payload structure
+      console.log('📦 Order payload:', JSON.stringify(orderPayload, null, 2))
+      console.log('📋 Order item details:', {
+        hasPackId: !!orderItem.packId,
+        hasProductId: !!orderItem.productId,
+        packId: orderItem.packId,
+        productId: orderItem.productId
+      })
 
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api'}/orders`, {
         method: 'POST',

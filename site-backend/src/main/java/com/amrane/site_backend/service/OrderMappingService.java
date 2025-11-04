@@ -56,14 +56,24 @@ public class OrderMappingService {
     private OrderItem convertToOrderItem(OrderItemDTO orderItemDTO) {
         OrderItem orderItem = new OrderItem();
         
+        // Debug logging
+        System.out.println("OrderMappingService: Converting OrderItemDTO - productId: " + orderItemDTO.getProductId() + ", packId: " + orderItemDTO.getPackId());
+        
+        // Validate that we have either productId or packId, but not both
+        if (orderItemDTO.getProductId() != null && orderItemDTO.getPackId() != null) {
+            throw new RuntimeException("Un item de commande ne peut pas avoir à la fois un produit et un pack");
+        }
+        
         // Handle product or pack
         if (orderItemDTO.getProductId() != null) {
             // Get product from database
+            System.out.println("OrderMappingService: Processing product with ID: " + orderItemDTO.getProductId());
             Product product = productService.getProductById(orderItemDTO.getProductId())
                     .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + orderItemDTO.getProductId()));
             orderItem.setProduct(product);
         } else if (orderItemDTO.getPackId() != null) {
             // Get pack from database
+            System.out.println("OrderMappingService: Processing pack with ID: " + orderItemDTO.getPackId());
             Pack pack = packService.getPackById(orderItemDTO.getPackId())
                     .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + orderItemDTO.getPackId()));
             orderItem.setPack(pack);
@@ -75,6 +85,8 @@ public class OrderMappingService {
         orderItem.setUnitPrice(orderItemDTO.getUnitPrice());
         orderItem.setTotalPrice(orderItemDTO.getTotalPrice());
         orderItem.setSelectedColor(orderItemDTO.getSelectedColor());
+        
+        System.out.println("OrderMappingService: OrderItem created successfully - has product: " + (orderItem.getProduct() != null) + ", has pack: " + (orderItem.getPack() != null));
         
         return orderItem;
     }
