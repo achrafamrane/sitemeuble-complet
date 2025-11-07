@@ -2,12 +2,14 @@
 
 import { useState } from "react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { ShoppingCart, Star, Zap, Heart, Share2, Minus, Plus, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { useTranslation } from "react-i18next"
+import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import type { Product } from "@/store/slices/productsSlice"
 
 interface QuickPreviewProps {
@@ -19,10 +21,12 @@ interface QuickPreviewProps {
 
 export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: QuickPreviewProps) {
   const { t, i18n } = useTranslation()
+  const router = useRouter()
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [selectedColor, setSelectedColor] = useState<string>("")
   const [quantity, setQuantity] = useState(1)
   const [isLiked, setIsLiked] = useState(false)
+  const [isOrdering, setIsOrdering] = useState(false)
 
   const isRTL = i18n.language === "ar"
 
@@ -261,12 +265,25 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                 </Button>
                 <Button
                   variant="order"
-                  onClick={() => window.open(`/produits/${product.id}`, "_blank")}
-                  disabled={!product.inStock}
+                  onClick={() => {
+                    setIsOrdering(true)
+                    onClose()
+                    router.push(`/commander?productId=${product.id}&type=direct${selectedColor ? `&color=${encodeURIComponent(selectedColor)}` : ""}&quantity=${quantity}`)
+                  }}
+                  disabled={!product.inStock || isOrdering}
                   className="flex-1"
                 >
-                  <Zap className=" " />
-                  {t("common.orderNow")}
+                  {isOrdering ? (
+                    <span className="flex items-center">
+                      <LoadingSpinner size="sm" className="mr-2" />
+                      {t("common.loading")}...
+                    </span>
+                  ) : (
+                    <>
+                      <Zap className="mr-2" />
+                      {t("common.orderNow")}
+                    </>
+                  )}
                 </Button>
               </div>
 

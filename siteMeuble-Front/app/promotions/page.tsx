@@ -6,7 +6,7 @@ import { motion } from "framer-motion"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
-import { fetchPromotions, fetchPromotionsByScope } from "@/store/slices/promotionsSlice"
+import { fetchPromotions } from "@/store/slices/promotionsSlice"
 import { fetchProducts } from "@/store/slices/productsSlice"
 import { fetchPacks } from "@/store/slices/packsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
@@ -22,10 +22,7 @@ export default function PromotionsPage() {
   const dispatch = useDispatch<AppDispatch>()
   const { items: promotions, loading, error } = useSelector((state: RootState) => state.promotions)
   
-  const { items: products } = useSelector((state: RootState) => state.products)
-  const { items: packs } = useSelector((state: RootState) => state.packs)
   const [searchTerm, setSearchTerm] = useState("")
-  const [activeTab, setActiveTab] = useState<"all" | "products" | "packs">("all")
 
   useEffect(() => {
     // Fetch products and packs data on component mount
@@ -35,24 +32,6 @@ export default function PromotionsPage() {
     dispatch(fetchPromotions({ page: 0, size: 100, reset: true }))
   }, [dispatch])
 
-
-  // All promotion logic is now handled in PromotionalItems component
-
-  // Empty state component
-  const EmptyState = () => (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="text-center py-16"
-    >
-      <div className="text-gray-400 mb-6">
-        <Gift className="w-20 h-20 mx-auto" />
-      </div>
-      <h3 className="text-2xl font-semibold text-gray-900 mb-3">{t("common.noPromotionsFound")}</h3>
-      <p className="text-gray-600 mb-6 max-w-md mx-auto">{t("common.tryDifferentFilters")}</p>
-    </motion.div>
-  )
 
   // Show loading state only when initially loading data
   if (loading && promotions.length === 0) {

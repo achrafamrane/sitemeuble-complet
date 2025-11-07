@@ -441,9 +441,15 @@ public class OrderController {
     }
     
     @GetMapping("/pdf/email/{email}")
+    @Transactional(readOnly = true)
     public ResponseEntity<byte[]> downloadOrdersPdfByEmail(@PathVariable String email) {
         try {
-            List<Order> orders = orderService.getOrdersByEmail(email);
+            // Get all orders for PDF (no pagination)
+            Pageable pageable = PageRequest.of(0, 1000); // Large page size to get all orders
+            Page<Order> ordersPage = orderService.getOrdersByEmail(email, pageable);
+            List<Order> orders = ordersPage.getContent();
+            
+            // Generate PDF outside of transaction to avoid rollback issues
             byte[] pdfBytes = pdfService.generateOrdersPdf(orders, "email", email);
             
             HttpHeaders headers = new HttpHeaders();
@@ -453,11 +459,14 @@ public class OrderController {
             
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            System.err.println("Error generating PDF for email " + email + ": " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
     
     @GetMapping("/pdf/phone/{phone}")
+    @Transactional(readOnly = true)
     public ResponseEntity<byte[]> downloadOrdersPdfByPhone(@PathVariable String phone) {
         try {
             // Get all orders for the phone (no pagination for PDF)
@@ -465,6 +474,7 @@ public class OrderController {
             Page<Order> ordersPage = orderService.getOrdersByPhone(phone, pageable);
             List<Order> orders = ordersPage.getContent();
             
+            // Generate PDF outside of transaction to avoid rollback issues
             byte[] pdfBytes = pdfService.generateOrdersPdf(orders, "phone", phone);
             
             HttpHeaders headers = new HttpHeaders();
@@ -474,6 +484,8 @@ public class OrderController {
             
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            System.err.println("Error generating PDF for phone " + phone + ": " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

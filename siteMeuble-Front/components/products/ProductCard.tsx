@@ -4,12 +4,14 @@ import type React from "react"
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import { ShoppingCart, Star, Zap, Eye, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { useTranslation } from "react-i18next"
+import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import type { Product } from "@/store/slices/productsSlice"
 
 interface ProductCardProps {
@@ -21,7 +23,9 @@ interface ProductCardProps {
 
 function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }: ProductCardProps) {
   const { t } = useTranslation()
+  const router = useRouter()
   const [isHovered, setIsHovered] = useState(false)
+  const [isOrdering, setIsOrdering] = useState(false)
 
   // Check for active promotion first, then fallback to static discount price
   const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
@@ -65,7 +69,8 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
   const handleOrderNow = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    window.open(`/produits/${product.id}`, "_blank")
+    setIsOrdering(true)
+    router.push(`/commander?productId=${product.id}&type=direct`)
   }
 
   const handleQuickPreview = (e: React.MouseEvent) => {
@@ -167,12 +172,21 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                   <Button
                     variant="order"
                     onClick={handleOrderNow}
-                    disabled={!product.inStock}
+                    disabled={!product.inStock || isOrdering}
                     size="sm"
                     className="flex-1 text-xs py-1 h-7"
                   >
-                    <Zap className="w-3 h-3 mr-1" />
-                    {t("common.orderNow")}
+                    {isOrdering ? (
+                      <span className="flex items-center">
+                        <LoadingSpinner size="sm" className="mr-1" />
+                        {t("common.loading")}...
+                      </span>
+                    ) : (
+                      <>
+                        <Zap className="w-3 h-3 mr-1" />
+                        {t("common.orderNow")}
+                      </>
+                    )}
                   </Button>
                 </div>
               </CardContent>
@@ -331,12 +345,21 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
               <Button
                 variant="order"
                 onClick={handleOrderNow}
-                disabled={!product.inStock}
+                disabled={!product.inStock || isOrdering}
                 size="sm"
                 className="flex-1 text-[10px] px-1 py-0.5 h-6"
               >
-                <Zap className="w-2.5 h-2.5 mr-1" />
-                {t("common.orderNow")}
+                {isOrdering ? (
+                  <span className="flex items-center text-[10px]">
+                    <LoadingSpinner size="sm" className="mr-1" />
+                    {t("common.loading")}...
+                  </span>
+                ) : (
+                  <>
+                    <Zap className="w-2.5 h-2.5 mr-1" />
+                    {t("common.orderNow")}
+                  </>
+                )}
               </Button>
             </div>
           </CardContent>

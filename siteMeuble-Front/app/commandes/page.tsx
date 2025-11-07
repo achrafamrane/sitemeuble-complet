@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, Suspense } from "react"
 import { useSelector, useDispatch } from "react-redux"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslation } from "@/hooks/useTranslation"
 import { motion } from "framer-motion"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,20 +15,63 @@ import { fetchOrders, fetchOrdersByEmail, fetchOrdersByPhone, clearOrders } from
 import Image from "next/image"
 import Link from "next/link"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
+import { getImageUrl } from "@/lib/utils"
+import { useWilayas } from "@/hooks/useWilayas"
+import { deliveryPriceService } from "@/lib/deliveryPriceService"
 
 import type { Order } from "@/store/slices/ordersSlice"
 
-export default function OrdersPage() {
+function OrdersPageContent() {
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { t, i18n } = useTranslation()
   const isRTL = i18n.language === "ar"
   const { items: orders, loading, error, pagination } = useSelector((state: RootState) => state.orders)
+  const { wilayas, loadWilayas, findWilayaByName, findWilayaByCode } = useWilayas()
   
-  const [searchType, setSearchType] = useState<'email' | 'phone'>('email')
-  const [searchValue, setSearchValue] = useState('')
+  // Get URL parameters
+  const emailParam = searchParams.get('email')
+  const phoneParam = searchParams.get('phone')
+  
+  const [searchType, setSearchType] = useState<'email' | 'phone'>(emailParam ? 'email' : 'phone')
+  const [searchValue, setSearchValue] = useState(emailParam || phoneParam || '')
   const [currentPage, setCurrentPage] = useState(0)
   const [hasSearched, setHasSearched] = useState(false)
+  // Store delivery estimation days for each order
+  const [orderDeliveryEstimations, setOrderDeliveryEstimations] = useState<Record<string, { minDays: number | null; maxDays: number | null; loading: boolean }>>({})
+  
+  // Helper function to get wilaya and commune names
+  const getWilayaAndCommuneNames = (wilayaValue: string, communeValue: string) => {
+    let wilayaName = wilayaValue || "N/A"
+    let communeName = communeValue || "N/A"
+    
+    if (wilayaValue && wilayas.length > 0) {
+      // Try to find wilaya by code first
+      let wilaya = findWilayaByCode(wilayaValue)
+      if (!wilaya) {
+        // Try to find by name
+        wilaya = findWilayaByName(wilayaValue)
+      }
+      
+      if (wilaya) {
+        // Get the actual wilaya name
+        wilayaName = wilaya.name
+        
+        // Verify commune exists in wilaya's communes list
+        if (communeValue && wilaya.communes && wilaya.communes.length > 0) {
+          // Check if commune exists in the list (case insensitive)
+          const foundCommune = wilaya.communes.find(c => c.toLowerCase() === communeValue.toLowerCase())
+          if (foundCommune) {
+            // Use the exact commune name from the list (to preserve casing)
+            communeName = foundCommune
+          }
+        }
+      }
+    }
+    
+    return { wilayaName, communeName }
+  }
 
   const handleSearch = () => {
     setCurrentPage(0)
@@ -70,6 +113,7 @@ export default function OrdersPage() {
     setSearchValue('')
     setHasSearched(false)
     setCurrentPage(0)
+    setOrderDeliveryEstimations({}) // Clear delivery estimations
     dispatch(clearOrders()) // Clear orders from state
   }
 
@@ -121,13 +165,166 @@ export default function OrdersPage() {
     setSearchValue('')
     setHasSearched(false)
     setCurrentPage(0)
+    setOrderDeliveryEstimations({})
   }
 
-  // Reset page state when component mounts (when returning to page)
+  // Load wilayas on component mount
   useEffect(() => {
-    // Always reset the page to clean state when component mounts
-    resetPageState()
-  }, []) // Empty dependency array - only run on mount
+    loadWilayas()
+  }, [loadWilayas])
+
+  // Calculate delivery days for orders when they are loaded
+  useEffect(() => {
+    if (orders.length > 0 && wilayas.length > 0) {
+      console.log(`🔄 Calculating delivery days for ${orders.length} orders`)
+      orders.forEach((order) => {
+        // Get wilaya - try to find by code first (if it's a code), then by name
+        let wilaya = wilayas.find(w => w.code === order.address.wilaya)
+        if (!wilaya) {
+          wilaya = findWilayaByName(order.address.wilaya)
+        }
+        if (!wilaya || !wilaya.code) {
+          console.warn(`⚠️ Wilaya not found for order ${order.id}, wilaya: ${order.address.wilaya}`)
+          return
+        }
+
+        // Get product IDs and pack IDs from order items
+        const productIds = order.items
+          .map(item => {
+            if (item.product) {
+              try {
+                return parseInt(item.product.id)
+              } catch {
+                return null
+              }
+            }
+            return null
+          })
+          .filter((id): id is number => id !== null)
+
+        const packIds = order.items
+          .map(item => {
+            if (item.pack) {
+              try {
+                return parseInt(item.pack.id)
+              } catch {
+                return null
+              }
+            }
+            return null
+          })
+          .filter((id): id is number => id !== null)
+
+        // Skip if no products or packs found
+        if (productIds.length === 0 && packIds.length === 0) {
+          console.warn(`⚠️ No products or packs found for order ${order.id}`)
+          return
+        }
+
+        // Check if we already have estimation for this order (using functional update to avoid dependency)
+        setOrderDeliveryEstimations(prev => {
+          // Skip if we already have valid estimation for this order (not loading and has values)
+          if (prev[order.id] && !prev[order.id].loading && prev[order.id].minDays != null && prev[order.id].maxDays != null) {
+            return prev
+          }
+
+          // Skip if already loading
+          if (prev[order.id] && prev[order.id].loading) {
+            return prev
+          }
+
+          // Mark as loading
+          const newState = {
+            ...prev,
+            [order.id]: { minDays: null, maxDays: null, loading: true }
+          }
+
+          // Calculate delivery cost and estimation days (with both products and packs)
+          deliveryPriceService
+            .calculateDeliveryCost(wilaya.code, productIds, packIds)
+            .then((response) => {
+              console.log(`✅ Delivery days calculated for order ${order.id}:`, {
+                minDays: response.estimationMinDays,
+                maxDays: response.estimationMaxDays,
+                wilaya: wilaya.code
+              })
+              setOrderDeliveryEstimations(current => ({
+                ...current,
+                [order.id]: {
+                  minDays: response.estimationMinDays ?? null,
+                  maxDays: response.estimationMaxDays ?? null,
+                  loading: false
+                }
+              }))
+            })
+            .catch((err) => {
+              console.error(`❌ Error calculating delivery days for order ${order.id}:`, err)
+              // On error, retry once after a short delay
+              setTimeout(() => {
+                setOrderDeliveryEstimations(current => {
+                  // Only retry if still no valid data
+                  if (!current[order.id] || (current[order.id].minDays == null && current[order.id].maxDays == null)) {
+                    deliveryPriceService
+                      .calculateDeliveryCost(wilaya.code, productIds, packIds)
+                      .then((response) => {
+                        setOrderDeliveryEstimations(update => ({
+                          ...update,
+                          [order.id]: {
+                            minDays: response.estimationMinDays ?? null,
+                            maxDays: response.estimationMaxDays ?? null,
+                            loading: false
+                          }
+                        }))
+                      })
+                      .catch((retryErr) => {
+                        console.error(`❌ Retry failed for order ${order.id}:`, retryErr)
+                        setOrderDeliveryEstimations(update => ({
+                          ...update,
+                          [order.id]: { minDays: null, maxDays: null, loading: false }
+                        }))
+                      })
+                    return {
+                      ...current,
+                      [order.id]: { minDays: null, maxDays: null, loading: true }
+                    }
+                  }
+                  return current
+                })
+              }, 1000)
+              
+              setOrderDeliveryEstimations(current => ({
+                ...current,
+                [order.id]: { minDays: null, maxDays: null, loading: false }
+              }))
+            })
+
+          return newState
+        })
+      })
+    }
+  }, [orders, wilayas, findWilayaByName])
+
+  // Handle URL parameters on mount
+  useEffect(() => {
+    // If URL has email or phone parameter, perform search automatically
+    if (emailParam) {
+      setSearchType('email')
+      setSearchValue(emailParam)
+      setHasSearched(true)
+      dispatch(fetchOrdersByEmail({ email: emailParam, page: 0, size: 5 }))
+    } else if (phoneParam) {
+      setSearchType('phone')
+      setSearchValue(phoneParam)
+      setHasSearched(true)
+      // Clean phone number (remove non-digits) to match backend format
+      const cleanPhone = phoneParam.replace(/\D/g, '')
+      dispatch(fetchOrdersByPhone({ phone: cleanPhone, page: 0, size: 5 }))
+    } else {
+      // No URL parameters, reset to clean state
+      resetPageState()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emailParam, phoneParam, dispatch]) // Run when URL params change
 
   // Cleanup when component unmounts (when navigating away)
   useEffect(() => {
@@ -436,94 +633,119 @@ export default function OrdersPage() {
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">
                       {t("orders.orderDetails") as string as string}
                     </h3>
-                    {order.items.map((item, index) => (
-                      <div
-                        key={`${item.product.id}-${index}`}
-                        className="bg-gray-50 rounded-lg p-4 border border-gray-200"
-                      >
-                        <div className={`flex items-start ${isRTL ? "flex-row-reverse" : ""} space-x-4`}>
-                          {/* Product Image */}
-                          <div className="flex-shrink-0">
-                            <Image
-                              src={item.product.image || "/placeholder.svg"}
-                              alt={item.product.name}
-                              width={100}
-                              height={100}
-                              className="rounded-lg object-cover border border-gray-200"
-                            />
-                          </div>
-                          
-                          {/* Product Details */}
-                          <div className={`flex-1 ${isRTL ? "mr-4" : "ml-4"}`}>
-                            <div className="space-y-2">
-                              <h4 className="font-semibold text-gray-900 text-lg">
-                                {item.product.name}
-                              </h4>
-                              
-                              {item.product.description && (
-                                <p className="text-sm text-gray-600 line-clamp-2">
-                                  {item.product.description}
-                                </p>
-                              )}
-                              
-                              {item.product.category && (
-                                <div className="flex items-center space-x-2">
-                                  <span className="text-xs text-gray-500">
-                                    {t("common.category") as string as string}:
-                                  </span>
-                                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
-                                    {item.product.category}
-                                  </span>
-                                </div>
-                              )}
-                              
-                              <div className="flex items-center space-x-4 text-sm text-gray-600">
-                                <span>
-                                  {t("common.quantity") as string as string}: <span className="font-medium">{item.quantity}</span>
-                                </span>
-                                <span>
-                                  {t("common.price") as string as string}: <span className="font-medium">
-                                    {item.product.price.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                                  </span>
-                                </span>
-                              </div>
-                              
-                              {item.selectedColor && (
-                                <div className="flex items-center space-x-2 mt-2">
-                                  <span className="text-sm text-gray-600">
-                                    {t("common.selectedColor") as string as string}:
-                                  </span>
-                                  <span className="text-sm text-gray-600 font-medium">
-                                    {item.selectedColor}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          
-                          {/* Price and Total */}
-                          <div className={`flex flex-col items-end ${isRTL ? "ml-4" : "mr-4"} space-y-2`}>
-                            <div className="text-right">
-                              <p className="text-sm text-gray-500">
-                                {t("common.total") as string as string}
-                              </p>
-                              <p className="text-xl font-bold text-gray-900">
-                                {((item.product.price || 0) * item.quantity).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                              </p>
+                    {order.items.map((item, index) => {
+                      const isPack = !!item.pack
+                      const isProduct = !!item.product
+                      const itemId = isPack ? item.pack?.id : item.product?.id
+                      const itemName = isPack ? item.pack?.name : item.product?.name
+                      const itemImage = isPack ? item.pack?.image : item.product?.image
+                      const itemPrice = isPack ? item.pack?.packPrice : item.product?.price
+                      const itemTotal = (itemPrice || 0) * item.quantity
+
+                      return (
+                        <div
+                          key={`${isPack ? 'pack' : 'product'}-${itemId}-${index}`}
+                          className="bg-gray-50 rounded-lg p-4 border border-gray-200"
+                        >
+                          <div className={`flex items-start ${isRTL ? "flex-row-reverse" : ""} space-x-4`}>
+                            {/* Item Image */}
+                            <div className="flex-shrink-0">
+                              <Image
+                                src={getImageUrl(itemImage || '')}
+                                alt={itemName || 'Item'}
+                                width={100}
+                                height={100}
+                                className="rounded-lg object-cover border border-gray-200"
+                              />
                             </div>
                             
-                            {item.product.inStock !== undefined && (
-                              <div className="flex items-center space-x-1">
-                                <div className={`w-2 h-2 rounded-full ${item.product.inStock ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                                <span className="text-xs text-gray-500">
-                                  {item.product.inStock ? (t("common.inStock") as string as string) : (t("common.outOfStock") as string as string)}
-                                </span>
+                            {/* Item Details */}
+                            <div className={`flex-1 ${isRTL ? "mr-4" : "ml-4"}`}>
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-semibold text-gray-900 text-lg">
+                                    {itemName}
+                                  </h4>
+                                  {isPack && (
+                                    <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">
+                                      Pack
+                                    </span>
+                                  )}
+                                </div>
+                                
+                                {isProduct && item.product?.description && (
+                                  <p className="text-sm text-gray-600 line-clamp-2">
+                                    {item.product.description}
+                                  </p>
+                                )}
+                                
+                                {isProduct && item.product?.category && (
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-xs text-gray-500">
+                                      {t("common.category") as string as string}:
+                                    </span>
+                                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                                      {item.product.category}
+                                    </span>
+                                  </div>
+                                )}
+                                
+                                <div className="flex items-center space-x-4 text-sm text-gray-600">
+                                  <span>
+                                    {t("common.quantity") as string as string}: <span className="font-medium">{item.quantity}</span>
+                                  </span>
+                                  <span>
+                                    {t("common.price") as string as string}: <span className="font-medium">
+                                      {itemPrice?.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                                    </span>
+                                  </span>
+                                </div>
+                                
+                                {item.selectedColor && (
+                                  <div className="flex items-center space-x-2 mt-2">
+                                    <span className="text-sm text-gray-600">
+                                      {t("common.selectedColor") as string as string}:
+                                    </span>
+                                    <span className="text-sm text-gray-600 font-medium">
+                                      {item.selectedColor}
+                                    </span>
+                                  </div>
+                                )}
                               </div>
-                            )}
+                            </div>
+                            
+                            {/* Price and Total */}
+                            <div className={`flex flex-col items-end ${isRTL ? "ml-4" : "mr-4"} space-y-2`}>
+                              <div className="text-right">
+                                <p className="text-sm text-gray-500">
+                                  {t("common.total") as string as string}
+                                </p>
+                                <p className="text-xl font-bold text-gray-900">
+                                  {itemTotal.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                                </p>
+                              </div>
+                              
+                              {isProduct && item.product?.inStock !== undefined && (
+                                <div className="flex items-center space-x-1">
+                                  <div className={`w-2 h-2 rounded-full ${item.product.inStock ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                  <span className="text-xs text-gray-500">
+                                    {item.product.inStock ? (t("common.inStock") as string as string) : (t("common.outOfStock") as string as string)}
+                                  </span>
+                                </div>
+                              )}
+                              {isPack && item.pack?.isAvailable !== undefined && (
+                                <div className="flex items-center space-x-1">
+                                  <div className={`w-2 h-2 rounded-full ${item.pack.isAvailable ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                  <span className="text-xs text-gray-500">
+                                    {item.pack.isAvailable ? (t("common.available") as string as string) : (t("common.unavailable") as string as string)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
 
                   {/* Order Summary */}
@@ -538,7 +760,7 @@ export default function OrdersPage() {
                             {t("orders.orderTotal") as string as string}:
                           </span>
                           <span className="font-semibold text-lg">
-                            {order.total.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                           {(order.total - order.shippingCost).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
                           </span>
                         </div>
                         {order.shippingCost > 0 && (
@@ -556,7 +778,7 @@ export default function OrdersPage() {
                             {t("orders.total") as string as string}:
                           </span>
                           <span className="text-blue-600">
-                            {(order.total + order.shippingCost).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                            {(order.total ).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
                           </span>
                         </div>
                       </div>
@@ -575,7 +797,23 @@ export default function OrdersPage() {
                             {t("orders.deliveryDays") as string as string}:
                           </span>
                           <span className="font-medium text-green-600">
-                            {order.deliveryDays} {t("orders.workingDays") as string as string}
+                            {(() => {
+                              const estimation = orderDeliveryEstimations[order.id]
+                              // Show loading while calculating
+                              if (!estimation || estimation.loading) {
+                                return <span className="text-gray-400">{t("common.loading") as string}</span>
+                              }
+                              // Show calculated estimation days from backend
+                              if (estimation.minDays != null && estimation.maxDays != null) {
+                                if (estimation.minDays === estimation.maxDays) {
+                                  return `${estimation.minDays} ${estimation.minDays === 1 ? (t("orders.workingDay") as string || "jour") : (t("orders.workingDays") as string)}`
+                                }
+                                return `${estimation.minDays}-${estimation.maxDays} ${t("orders.workingDays") as string}`
+                              }
+                              // If calculation failed, show loading or try again
+                              // Don't show fallback to stored value - always get from backend
+                              return <span className="text-gray-400">{t("common.loading") as string}</span>
+                            })()}
                           </span>
                         </div>
                         <div className="flex justify-between">
@@ -625,7 +863,13 @@ export default function OrdersPage() {
                       <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
                         <MapPin className={`w-5 h-5 text-yellow-500 ${isRTL ? "ml-2" : "mr-2"}`} />
                         <span className="text-sm text-gray-600">
-                          {`${order.address.commune}, ${order.address.wilaya}`}
+                          {(() => {
+                            const { wilayaName, communeName } = getWilayaAndCommuneNames(
+                              order.address.wilaya,
+                              order.address.commune
+                            )
+                            return `${communeName}, ${wilayaName}`
+                          })()}
                         </span>
                       </div>
                     </div>
@@ -732,5 +976,19 @@ export default function OrdersPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function OrdersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <LoadingSpinner size="lg" />
+        </div>
+      }
+    >
+      <OrdersPageContent />
+    </Suspense>
   )
 }

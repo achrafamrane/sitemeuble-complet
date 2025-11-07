@@ -23,6 +23,7 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
 import useDeliveryPrice from "@/hooks/useDeliveryPrice"
+import { downloadOrdersPdf, openOrdersInNewTab } from "@/lib/utils"
 
 function OrderFormContent() {
   const { t, i18n } = useTranslation()
@@ -206,6 +207,15 @@ function OrderFormContent() {
 
       setOrderSuccess(true)
       toast.success(t("orderForm.orderSuccess"))
+
+      // Automatically open orders page in new tab and download PDF
+      // Add a small delay to ensure order is saved on backend
+      setTimeout(() => {
+        // Open orders page in new tab with search pre-filled
+        openOrdersInNewTab(data.email, data.phone)
+        // Also download PDF
+        downloadOrdersPdf(data.email, data.phone)
+      }, 1500)
 
       // Redirect after success
       setTimeout(() => {

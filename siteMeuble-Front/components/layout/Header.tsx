@@ -13,10 +13,12 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher"
 import { useClientService } from "@/hooks/useClientService"
+import LoadingSpinner from "@/components/ui/LoadingSpinner"
 
 export default function Header() {
   const { t, i18n } = useTranslation()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isMenuLoading, setIsMenuLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
   const cartItemCount = useSelector((state: RootState) => state.cart.itemCount)
   const { clientService } = useClientService()
@@ -25,6 +27,20 @@ export default function Header() {
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Handle menu loading state - hide spinner after menu is fully rendered
+  useEffect(() => {
+    if (isMenuOpen && isMenuLoading) {
+      // Hide spinner after menu animation completes (300ms + small buffer for rendering)
+      const timer = setTimeout(() => {
+        setIsMenuLoading(false)
+      }, 350)
+      return () => clearTimeout(timer)
+    } else if (!isMenuOpen) {
+      // Reset loading state immediately when menu closes
+      setIsMenuLoading(false)
+    }
+  }, [isMenuOpen, isMenuLoading])
 
   const navigation = [
     { name: t("navigation.home"), href: "/" },
@@ -141,9 +157,19 @@ export default function Header() {
               variant="ghost"
               size="icon"
               className="lg:hidden hover:bg-yellow-50 btn-hover-lift"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              onClick={() => {
+                setIsMenuLoading(true)
+                setIsMenuOpen(!isMenuOpen)
+              }}
+              disabled={isMenuLoading}
             >
-              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMenuLoading ? (
+                <LoadingSpinner size="sm" />
+              ) : isMenuOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
             </Button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
 import type { CartItem } from "./cartSlice"
+import { getImageUrl } from "@/lib/utils"
 
 // API Base URL
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api';
@@ -16,7 +17,7 @@ export interface OrderAddress {
 
 export interface OrderItem {
   id: string
-  product: {
+  product?: {
     id: string
     name: string
     price: number
@@ -26,6 +27,13 @@ export interface OrderItem {
     inStock: boolean
     rating: number
     reviews: any[]
+  }
+  pack?: {
+    id: string
+    name: string
+    packPrice: number
+    image: string
+    isAvailable: boolean
   }
   quantity: number
   selectedColor?: string
@@ -69,6 +77,43 @@ const initialState: OrdersState = {
   },
 }
 
+// Helper function to map order items from API response
+const mapOrderItem = (item: any): OrderItem => {
+  const orderItem: OrderItem = {
+    id: item?.id?.toString() || 'unknown',
+    quantity: item?.quantity || 0,
+    selectedColor: item?.selectedColor,
+  }
+
+  // Handle product if present
+  if (item?.product) {
+    orderItem.product = {
+      id: item.product.id?.toString() || 'unknown',
+      name: item.product.name || 'Produit',
+      price: parseFloat(item.product.price || 0),
+      description: item.product.description || '',
+      category: item.product.category || '',
+      image: getImageUrl(item.product.image),
+      inStock: item.product.inStock ?? true,
+      rating: item.product.rating || 0,
+      reviews: item.product.reviews || [],
+    }
+  }
+
+  // Handle pack if present
+  if (item?.pack) {
+    orderItem.pack = {
+      id: item.pack.id?.toString() || 'unknown',
+      name: item.pack.name || 'Pack',
+      packPrice: parseFloat(item.pack.packPrice || 0),
+      image: getImageUrl(item.pack.image),
+      isAvailable: item.pack.isAvailable ?? true,
+    }
+  }
+
+  return orderItem
+}
+
 export const fetchOrders = createAsyncThunk(
   "orders/fetchOrders", 
   async ({ page = 0, size = 10 }: { page?: number; size?: number } = {}) => {
@@ -92,22 +137,7 @@ export const fetchOrders = createAsyncThunk(
       
       const orders: Order[] = data.content.map((order: any) => ({
         id: order?.id?.toString() || 'unknown',
-        items: (order.items || []).map((item: any) => ({
-          id: item?.id?.toString() || 'unknown',
-          product: {
-            id: item?.product?.id?.toString() || 'unknown',
-            name: item?.product?.name || 'Produit',
-            price: parseFloat(item?.product?.price || 0),
-            description: item?.product?.description || '',
-            category: item?.product?.category || '',
-            image: item?.product?.image || '/placeholder.svg',
-            inStock: item?.product?.inStock ?? true,
-            rating: item?.product?.rating || 0,
-            reviews: item?.product?.reviews || [],
-          },
-          quantity: item?.quantity || 0,
-          selectedColor: item?.selectedColor,
-        })),
+        items: (order.items || []).map(mapOrderItem),
         total: parseFloat(order?.total || 0),
         shippingCost: parseFloat(order?.shippingCost || 0),
         status: order?.status?.toLowerCase() || 'pending',
@@ -205,7 +235,7 @@ export const createOrder = createAsyncThunk(
             price: item.product.price,
             description: item.product.description || '',
             category: item.product.category || '',
-            image: item.product.image || '/placeholder.svg',
+            image: getImageUrl(item.product.image),
             inStock: item.product.inStock ?? true,
             rating: item.product.rating || 0,
             reviews: [],
@@ -252,22 +282,7 @@ export const fetchOrdersByEmail = createAsyncThunk(
       // Convert API response to frontend format
       const orders: Order[] = data.content.map((order: any) => ({
         id: order?.id?.toString() || 'unknown',
-        items: (order.items || []).map((item: any) => ({
-          id: item?.id?.toString() || 'unknown',
-          product: {
-            id: item?.product?.id?.toString() || 'unknown',
-            name: item?.product?.name || 'Produit',
-            price: parseFloat(item?.product?.price || 0),
-            description: '',
-            category: item?.product?.category || '',
-            image: item?.product?.image || '/placeholder.svg',
-            inStock: item?.product?.inStock ?? true,
-            rating: 0,
-            reviews: [],
-          },
-          quantity: item?.quantity || 1,
-          selectedColor: item?.selectedColor,
-        })),
+        items: (order.items || []).map(mapOrderItem),
         total: parseFloat(order?.total || 0),
         shippingCost: parseFloat(order?.shippingCost || 0),
         status: order?.status?.toLowerCase() || 'pending',
@@ -324,22 +339,7 @@ export const fetchOrdersByPhone = createAsyncThunk(
       // Convert API response to frontend format
       const orders: Order[] = data.content.map((order: any) => ({
         id: order?.id?.toString() || 'unknown',
-        items: (order.items || []).map((item: any) => ({
-          id: item?.id?.toString() || 'unknown',
-          product: {
-            id: item?.product?.id?.toString() || 'unknown',
-            name: item?.product?.name || 'Produit',
-            price: parseFloat(item?.product?.price || 0),
-            description: '',
-            category: item?.product?.category || '',
-            image: item?.product?.image || '/placeholder.svg',
-            inStock: item?.product?.inStock ?? true,
-            rating: 0,
-            reviews: [],
-          },
-          quantity: item?.quantity || 1,
-          selectedColor: item?.selectedColor,
-        })),
+        items: (order.items || []).map(mapOrderItem),
         total: parseFloat(order?.total || 0),
         shippingCost: parseFloat(order?.shippingCost || 0),
         status: order?.status?.toLowerCase() || 'pending',

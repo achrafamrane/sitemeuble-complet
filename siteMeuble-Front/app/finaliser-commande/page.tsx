@@ -24,6 +24,7 @@ import { useTranslation } from "@/hooks/useTranslation"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
 import useDeliveryPrice from "@/hooks/useDeliveryPrice"
+import { downloadOrdersPdf, openOrdersInNewTab } from "@/lib/utils"
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -133,6 +134,15 @@ export default function CheckoutPage() {
       dispatch(clearCart())
       setOrderSuccess(true)
       toast.success(t("checkout.orderSuccessTitle") as string)
+
+      // Automatically open orders page in new tab and download PDF
+      // Add a small delay to ensure order is saved on backend
+      setTimeout(() => {
+        // Open orders page in new tab with search pre-filled
+        openOrdersInNewTab(data.email, data.telephone)
+        // Also download PDF
+        downloadOrdersPdf(data.email, data.telephone)
+      }, 1500)
 
       // Start countdown and redirect to orders page after 1 second
       setRedirectCountdown(1)

@@ -47,6 +47,7 @@ import {
   DollarSign,
   Palette,
   Star,
+  Loader2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
@@ -80,6 +81,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const activeService = useAppSelector((state) => state.clientService.activeService)
   const { theme, setTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [isMenuLoading, setIsMenuLoading] = useState(false)
 
   const unreadContacts = contacts.filter((c) => c.status === "unread").length
 
@@ -90,6 +92,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setTheme(themeState.mode)
   }, [themeState.mode, setTheme])
+
+  // Handle menu loading state - hide spinner after menu is fully rendered
+  useEffect(() => {
+    if (sidebarOpen && isMenuLoading) {
+      // Hide spinner after menu animation completes (Sheet animation is typically 300ms)
+      const timer = setTimeout(() => {
+        setIsMenuLoading(false)
+      }, 350)
+      return () => clearTimeout(timer)
+    } else if (!sidebarOpen) {
+      // Reset loading state immediately when menu closes
+      setIsMenuLoading(false)
+    }
+  }, [sidebarOpen, isMenuLoading])
 
   useEffect(() => {
     const body = document.body
@@ -207,10 +223,25 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-border/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-sm px-4 lg:px-6"
         >
           {/* Mobile Menu */}
-          <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <Sheet open={sidebarOpen} onOpenChange={(open) => {
+            if (open) {
+              setIsMenuLoading(true)
+            }
+            setSidebarOpen(open)
+          }}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden">
-                <Menu className="h-5 w-5" />
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="lg:hidden"
+                disabled={isMenuLoading}
+                onClick={() => setIsMenuLoading(true)}
+              >
+                {isMenuLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Menu className="h-5 w-5" />
+                )}
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0">

@@ -68,6 +68,8 @@ export default function ProductDetailsPage() {
   const [displayedSimilarProducts, setDisplayedSimilarProducts] = useState<Product[]>([])
   const [currentDisplayCount, setCurrentDisplayCount] = useState(4)
   const [hasAttemptedLoadSimilar, setHasAttemptedLoadSimilar] = useState(false)
+  const [isOrdering, setIsOrdering] = useState(false)
+  const [viewingDetails, setViewingDetails] = useState<string | null>(null)
   const productsPerLoad = 4
 
   // Load more similar products
@@ -174,6 +176,7 @@ export default function ProductDetailsPage() {
       return
     }
 
+    setIsOrdering(true)
     router.push(
       `/commander?productId=${product.id}&type=direct&quantity=${quantity}${selectedColor ? `&color=${encodeURIComponent(selectedColor)}` : ""}`,
     )
@@ -325,7 +328,7 @@ export default function ProductDetailsPage() {
               {hasDiscount && (
                 <Badge variant="destructive" className="text-lg px-3 py-1">
                   {hasActivePromotion && product.promotionType === 'PERCENTAGE' 
-                    ? `${product.promotionDiscount}% ${t("common.off") || 'OFF'}`
+                    ? `${product.promotionDiscount}% ${t("common.off")}`
                     : `${t("common.youSave")} ${((1 - displayPrice / product.price) * 100).toFixed(0)}%`
                   }
                 </Badge>
@@ -338,19 +341,19 @@ export default function ProductDetailsPage() {
               <div className="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-lg p-4 mb-6">
                 <div className="flex items-center gap-2 mb-2">
                   <Badge variant="destructive" className="text-sm">
-                    {t("common.activePromotion") || "🎉 Active Promotion"}
+                    {t("common.activePromotion")}
                   </Badge>
                 </div>
                 <div className="text-sm text-gray-700">
                   {product.promotionType === 'PERCENTAGE' && (
                     <p className="font-semibold">
-                      {product.promotionDiscount}% {t("common.discount") || "discount"} - 
-                      {t("common.save") || "Save"} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
+                      {product.promotionDiscount}% {t("common.discount")} - 
+                      {t("common.save")} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
                     </p>
                   )}
                   {product.promotionType === 'FIXED_AMOUNT' && (
                     <p className="font-semibold">
-                      {t("common.save") || "Save"} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
+                      {t("common.save")} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
                     </p>
                   )}
                 </div>
@@ -434,9 +437,16 @@ export default function ProductDetailsPage() {
     variant="order"
     className="flex-1"
     onClick={handleOrderNow}
-    disabled={!product.inStock}
+    disabled={!product.inStock || isOrdering}
   >
-    {t("common.orderNow")}
+    {isOrdering ? (
+      <span className="flex items-center">
+        <LoadingSpinner size="sm" className="mr-2" />
+        {t("common.loading")}...
+      </span>
+    ) : (
+      t("common.orderNow")
+    )}
   </Button>
 
 </div>
@@ -609,12 +619,21 @@ export default function ProductDetailsPage() {
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={viewingDetails === similarProduct.id}
                           onClick={(e) => {
                             e.stopPropagation()
+                            setViewingDetails(similarProduct.id)
                             router.push(`/produits/${similarProduct.id}`)
                           }}
                         >
-                          {t("common.viewDetails")}
+                          {viewingDetails === similarProduct.id ? (
+                            <span className="flex items-center">
+                              <LoadingSpinner size="sm" className="mr-2" />
+                              {t("common.loading")}...
+                            </span>
+                          ) : (
+                            t("common.viewDetails")
+                          )}
                         </Button>
                       </div>
                     </div>
