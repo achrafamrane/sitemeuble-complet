@@ -614,6 +614,22 @@ public class ProductController {
         }
     }
     
+    @Operation(summary = "Get products by promotion ID", description = "Returns all active products that are applicable to the given promotion")
+    @GetMapping("/promotion/{promotionId}")
+    public ResponseEntity<List<ProductDTO>> getProductsByPromotionId(
+            @Parameter(description = "Promotion ID") @PathVariable Long promotionId) {
+        try {
+            List<Product> products = productService.getProductsByPromotionId(promotionId);
+            List<ProductDTO> productDTOs = products.stream()
+                    .map(mappingService::toProductDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(productDTOs);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
     @Operation(summary = "Test products with delivery companies", description = "Test endpoint to check current state of products with delivery companies")
     @GetMapping("/test-delivery-companies")
     public ResponseEntity<Map<String, Object>> testProductsWithDeliveryCompanies() {

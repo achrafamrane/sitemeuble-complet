@@ -5,6 +5,7 @@ import com.amrane.site_backend.entity.DeliveryCompany;
 import com.amrane.site_backend.entity.Pack;
 import com.amrane.site_backend.entity.PackProduct;
 import com.amrane.site_backend.entity.Product;
+import com.amrane.site_backend.entity.Promotion;
 import com.amrane.site_backend.repository.DeliveryCompanyRepository;
 import com.amrane.site_backend.repository.PackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,8 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -32,6 +35,10 @@ public class PackService {
     
     @Autowired
     private DeliveryCompanyRepository deliveryCompanyRepository;
+    
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private PromotionService promotionService;
     
     public List<Pack> getAllPacks() {
         return packRepository.findAll();
@@ -200,6 +207,45 @@ public class PackService {
         Pack savedPack = packRepository.save(pack);
         initializeLazyCollections(savedPack);
         return savedPack;
+    }
+    
+    /**
+     * Get packs by promotion ID
+     * Returns all available packs that are applicable to the given promotion
+     */
+    @Transactional(readOnly = true)
+    public List<Pack> getPacksByPromotionId(Long promotionId) {
+        Optional<Promotion> promotionOpt = promotionService.getPromotionById(promotionId);
+        if (promotionOpt.isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        Promotion promotion = promotionOpt.get();
+        List<Pack> packs = new ArrayList<>();
+        
+        // Check if promotion is active and valid
+        LocalDateTime now = LocalDateTime.now();
+        if (!promotion.getIsActive() || 
+            now.isBefore(promotion.getValidFrom()) || 
+            now.isAfter(promotion.getValidUntil())) {
+            return new ArrayList<>();
+        }
+        
+        // Get packs based on promotion scope
+        if (promotion.getScope() == Promotion.PromotionScope.ALL_PACKS) {
+            // Return all available packs
+            packs = getAvailablePacks();
+            // Also filter by validUntil date if pack has one
+            packs = packs.stream()
+                .filter(pack -> pack.getValidUntil() == null || pack.getValidUntil().isAfter(now))
+                .collect(Collectors.toList());
+        }
+        // Note: Other scopes (SPECIFIC_PRODUCTS, SPECIFIC_CATEGORIES, ALL_PRODUCTS) are not applicable to packs
+        
+        // Initialize lazy collections for all packs
+        packs.forEach(this::initializeLazyCollections);
+        
+        return packs;
     }
     
     /**

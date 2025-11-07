@@ -157,8 +157,8 @@ export default function PackDetailsPage() {
     )
   }
 
-  const hasDiscount = pack.originalPrice > pack.packPrice
-  const displayPrice = pack.packPrice
+  const hasDiscount = pack.originalPrice > (pack.packPrice || 0)
+  const displayPrice = pack.packPrice || 0
 
   // Get products included in the pack
   const packProducts = (pack.products || [])
@@ -204,34 +204,59 @@ export default function PackDetailsPage() {
               <Carousel className="w-full">
                 <CarouselContent>
                   {(() => {
-                    const productImages = (pack.products || [])
-                      .flatMap((productNameOrId) => {
-                        // Try to find by ID first, then by name (backend sends product names)
-                        const product = (allProducts as Product[]).find(
-                          (pr) => pr.id === productNameOrId || pr.name === productNameOrId
-                        )
-                        if (!product) return [] as string[]
-                        const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
-                        const fallback = product.image ? [product.image] : []
-                        return [...images, ...fallback]
-                      })
-                      .filter((url): url is string => Boolean(url))
+                    try {
+                      const productImages = (pack.products || [])
+                        .flatMap((productNameOrId) => {
+                          // Try to find by ID first, then by name (backend sends product names)
+                          const product = (allProducts as Product[]).find(
+                            (pr) => pr.id === productNameOrId || pr.name === productNameOrId
+                          )
+                          if (!product) return [] as string[]
+                          const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
+                          const fallback = product.image ? [product.image] : []
+                          return [...images, ...fallback]
+                        })
+                        .filter((url): url is string => Boolean(url))
 
-                    const imagesToShow = productImages.length > 0 ? productImages : [pack.image || "/placeholder.svg"]
+                      const imagesToShow = productImages.length > 0 ? productImages : [pack.image || "/placeholder.svg"]
 
-                    return imagesToShow.map((imgUrl, idx) => (
-                      <CarouselItem key={`pack-image-${idx}-${imgUrl}`}>
-                        <div className="relative h-96 lg:h-[500px]">
-                          <Image
-                            src={imgUrl || "/placeholder.svg"}
-                            alt={`${pack.name} - Image ${idx + 1}`}
-                            fill
-                            className="object-cover"
-                            priority={idx === 0}
-                          />
-                        </div>
-                      </CarouselItem>
-                    ))
+                      return imagesToShow.map((imgUrl, idx) => (
+                        <CarouselItem key={`pack-image-${idx}-${imgUrl}`}>
+                          <div className="relative h-96 lg:h-[500px]">
+                            <Image
+                              src={imgUrl || "/placeholder.svg"}
+                              alt={`${pack.name} - Image ${idx + 1}`}
+                              fill
+                              className="object-cover"
+                              priority={idx === 0}
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement
+                                target.src = "/placeholder.svg"
+                              }}
+                            />
+                          </div>
+                        </CarouselItem>
+                      ))
+                    } catch (error) {
+                      console.error("Error loading pack images:", error)
+                      return (
+                        <CarouselItem key="pack-image-fallback">
+                          <div className="relative h-96 lg:h-[500px]">
+                            <Image
+                              src={pack.image || "/placeholder.svg"}
+                              alt={pack.name}
+                              fill
+                              className="object-cover"
+                              priority
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement
+                                target.src = "/placeholder.svg"
+                              }}
+                            />
+                          </div>
+                        </CarouselItem>
+                      )
+                    }
                   })()}
                 </CarouselContent>
                 <CarouselPrevious />
@@ -246,11 +271,11 @@ export default function PackDetailsPage() {
               <p className={`${PACKS_TW_CLASSES.textNeutral} text-lg mb-6`}>{pack.description}</p>
 
               <div className="flex items-baseline gap-3 mb-6">
-                {hasDiscount && (
+                {hasDiscount && pack.originalPrice > 0 && (
                   <span className={`${PACKS_TW_CLASSES.textMuted} line-through text-xl`}>{pack.originalPrice.toLocaleString("fr-DZ")} DA</span>
                 )}
                 <span className={`text-4xl font-extrabold ${PACKS_TW_CLASSES.textPrimary}`}>{displayPrice.toLocaleString("fr-DZ")} DA</span>
-                {hasDiscount && (
+                {hasDiscount && pack.originalPrice > 0 && (
                   <Badge variant="destructive" className={`${PACKS_TW_CLASSES.badgeDiscount} text-lg px-3 py-1`}>
                     {t("common.youSave")} {((1 - displayPrice / pack.originalPrice) * 100).toFixed(0)}%
                   </Badge>
@@ -317,28 +342,32 @@ export default function PackDetailsPage() {
               <Separator className="my-8" />
 
               {/* Features */}
-              <div className="mb-8">
-                <h3 className={`text-xl font-bold ${PACKS_TW_CLASSES.textHeading} mb-4`}>{t("common.features")}</h3>
-                <ul className="space-y-2">
-                  {pack.features.map((feature, index) => (
-                    <li key={`pack-feature-${feature}-${index}`} className={`flex items-center ${PACKS_TW_CLASSES.textNeutral}`}>
-                      <Star className={`w-4 h-4 mr-2 ${PACKS_TW_CLASSES.textPrimary} fill-current flex-shrink-0`} />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {pack.features && pack.features.length > 0 && (
+                <div className="mb-8">
+                  <h3 className={`text-xl font-bold ${PACKS_TW_CLASSES.textHeading} mb-4`}>{t("common.features")}</h3>
+                  <ul className="space-y-2">
+                    {pack.features.map((feature, index) => (
+                      <li key={`pack-feature-${feature}-${index}`} className={`flex items-center ${PACKS_TW_CLASSES.textNeutral}`}>
+                        <Star className={`w-4 h-4 mr-2 ${PACKS_TW_CLASSES.textPrimary} fill-current flex-shrink-0`} />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Savings Information */}
-              <div className={`${PACKS_TW_CLASSES.bgSecondaryLight} p-4 rounded-lg ${PACKS_TW_CLASSES.borderSecondary}`}>
-                <h3 className={`text-lg font-semibold ${PACKS_TW_CLASSES.textSecondary} mb-2`}>{t("common.savings")}</h3>
-                <p className={`${PACKS_TW_CLASSES.textSecondary} font-medium`}>
-                  {t("common.youSave")} {pack.savings.toLocaleString("fr-DZ")} DA ({Math.round((pack.savings / pack.originalPrice) * 100)}%)
-                </p>
-                <p className={`${PACKS_TW_CLASSES.textSecondary} text-sm mt-1`}>
-                  {t("common.packValue")}: {pack.originalPrice.toLocaleString("fr-DZ")} DA
-                </p>
-              </div>
+              {pack.savings && pack.originalPrice > 0 && (
+                <div className={`${PACKS_TW_CLASSES.bgSecondaryLight} p-4 rounded-lg ${PACKS_TW_CLASSES.borderSecondary}`}>
+                  <h3 className={`text-lg font-semibold ${PACKS_TW_CLASSES.textSecondary} mb-2`}>{t("common.savings")}</h3>
+                  <p className={`${PACKS_TW_CLASSES.textSecondary} font-medium`}>
+                    {t("common.youSave")} {(pack.savings || 0).toLocaleString("fr-DZ")} DA ({Math.round(((pack.savings || 0) / pack.originalPrice) * 100)}%)
+                  </p>
+                  <p className={`${PACKS_TW_CLASSES.textSecondary} text-sm mt-1`}>
+                    {t("common.packValue")}: {pack.originalPrice.toLocaleString("fr-DZ")} DA
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </motion.div>
@@ -359,8 +388,8 @@ export default function PackDetailsPage() {
               {packProducts.map((product, index) => {
                 const hasProductDiscount = product.discountPrice && product.discountPrice < (product.price || 0)
                 const productDisplayPrice = product.discountPrice || product.price || 0
-                const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
-                const finalDisplayPrice = hasActivePromotion ? product.promotionalPrice : productDisplayPrice
+                const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined && product.promotionalPrice !== null
+                const finalDisplayPrice = hasActivePromotion && product.promotionalPrice ? product.promotionalPrice : productDisplayPrice
 
                 return (
                   <motion.div

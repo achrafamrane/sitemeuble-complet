@@ -65,8 +65,10 @@ import {
   Upload,
   X,
   AlertCircle,
+  Star,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { uploadHeroImages, getHeroImages, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
 
 export default function ClientServicePage() {
   const dispatch = useAppDispatch()
@@ -78,6 +80,8 @@ export default function ClientServicePage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingService, setEditingService] = useState<ClientService | null>(null)
   const [serviceToDelete, setServiceToDelete] = useState<number | null>(null)
+  const [isHeroImageDeleteDialogOpen, setIsHeroImageDeleteDialogOpen] = useState(false)
+  const [heroImageToDelete, setHeroImageToDelete] = useState<number | null>(null)
 
   const [formData, setFormData] = useState({
     companyName: "",
@@ -102,6 +106,14 @@ export default function ClientServicePage() {
   const [uploadingImage, setUploadingImage] = useState(false)
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("")
+  
+  // Hero image upload state
+  const [selectedHeroFiles, setSelectedHeroFiles] = useState<File[]>([])
+  const [heroPreviews, setHeroPreviews] = useState<string[]>([])
+  const [heroImageUploading, setHeroImageUploading] = useState(false)
+  const [existingHeroImages, setExistingHeroImages] = useState<HeroImageDTO[]>([])
+  const [heroImageLoading, setHeroImageLoading] = useState(false)
+  const [heroImageDeleting, setHeroImageDeleting] = useState<{ [key: number]: boolean }>({})
 
   // Fetch services on mount
   useEffect(() => {
@@ -127,7 +139,23 @@ export default function ClientServicePage() {
 
   const activeServices = services.filter((s) => s.active).length
 
-  const handleOpenDialog = (service?: ClientService) => {
+  const loadHeroImages = async () => {
+    setHeroImageLoading(true)
+    try {
+      const images = await getHeroImages()
+      setExistingHeroImages(images)
+    } catch (error: any) {
+      console.error('Failed to load hero images:', error)
+      setExistingHeroImages([])
+    } finally {
+      setHeroImageLoading(false)
+    }
+  }
+
+  const handleOpenDialog = async (service?: ClientService) => {
+    // Load existing hero images
+    await loadHeroImages()
+
     if (service) {
       setEditingService(service)
       setFormData({
@@ -174,6 +202,8 @@ export default function ClientServicePage() {
       setImagePreviewUrl("")
     }
     setSelectedImageFile(null)
+    setSelectedHeroFiles([])
+    setHeroPreviews([])
     setIsDialogOpen(true)
   }
 
@@ -232,12 +262,60 @@ export default function ClientServicePage() {
           title: "Service client mis à jour",
           description: "Les informations ont été mises à jour avec succès.",
         })
+        
+        // Upload hero images if any were selected
+        if (selectedHeroFiles.length > 0) {
+          setHeroImageUploading(true)
+          try {
+            const setFirstAsPrimary = existingHeroImages.length === 0 // Set first as primary only if no existing images
+            const response = await uploadHeroImages(selectedHeroFiles, setFirstAsPrimary)
+            await loadHeroImages() // Reload hero images
+            toast({
+              title: "Images hero téléchargées",
+              description: `${response.imageCount} image(s) hero téléchargée(s) avec succès.`,
+            })
+            setSelectedHeroFiles([])
+            setHeroPreviews([])
+          } catch (error: any) {
+            toast({
+              title: "Avertissement",
+              description: error.message || "Le service a été mis à jour mais les images hero n'ont pas pu être téléchargées. Vous pouvez les télécharger depuis les paramètres.",
+              variant: "destructive",
+            })
+          } finally {
+            setHeroImageUploading(false)
+          }
+        }
       } else {
         await dispatch(createClientService(serviceData)).unwrap()
         toast({
           title: "Service client ajouté",
           description: "Le nouveau service client a été ajouté avec succès.",
         })
+        
+        // Upload hero images if any were selected
+        if (selectedHeroFiles.length > 0) {
+          setHeroImageUploading(true)
+          try {
+            const setFirstAsPrimary = true // Set first image as primary
+            const response = await uploadHeroImages(selectedHeroFiles, setFirstAsPrimary)
+            await loadHeroImages() // Reload hero images
+            toast({
+              title: "Images hero téléchargées",
+              description: `${response.imageCount} image(s) hero téléchargée(s) avec succès.`,
+            })
+            setSelectedHeroFiles([])
+            setHeroPreviews([])
+          } catch (error: any) {
+            toast({
+              title: "Avertissement",
+              description: error.message || "Le service a été créé mais les images hero n'ont pas pu être téléchargées. Vous pouvez les télécharger depuis les paramètres.",
+              variant: "destructive",
+            })
+          } finally {
+            setHeroImageUploading(false)
+          }
+        }
       }
       setIsDialogOpen(false)
       setSelectedImageFile(null)
@@ -345,6 +423,107 @@ export default function ClientServicePage() {
     })
   }
 
+  const handleHeroFilesSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    // Validate files
+    const validFiles: File[] = []
+
+    for (const file of files) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast({
+          title: "Erreur",
+          description: `${file.name} n'est pas un fichier image`,
+          variant: "destructive",
+        })
+        continue
+      }
+
+      // Validate file size (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "Erreur",
+          description: `${file.name} dépasse 5MB`,
+          variant: "destructive",
+        })
+        continue
+      }
+
+      validFiles.push(file)
+    }
+
+    setSelectedHeroFiles(validFiles)
+    
+    // Load previews
+    if (validFiles.length > 0) {
+      Promise.all(validFiles.map(file => {
+        return new Promise<string>((resolve) => {
+          const reader = new FileReader()
+          reader.onloadend = () => resolve(reader.result as string)
+          reader.readAsDataURL(file)
+        })
+      })).then(previewUrls => {
+        setHeroPreviews(previewUrls)
+      })
+    }
+  }
+
+  const handleRemoveHeroImage = (index: number) => {
+    const newFiles = selectedHeroFiles.filter((_, i) => i !== index)
+    const newPreviews = heroPreviews.filter((_, i) => i !== index)
+    setSelectedHeroFiles(newFiles)
+    setHeroPreviews(newPreviews)
+  }
+
+  const handleDeleteExistingHeroImage = (id: number) => {
+    setHeroImageToDelete(id)
+    setIsHeroImageDeleteDialogOpen(true)
+  }
+
+  const handleConfirmDeleteHeroImage = async () => {
+    if (!heroImageToDelete) return
+
+    const id = heroImageToDelete
+    setHeroImageDeleting(prev => ({ ...prev, [id]: true }))
+    try {
+      await deleteHeroImage(id)
+      await loadHeroImages()
+      toast({
+        title: "Image hero supprimée",
+        description: "L'image hero a été supprimée avec succès.",
+      })
+      setIsHeroImageDeleteDialogOpen(false)
+      setHeroImageToDelete(null)
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec de la suppression de l'image",
+        variant: "destructive",
+      })
+    } finally {
+      setHeroImageDeleting(prev => ({ ...prev, [id]: false }))
+    }
+  }
+
+  const handleSetPrimaryHeroImage = async (id: number) => {
+    try {
+      await setHeroImageAsPrimary(id)
+      await loadHeroImages()
+      toast({
+        title: "Image principale",
+        description: "Image définie comme principale",
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec de la modification",
+        variant: "destructive",
+      })
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -355,7 +534,18 @@ export default function ClientServicePage() {
             Gérez les informations de votre service client et entreprise
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog 
+          open={isDialogOpen} 
+          onOpenChange={(open) => {
+            setIsDialogOpen(open)
+            if (!open) {
+              // Clear hero images when dialog closes
+              setSelectedHeroFiles([])
+              setHeroPreviews([])
+              setExistingHeroImages([])
+            }
+          }}
+        >
           <DialogTrigger asChild>
             <Button onClick={() => handleOpenDialog()} className="gap-2">
               <Plus className="h-4 w-4" />
@@ -683,6 +873,135 @@ export default function ClientServicePage() {
 
               <Separator />
 
+              {/* Hero Images */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <ImageIcon className="h-5 w-5" />
+                  Images Hero (Page d'accueil)
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {editingService 
+                    ? "Gérez les images hero de la page d'accueil" 
+                    : "Optionnel : Téléchargez des images pour la section hero de la page d'accueil"}
+                </p>
+
+                {/* Existing Hero Images */}
+                {heroImageLoading ? (
+                  <div className="flex items-center justify-center h-32 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                    <div className="text-sm text-muted-foreground">Chargement...</div>
+                  </div>
+                ) : existingHeroImages.length > 0 ? (
+                  <div className="space-y-3">
+                    <Label>Images hero existantes ({existingHeroImages.length})</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {existingHeroImages.map((image) => (
+                        <div key={image.id} className="relative group">
+                          <div className={`relative aspect-video rounded-lg overflow-hidden border-2 ${
+                            image.isPrimary 
+                              ? 'border-yellow-500 dark:border-yellow-400' 
+                              : 'border-slate-200 dark:border-slate-700'
+                          } bg-slate-100 dark:bg-slate-800`}>
+                            <img
+                              src={image.imageUrl}
+                              alt={`Hero Image ${image.id}`}
+                              className="w-full h-full object-cover"
+                            />
+                            {image.isPrimary && (
+                              <div className="absolute top-2 left-2 bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded">
+                                Principale
+                              </div>
+                            )}
+                            <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {!image.isPrimary && (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => handleSetPrimaryHeroImage(image.id)}
+                                  className="h-8 w-8 p-0"
+                                  title="Définir comme principale"
+                                >
+                                  <Star className="h-4 w-4" />
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => handleDeleteExistingHeroImage(image.id)}
+                                disabled={heroImageDeleting[image.id]}
+                                className="h-8 w-8 p-0"
+                                title="Supprimer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1 text-center">
+                            Ordre: {image.sortOrder}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Upload Hero Images */}
+                <div className="space-y-2">
+                  <Label htmlFor="heroImages">Télécharger de nouvelles images hero (multiple)</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="heroImages"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleHeroFilesSelect}
+                      disabled={heroImageUploading || uploadingImage}
+                      className="cursor-pointer"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Formats acceptés: JPG, PNG, GIF, WebP, SVG. Taille maximum: 5MB par image.
+                    Vous pouvez sélectionner plusieurs images à la fois.
+                  </p>
+                </div>
+
+                {/* New Hero Image Previews */}
+                {heroPreviews.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Aperçu des nouvelles images sélectionnées ({heroPreviews.length})</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {heroPreviews.map((preview, index) => (
+                        <div key={index} className="relative group">
+                          <div className="relative aspect-video rounded-lg overflow-hidden border-2 border-blue-300 dark:border-blue-600 bg-slate-100 dark:bg-slate-800">
+                            <img
+                              src={preview}
+                              alt={`Hero preview ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveHeroImage(index)}
+                              className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                              title="Supprimer cette image"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                          {index === 0 && existingHeroImages.length === 0 && (
+                            <p className="text-xs text-muted-foreground mt-1 text-center">
+                              Sera définie comme principale
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Separator />
+
               {/* Status */}
               <div className="flex items-center justify-between space-x-2">
                 <Label htmlFor="active" className="flex flex-col gap-1">
@@ -702,8 +1021,12 @@ export default function ClientServicePage() {
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Annuler
                 </Button>
-                <Button type="submit" disabled={loading}>
-                  {editingService ? "Mettre à jour" : "Créer"}
+                <Button type="submit" disabled={loading || uploadingImage || heroImageUploading}>
+                  {loading || uploadingImage || heroImageUploading
+                    ? "En cours..."
+                    : editingService
+                    ? "Mettre à jour"
+                    : "Créer"}
                 </Button>
               </DialogFooter>
             </form>
@@ -964,6 +1287,47 @@ export default function ClientServicePage() {
               className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Hero Image Delete Confirmation Dialog */}
+      <AlertDialog 
+        open={isHeroImageDeleteDialogOpen} 
+        onOpenChange={(open) => {
+          setIsHeroImageDeleteDialogOpen(open)
+          if (!open) {
+            setHeroImageToDelete(null)
+          }
+        }}
+      >
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression de l'image hero
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+              Cette action est irréversible. L'image hero sera définitivement supprimée et ne sera plus affichée sur la page d'accueil.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800"
+              onClick={() => {
+                setIsHeroImageDeleteDialogOpen(false)
+                setHeroImageToDelete(null)
+              }}
+            >
+              Annuler
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDeleteHeroImage}
+              disabled={heroImageToDelete ? heroImageDeleting[heroImageToDelete] : false}
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+            >
+              {heroImageToDelete && heroImageDeleting[heroImageToDelete] ? "Suppression..." : "Supprimer"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

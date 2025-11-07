@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useSelector } from "react-redux"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import Link from "next/link"
 import Image from "next/image"
 import { useTranslation } from "react-i18next"
@@ -10,13 +10,296 @@ import type { RootState } from "@/store/store"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { ShoppingBag, Package, Tag, Clock, Gift, ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { ShoppingBag, Package, Tag, Clock, Gift, ChevronLeft, ChevronRight, Search, Percent } from "lucide-react"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 
 interface PromotionalItemsProps {
   className?: string
   searchTerm?: string
   itemsPerPage?: number
+}
+
+// Countdown Timer Hook
+function useCountdown(targetDate: string) {
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    total: 0
+  })
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date().getTime()
+      const target = new Date(targetDate).getTime()
+      const difference = target - now
+
+      if (difference > 0) {
+        setTimeLeft({
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+          minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((difference % (1000 * 60)) / 1000),
+          total: difference
+        })
+      } else {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, total: 0 })
+      }
+    }
+
+    calculateTimeLeft()
+    const interval = setInterval(calculateTimeLeft, 1000)
+
+    return () => clearInterval(interval)
+  }, [targetDate])
+
+  return timeLeft
+}
+
+// Promotion Card Component
+interface PromotionCardProps {
+  promotion: any
+  index: number
+  t: any
+  formatDate: (date: string) => string
+  isRTL: boolean
+}
+
+function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCardProps) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const timeLeft = useCountdown(promotion.validUntil)
+  // Filter out placeholder.svg and empty/null images
+  const rawImages = promotion.productImages || (promotion.image ? [promotion.image] : [])
+  const images = rawImages.filter((img: string) => img && img !== "/placeholder.svg" && !img.includes("placeholder.svg"))
+  
+  const isPromotionExpired = new Date(promotion.validUntil) < new Date()
+  const isPromotionActive = !isPromotionExpired && 
+    new Date() >= new Date(promotion.validFrom) && 
+    new Date() <= new Date(promotion.validUntil)
+
+  // Auto-slide images
+  useEffect(() => {
+    if (images.length <= 1) return
+    
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % images.length)
+    }, 4000) // Change image every 4 seconds
+
+    return () => clearInterval(interval)
+  }, [images.length])
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: index * 0.05 }}
+      whileHover={{ y: -8, scale: 1.02 }}
+      className="h-full"
+    >
+      <Link href={promotion.scope === "ALL_PACKS" ? `/packs?promotionId=${promotion.id}` : `/produits?promotionId=${promotion.id}`}>
+        <Card className="group cursor-pointer overflow-hidden border-0 shadow-lg hover:shadow-2xl transition-all duration-500 h-full flex flex-col bg-white">
+          <div className="relative overflow-hidden bg-gradient-to-br from-yellow-50 via-orange-50 to-red-50">
+            {/* Large Discount Badge - Top Left with Animation */}
+            {promotion.type === "PERCENTAGE" && (
+              <motion.div
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: index * 0.1 + 0.2, type: "spring", stiffness: 200 }}
+                className="absolute top-3 left-3 z-20"
+              >
+                <div className="relative">
+                  <div className="absolute inset-0 bg-red-500 blur-lg opacity-50 animate-pulse" />
+                  <Badge className="relative bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
+                    <Percent className="w-4 h-4 mr-1" />
+                    -{promotion.discount}%
+                  </Badge>
+                </div>
+              </motion.div>
+            )}
+            {promotion.type === "FIXED" && (
+              <Badge className="absolute top-3 left-3 z-20 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
+                -{promotion.discount}DA
+              </Badge>
+            )}
+            {promotion.type === "SHIPPING" && (
+              <Badge className="absolute top-3 left-3 z-20 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
+                {t("common.freeShipping")}
+              </Badge>
+            )}
+
+            {/* Status Badge - Top Right */}
+            <div className="absolute top-3 right-3 z-20">
+              {isPromotionExpired ? (
+                <Badge variant="secondary" className="bg-gray-500 text-white">
+                  {t("promotions.expired")}
+                </Badge>
+              ) : isPromotionActive ? (
+                <motion.div
+                  animate={{ scale: [1, 1.1, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                >
+                  <Badge className="bg-green-500 text-white">
+                    {t("promotions.active")}
+                  </Badge>
+                </motion.div>
+              ) : (
+                <Badge variant="secondary">
+                  {t("promotions.comingSoon")}
+                </Badge>
+              )}
+            </div>
+
+            {/* Image Slider */}
+            <div className="relative aspect-square overflow-hidden">
+              {images.length > 0 ? (
+                <>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={currentImageIndex}
+                      initial={{ opacity: 0, x: 100 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -100 }}
+                      transition={{ duration: 0.5, ease: "easeInOut" }}
+                      className="absolute inset-0"
+                    >
+                      <Image
+                        src={images[currentImageIndex]}
+                        alt={promotion.name}
+                        fill
+                        className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                  
+                  {/* Image Indicators */}
+                  {images.length > 1 && (
+                    <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 z-10 flex gap-1.5">
+                      {images.map((_img: string, idx: number) => (
+                        <button
+                          key={idx}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            setCurrentImageIndex(idx)
+                          }}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            idx === currentImageIndex
+                              ? "w-6 bg-white"
+                              : "w-1.5 bg-white/50 hover:bg-white/75"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Gradient Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                </>
+              ) : (
+                /* Placeholder when no images available */
+                <div className="absolute inset-0 bg-gradient-to-br from-yellow-100 via-orange-100 to-red-100 flex items-center justify-center">
+                  <div className="text-center p-8">
+                    <Gift className="w-16 h-16 mx-auto text-yellow-600 mb-4 opacity-50" />
+                    <p className="text-sm text-gray-600 font-medium">{promotion.name}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Countdown Timer Overlay */}
+            {!isPromotionExpired && isPromotionActive && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 + 0.3 }}
+                className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 z-10"
+              >
+                <div className="flex items-center justify-center gap-2 text-white">
+                  <Clock className="w-4 h-4 animate-pulse" />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold">
+                    {timeLeft.days > 0 && (
+                      <motion.span
+                        key={timeLeft.days}
+                        initial={{ scale: 1.2 }}
+                        animate={{ scale: 1 }}
+                        className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm"
+                      >
+                        {timeLeft.days}j
+                      </motion.span>
+                    )}
+                    <motion.span
+                      key={`${timeLeft.hours}-${timeLeft.minutes}-${timeLeft.seconds}`}
+                      initial={{ scale: 1.2 }}
+                      animate={{ scale: 1 }}
+                      className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm"
+                    >
+                      {String(timeLeft.hours).padStart(2, '0')}h
+                    </motion.span>
+                    <motion.span
+                      key={`${timeLeft.minutes}-${timeLeft.seconds}`}
+                      initial={{ scale: 1.2 }}
+                      animate={{ scale: 1 }}
+                      className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm"
+                    >
+                      {String(timeLeft.minutes).padStart(2, '0')}m
+                    </motion.span>
+                    <motion.span
+                      key={timeLeft.seconds}
+                      initial={{ scale: 1.3 }}
+                      animate={{ scale: 1 }}
+                      className="bg-red-500/90 px-2 py-1 rounded backdrop-blur-sm font-bold"
+                    >
+                      {String(timeLeft.seconds).padStart(2, '0')}s
+                    </motion.span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </div>
+
+          <CardContent className="p-4 flex-1 flex flex-col">
+            {/* Promotion Title */}
+            <motion.h3
+              whileHover={{ x: isRTL ? -2 : 2 }}
+              className="text-lg font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-yellow-600 transition-colors duration-200"
+            >
+              {promotion.name}
+            </motion.h3>
+
+            {/* Description */}
+            <p className="text-sm text-gray-600 mb-3 line-clamp-2 flex-1">
+              {promotion.description}
+            </p>
+
+            {/* Promotion Details */}
+            <div className="space-y-2 mb-4">
+              {promotion.minOrderAmount && (
+                <div className="flex items-center text-xs text-yellow-600 font-medium bg-yellow-50 px-2 py-1 rounded">
+                  <Tag className="w-3 h-3 mr-1" />
+                  <span>{t("promotions.minOrder")}: {promotion.minOrderAmount.toLocaleString()}DA</span>
+                </div>
+              )}
+            </div>
+
+            {/* Action Button */}
+            <motion.div
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              <Button 
+                size="sm" 
+                className="w-full bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-500 hover:to-orange-500 text-gray-900 font-bold shadow-md hover:shadow-lg transition-all duration-300"
+              >
+                <Gift className="w-4 h-4 mr-2" />
+                {promotion.scope === "ALL_PACKS" ? t("promotions.viewPacks") : t("promotions.viewProducts")}
+              </Button>
+            </motion.div>
+          </CardContent>
+        </Card>
+      </Link>
+    </motion.div>
+  )
 }
 
 export default function PromotionalItems({ 
@@ -28,6 +311,8 @@ export default function PromotionalItems({
   const isRTL = i18n.language === "ar"
   
   const { items: promotions, loading } = useSelector((state: RootState) => state.promotions)
+  const { items: products } = useSelector((state: RootState) => state.products)
+  const { items: packs } = useSelector((state: RootState) => state.packs)
   
   const [currentPage, setCurrentPage] = useState(0)
 
@@ -54,15 +339,97 @@ export default function PromotionalItems({
         isActive(promotion.validFrom, promotion.validUntil)
   })
 
+  // Get product or pack images for each promotion based on scope
+  const getPromotionImages = (promotion: typeof activePromotions[0]) => {
+    const images: string[] = []
+    
+    // Add promotion image if exists and is not placeholder.svg
+    if (promotion.image && promotion.image !== "/placeholder.svg" && !promotion.image.includes("placeholder.svg")) {
+      images.push(promotion.image)
+    }
+    
+    // Get pack images for ALL_PACKS scope
+    if (promotion.scope === "ALL_PACKS") {
+      // Get first 5 pack images
+      packs.slice(0, 5).forEach(pack => {
+        if (pack.image) images.push(pack.image)
+        // Also get images from pack products
+        if (pack.products && pack.products.length > 0) {
+          pack.products.slice(0, 2).forEach(productIdOrName => {
+            const product = products.find(p => p.id === productIdOrName || p.name === productIdOrName)
+            if (product) {
+              if (product.image) images.push(product.image)
+              if (product.images && product.images.length > 0) {
+                images.push(...product.images.slice(0, 1))
+              }
+            }
+          })
+        }
+      })
+    } else if (promotion.scope === "ALL_PRODUCTS") {
+      // Get first 5 product images
+      products.slice(0, 5).forEach(product => {
+        if (product.image) images.push(product.image)
+        if (product.images && product.images.length > 0) {
+          images.push(...product.images.slice(0, 2))
+        }
+      })
+    } else if (promotion.scope === "SPECIFIC_PRODUCTS" && promotion.applicableProducts) {
+      promotion.applicableProducts.forEach(applicableProduct => {
+        const product = products.find(p => p.id === applicableProduct.id.toString())
+        if (product) {
+          if (product.image) images.push(product.image)
+          if (product.images && product.images.length > 0) {
+            images.push(...product.images)
+          }
+        }
+      })
+    } else if (promotion.scope === "SPECIFIC_CATEGORIES" && promotion.applicableCategories) {
+      promotion.applicableCategories.forEach(category => {
+        const categoryProducts = products.filter(p => p.category === category.name)
+        categoryProducts.slice(0, 3).forEach(product => {
+          if (product.image) images.push(product.image)
+        })
+      })
+    }
+    
+    // Remove duplicates, filter out placeholder.svg and empty values, then return
+    return Array.from(new Set(images)).filter((img: string) => 
+      img && img !== "/placeholder.svg" && !img.includes("placeholder.svg")
+    )
+  }
+
   // Create promotion cards from active promotions only (for both products and packs)
-  const promotionCards = activePromotions.map(promotion => ({
-    ...promotion,
-    type: 'promotion' as const,
-    name: promotion.title,
-    description: promotion.description,
-    price: 0, // Promotions don't have prices
-    image: promotion.image
-  }))
+  const promotionCards = activePromotions.map(promotion => {
+    const productImages = getPromotionImages(promotion)
+    // Filter out placeholder.svg from images
+    const filteredImages = productImages.filter((img: string) => 
+      img && img !== "/placeholder.svg" && !img.includes("placeholder.svg")
+    )
+    // Only include promotion.image if it's not placeholder.svg
+    const validPromotionImage = promotion.image && 
+      promotion.image !== "/placeholder.svg" && 
+      !promotion.image.includes("placeholder.svg") 
+      ? [promotion.image] 
+      : []
+    
+    // Combine and deduplicate images, filtering out placeholder.svg
+    const allImages = [...new Set([...validPromotionImage, ...filteredImages])].filter((img: string) => 
+      img && img !== "/placeholder.svg" && !img.includes("placeholder.svg")
+    )
+    
+    return {
+      ...promotion,
+      type: 'promotion' as const,
+      name: promotion.title,
+      description: promotion.description,
+      price: 0,
+      image: promotion.image && promotion.image !== "/placeholder.svg" && !promotion.image.includes("placeholder.svg") 
+        ? promotion.image 
+        : undefined,
+      productImages: allImages
+    }
+  })
 
   // Note: Data fetching is handled by the parent page component
   // No need to fetch here to avoid duplicate API calls
@@ -193,108 +560,7 @@ export default function PromotionalItems({
         ) : filteredItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {paginatedItems.map((item, index) => {
-              const promotion = item
-              const isPromotionExpired = new Date(promotion.validUntil) < new Date()
-              const isPromotionActive = !isPromotionExpired && 
-                new Date() >= new Date(promotion.validFrom) && 
-                new Date() <= new Date(promotion.validUntil)
-
-              return (
-                <motion.div
-                  key={`promotion-${item.id}`}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: index * 0.05 }}
-                  whileHover={{ y: -5 }}
-                >
-                  <Link href={promotion.scope === "ALL_PACKS" ? "/packs" : "/produits"}>
-                    <Card className="group cursor-pointer overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 h-full">
-                      <div className="relative overflow-hidden bg-gradient-to-br from-yellow-50 to-orange-50">
-                        {/* Discount Badge - Top Left */}
-                        {promotion.type === "PERCENTAGE" && (
-                          <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600 text-white">
-                            -{promotion.discount}%
-                          </Badge>
-                        )}
-                        {promotion.type === "FIXED" && (
-                          <Badge className="absolute top-2 left-2 z-10 bg-blue-500 hover:bg-blue-600 text-white">
-                            -{promotion.discount}DA
-                          </Badge>
-                        )}
-                        {promotion.type === "SHIPPING" && (
-                          <Badge className="absolute top-2 left-2 z-10 bg-green-500 hover:bg-green-600 text-white">
-                            {t("common.freeShipping")}
-                          </Badge>
-                        )}
-
-                        {/* Status Badge - Top Right */}
-                        <div className="absolute top-2 right-2 z-10">
-                          {isPromotionExpired ? (
-                            <Badge variant="secondary" className="bg-gray-500 text-white">
-                              {t("promotions.expired")}
-                            </Badge>
-                          ) : isPromotionActive ? (
-                            <Badge className="bg-green-500 text-white">
-                              {t("promotions.active")}
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary">
-                              {t("promotions.comingSoon")}
-                            </Badge>
-                          )}
-                        </div>
-
-                        {/* Promotion Image */}
-                        <div className="relative aspect-square overflow-hidden">
-                          <Image
-                            src={item.image || "/placeholder.svg"}
-                            alt={item.name}
-                            fill
-                            className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
-                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                        </div>
-                      </div>
-
-                      <CardContent className="p-3">
-                        {/* Promotion Title */}
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-yellow-600 transition-colors duration-200">
-                          {item.name}
-                        </h3>
-
-                        {/* Description */}
-                        <p className="text-sm text-gray-600 mb-3 line-clamp-2">
-                          {item.description}
-                        </p>
-
-                        {/* Promotion Details */}
-                        <div className="space-y-2 mb-4">
-                          <div className="flex items-center text-xs text-gray-500">
-                            <Clock className="w-3 h-3 mr-1" />
-                            <span>{t("promotions.validUntil")} {formatDate(promotion.validUntil)}</span>
-                          </div>
-                          {promotion.minOrderAmount && (
-                            <div className="flex items-center text-xs text-yellow-600 font-medium">
-                              <Tag className="w-3 h-3 mr-1" />
-                              <span>{t("promotions.minOrder")}: {promotion.minOrderAmount.toLocaleString()}DA</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Action Button */}
-                        <Button 
-                          size="sm" 
-                          className="w-full bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold shadow-sm"
-                        >
-                          <Gift className="w-4 h-4 mr-1" />
-                          {promotion.scope === "ALL_PACKS" ? t("promotions.viewPacks") : t("promotions.viewProducts")}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </motion.div>
-            )
+              return <PromotionCard key={`promotion-${item.id}`} promotion={item} index={index} t={t} formatDate={formatDate} isRTL={isRTL} />
           })}
           </div>
         ) : (

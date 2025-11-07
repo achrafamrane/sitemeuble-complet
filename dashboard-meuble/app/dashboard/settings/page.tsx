@@ -10,9 +10,10 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModuleHeader } from "@/components/ui/modern-card"
 import { Separator } from "@/components/ui/separator"
-import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save } from "lucide-react"
+import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { moduleColors } from "@/lib/moduleColors"
+import { getHeroImages, uploadHeroImages, uploadHeroImage, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
 
 export default function SettingsPage() {
   const dispatch = useAppDispatch()
@@ -31,15 +32,169 @@ export default function SettingsPage() {
     isActive: true,
   })
 
+  const [heroImages, setHeroImages] = useState<HeroImageDTO[]>([])
+  const [heroImageLoading, setHeroImageLoading] = useState(false)
+  const [heroImageUploading, setHeroImageUploading] = useState(false)
+  const [heroImageDeleting, setHeroImageDeleting] = useState<{ [key: number]: boolean }>({})
+  const [selectedHeroFiles, setSelectedHeroFiles] = useState<File[]>([])
+  const [heroPreviews, setHeroPreviews] = useState<string[]>([])
+
   useEffect(() => {
     dispatch(fetchActiveSettings())
   }, [dispatch])
+
+  useEffect(() => {
+    loadHeroImages()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (settings) {
       setFormData(settings)
     }
   }, [settings])
+
+  const loadHeroImages = async () => {
+    setHeroImageLoading(true)
+    try {
+      const images = await getHeroImages()
+      setHeroImages(images)
+    } catch (error: any) {
+      console.error('Failed to load hero images:', error)
+    } finally {
+      setHeroImageLoading(false)
+    }
+  }
+
+  const handleHeroFilesSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    // Validate files
+    const validFiles: File[] = []
+    const previews: string[] = []
+
+    for (const file of files) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast({
+          title: "Erreur",
+          description: `${file.name} n'est pas un fichier image`,
+          variant: "destructive",
+        })
+        continue
+      }
+
+      // Validate file size (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "Erreur",
+          description: `${file.name} dépasse 5MB`,
+          variant: "destructive",
+        })
+        continue
+      }
+
+      validFiles.push(file)
+      
+      // Create preview
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        previews.push(reader.result as string)
+        if (previews.length === validFiles.length) {
+          setHeroPreviews([...previews])
+        }
+      }
+      reader.readAsDataURL(file)
+    }
+
+    setSelectedHeroFiles(validFiles)
+    if (validFiles.length > 0) {
+      // Load previews
+      Promise.all(validFiles.map(file => {
+        return new Promise<string>((resolve) => {
+          const reader = new FileReader()
+          reader.onloadend = () => resolve(reader.result as string)
+          reader.readAsDataURL(file)
+        })
+      })).then(previewUrls => {
+        setHeroPreviews(previewUrls)
+      })
+    }
+  }
+
+  const handleHeroUpload = async () => {
+    if (selectedHeroFiles.length === 0) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez sélectionner au moins une image",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setHeroImageUploading(true)
+    try {
+      const setFirstAsPrimary = heroImages.length === 0
+      const response = await uploadHeroImages(selectedHeroFiles, setFirstAsPrimary)
+      setHeroImages(response.images)
+      setSelectedHeroFiles([])
+      setHeroPreviews([])
+      toast({
+        title: "Images hero téléchargées",
+        description: `${response.imageCount} image(s) téléchargée(s) avec succès.`,
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec du téléchargement des images",
+        variant: "destructive",
+      })
+    } finally {
+      setHeroImageUploading(false)
+    }
+  }
+
+  const handleHeroDelete = async (id: number) => {
+    if (!confirm("Êtes-vous sûr de vouloir supprimer cette image hero ?")) {
+      return
+    }
+
+    setHeroImageDeleting(prev => ({ ...prev, [id]: true }))
+    try {
+      await deleteHeroImage(id)
+      await loadHeroImages()
+      toast({
+        title: "Image hero supprimée",
+        description: "L'image hero a été supprimée avec succès.",
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec de la suppression de l'image",
+        variant: "destructive",
+      })
+    } finally {
+      setHeroImageDeleting(prev => ({ ...prev, [id]: false }))
+    }
+  }
+
+  const handleSetPrimary = async (id: number) => {
+    try {
+      await setHeroImageAsPrimary(id)
+      await loadHeroImages()
+      toast({
+        title: "Image principale",
+        description: "Image définie comme principale",
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Échec de la modification",
+        variant: "destructive",
+      })
+    }
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -242,6 +397,140 @@ export default function SettingsPage() {
                   <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">{formData.companyEmail}</span>
                 </div>
               </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Hero Image Section */}
+      <Card className="border-2">
+        <div className={`h-2 bg-gradient-to-r ${moduleColors.settings.bg}`} />
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className={`p-2.5 rounded-xl bg-gradient-to-br ${moduleColors.settings.bg}`}>
+              <Home className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <CardTitle className="text-xl">Images Hero (Page d'accueil)</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground/70">
+                Gérez les images principales affichées sur la page d'accueil
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {/* Current Hero Images Grid */}
+            {heroImageLoading ? (
+              <div className="flex items-center justify-center h-64 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                <div className="text-sm text-muted-foreground">Chargement...</div>
+              </div>
+            ) : heroImages.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {heroImages.map((image) => (
+                  <div key={image.id} className="relative group">
+                    <div className={`relative aspect-video overflow-hidden rounded-xl border-2 ${
+                      image.isPrimary 
+                        ? 'border-yellow-500 dark:border-yellow-400' 
+                        : 'border-slate-200 dark:border-slate-700'
+                    } bg-slate-100 dark:bg-slate-800`}>
+                      <img
+                        src={image.imageUrl}
+                        alt={`Hero Image ${image.id}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {image.isPrimary && (
+                        <div className="absolute top-2 left-2 bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded">
+                          Principale
+                        </div>
+                      )}
+                      <div className="absolute top-2 right-2 flex gap-2">
+                        {!image.isPrimary && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleSetPrimary(image.id)}
+                            className="h-8 w-8 p-0"
+                            title="Définir comme principale"
+                          >
+                            <Star className="h-4 w-4" />
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleHeroDelete(image.id)}
+                          disabled={heroImageDeleting[image.id]}
+                          className="h-8 w-8 p-0"
+                          title="Supprimer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1 text-center">
+                      Ordre: {image.sortOrder}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-64 bg-slate-100 dark:bg-slate-800 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600">
+                <div className="text-center">
+                  <ImageIcon className="h-12 w-12 text-slate-400 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">Aucune image hero</p>
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Upload Hero Images */}
+            <div className="space-y-4">
+              <Label htmlFor="heroImages" className="flex items-center gap-2 text-sm font-semibold">
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                  <Upload className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                </div>
+                Télécharger des images hero (multiple)
+              </Label>
+              <div className="flex gap-4">
+                <Input
+                  id="heroImages"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleHeroFilesSelect}
+                  className="h-12 rounded-xl border-2 flex-1"
+                  disabled={heroImageUploading}
+                />
+                {selectedHeroFiles.length > 0 && (
+                  <Button
+                    type="button"
+                    onClick={handleHeroUpload}
+                    disabled={heroImageUploading}
+                    size="lg"
+                    className="gap-2"
+                  >
+                    <Upload className="h-4 w-4" />
+                    {heroImageUploading ? "Téléchargement..." : `Télécharger (${selectedHeroFiles.length})`}
+                  </Button>
+                )}
+              </div>
+              {heroPreviews.length > 0 && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+                  {heroPreviews.map((preview, index) => (
+                    <div key={index} className="relative aspect-video rounded-lg overflow-hidden border-2 border-slate-200 dark:border-slate-700">
+                      <img src={preview} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground ml-8">
+                Formats acceptés: JPG, PNG, GIF, WebP, SVG. Taille maximum: 5MB par image. 
+                Vous pouvez sélectionner plusieurs images à la fois.
+              </p>
             </div>
           </div>
         </CardContent>

@@ -40,6 +40,12 @@ public class PromotionController {
         return ResponseEntity.ok(promotionDTOs);
     }
     
+    @GetMapping("/active/count")
+    public ResponseEntity<Long> getActivePromotionsCount() {
+        long count = promotionService.getActivePromotionsCount();
+        return ResponseEntity.ok(count);
+    }
+    
     @GetMapping("/{id}")
     public ResponseEntity<Promotion> getPromotionById(@PathVariable Long id) {
         Optional<Promotion> promotion = promotionService.getPromotionById(id);

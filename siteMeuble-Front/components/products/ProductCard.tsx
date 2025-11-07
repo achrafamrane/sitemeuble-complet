@@ -163,7 +163,7 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                     disabled={!product.inStock}
                     size="sm"
                     variant="secondary"
-                    className="flex-1 text-xs py-1 h-7"
+                    className="flex-1 text-xs py-2 h-8"
                   >
                     <ShoppingCart className="w-3 h-3 mr-1" />
                     {t("common.addToCart")}
@@ -174,7 +174,11 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                     onClick={handleOrderNow}
                     disabled={!product.inStock || isOrdering}
                     size="sm"
-                    className="flex-1 text-xs py-1 h-7"
+                    className={`flex-1 text-xs py-2 h-8 font-bold ${
+                      hasActivePromotion 
+                        ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-300/50" 
+                        : ""
+                    }`}
                   >
                     {isOrdering ? (
                       <span className="flex items-center">
@@ -213,6 +217,7 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
             {/* Discount Badge */}
             {hasDiscount && (
               <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600">
+            
                 {hasActivePromotion && product.promotionType === 'PERCENTAGE'
                   ? `-${product.promotionDiscount}%`
                   : `-${Math.round(((product.price - displayPrice) / product.price) * 100)}%`
@@ -263,9 +268,13 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
           </div>
 
           <CardContent className="p-3">
+            {/* Promotion Badge */}
+          
+            
             {/* Product Name */}
             <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors duration-200">
               {product.name}
+              
             </h3>
 
             {/* Rating */}
@@ -294,11 +303,19 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                     {product.price.toLocaleString("fr-FR")} DA
                   </span>
                 )}
+                   {hasActivePromotion && (
+              <div className="mb-2">
+                <Badge className="bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold px-2 py-1 animate-pulse">
+                  🔥 {product.promotionType === 'PERCENTAGE' ? `-${product.promotionDiscount}%` : `-${product.promotionAmount}DA`} {t("common.promotions")}
+                </Badge>
+              </div>
+            )}  
                 {product.originalPrice && product.originalPrice !== product.price && (
                   <span className={`text-sm text-gray-500 line-through block ml-2`}>
                     {product.originalPrice.toLocaleString("fr-FR")} DA
                   </span>
                 )}
+                
               </div>
             </div>
 
@@ -309,6 +326,7 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                   <RefreshCw className="w-4 h-4" />
                   {getPaymentConditionText(product.conditionPaiement)}
                 </p>
+                
               </div>
             )}
 
@@ -331,14 +349,15 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
             )}
 
             {/* Action Buttons */}
-            <div className="flex gap-1">
+            <div className="flex gap-2">
               <Button
                 onClick={handleAddToCart}
                 disabled={!product.inStock}
                 size="sm"
-                className="flex-1 bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 transition-all duration-200 text-[10px] px-1 py-0.5 h-6"
+                variant="secondary"
+                className="flex-1 text-xs py-2 h-8"
               >
-                <ShoppingCart className="w-2.5 h-2.5 mr-1" />
+                <ShoppingCart className="w-3 h-3 mr-1" />
                 {t("common.addToCart")}
               </Button>
 
@@ -347,16 +366,20 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                 onClick={handleOrderNow}
                 disabled={!product.inStock || isOrdering}
                 size="sm"
-                className="flex-1 text-[10px] px-1 py-0.5 h-6"
+                className={`flex-1 text-xs py-2 h-8 font-bold ${
+                  hasActivePromotion 
+                    ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-300/50" 
+                    : ""
+                }`}
               >
                 {isOrdering ? (
-                  <span className="flex items-center text-[10px]">
+                  <span className="flex items-center text-xs">
                     <LoadingSpinner size="sm" className="mr-1" />
                     {t("common.loading")}...
                   </span>
                 ) : (
                   <>
-                    <Zap className="w-2.5 h-2.5 mr-1" />
+                    <Zap className="w-3 h-3 mr-1" />
                     {t("common.orderNow")}
                   </>
                 )}

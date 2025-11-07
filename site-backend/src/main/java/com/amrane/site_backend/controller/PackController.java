@@ -191,4 +191,20 @@ public class PackController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
+    
+    @Operation(summary = "Get packs by promotion ID", description = "Returns all available packs that are applicable to the given promotion")
+    @GetMapping("/promotion/{promotionId}")
+    public ResponseEntity<List<PackDTO>> getPacksByPromotionId(
+            @io.swagger.v3.oas.annotations.Parameter(description = "Promotion ID") @PathVariable Long promotionId) {
+        try {
+            List<Pack> packs = packService.getPacksByPromotionId(promotionId);
+            List<PackDTO> packDTOs = packs.stream()
+                    .map(mappingService::toPackDTO)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(packDTOs);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
 }

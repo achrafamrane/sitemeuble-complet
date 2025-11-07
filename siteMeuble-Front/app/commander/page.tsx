@@ -73,10 +73,23 @@ function OrderFormContent() {
     autoFetch: false // We'll manually trigger when wilaya changes
   })
 
-  // Helper function to get price
+  // Helper function to get price (with promotion support)
   const getItemPrice = (item: any) => {
-    if (product) return product.price
-    if (pack) return pack.packPrice
+    if (product) {
+      // Check if product has active promotion
+      if (product.hasPromotion && product.promotionalPrice !== undefined && product.promotionalPrice !== null) {
+        return product.promotionalPrice
+      }
+      // Fallback to discount price or regular price
+      return product.discountPrice || product.price || 0
+    }
+    if (pack) {
+      // Check if pack has active promotion
+      if (pack.hasPromotion && pack.promotionalPrice !== undefined && pack.promotionalPrice !== null) {
+        return pack.promotionalPrice
+      }
+      return pack.packPrice || 0
+    }
     return 0
   }
 
@@ -471,7 +484,21 @@ function OrderFormContent() {
                 <div className="space-y-3">
                   <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>
                     <span>{t("common.price")}</span>
-                    <span>{getItemPrice(item).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
+                    <div className={`flex flex-col items-end ${isRTL ? "items-start" : ""}`}>
+                      {(product && product.hasPromotion && product.promotionalPrice) || 
+                       (pack && pack.hasPromotion && pack.promotionalPrice) ? (
+                        <>
+                          <span className="line-through text-gray-400 text-sm">
+                            {((product && product.price) || (pack && pack.packPrice) || 0).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                          </span>
+                          <span className="text-red-600 font-semibold">
+                            {getItemPrice(item).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                          </span>
+                        </>
+                      ) : (
+                        <span>{getItemPrice(item).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
+                      )}
+                    </div>
                   </div>
                   {quantity && quantity !== "1" && (
                     <div className={`flex justify-between text-gray-600 ${isRTL ? "flex-row-reverse" : ""}`}>

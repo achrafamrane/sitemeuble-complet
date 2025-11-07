@@ -3,6 +3,7 @@ import { useState, useEffect } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { 
   fetchOrders,
+  fetchOrdersByStatus,
   updateOrderStatus, 
   deleteOrder, 
   type Order 
@@ -30,11 +31,21 @@ import { useToast } from "@/hooks/use-toast"
 
 export default function OrdersPage() {
   const dispatch = useAppDispatch()
-  const { items: orders, loading, error } = useAppSelector((state) => state.orders)
+  const { 
+    items: orders, 
+    loading, 
+    error, 
+    totalPages, 
+    currentPage, 
+    totalElements,
+    pageSize 
+  } = useAppSelector((state) => state.orders)
   const { items: products } = useAppSelector((state) => state.products)
   const { toast } = useToast()
 
   const [mounted, setMounted] = useState(false)
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(10)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterStatus, setFilterStatus] = useState<string>("all")
   const [filterPeriod, setFilterPeriod] = useState<string>("all")
@@ -46,10 +57,24 @@ export default function OrdersPage() {
 
   useEffect(() => {
     setMounted(true)
-    dispatch(fetchOrders({ page: 0, size: 100 }))
-    dispatch(fetchProducts({ page: 0, size: 100 }))
     setToday(new Date().toISOString().split("T")[0])
     setThisMonth(new Date().toISOString().slice(0, 7))
+  }, [])
+
+  // Fetch orders when page, size, or filterStatus changes
+  useEffect(() => {
+    if (mounted) {
+      if (filterStatus === "all") {
+        dispatch(fetchOrders({ page, size }))
+      } else {
+        dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
+      }
+    }
+  }, [dispatch, page, size, filterStatus, mounted])
+
+  // Fetch products once
+  useEffect(() => {
+    dispatch(fetchProducts({ page: 0, size: 100 }))
   }, [dispatch])
 
   useEffect(() => {
@@ -62,20 +87,22 @@ export default function OrdersPage() {
     }
   }, [error, toast])
 
+  // Client-side filtering for search and period (status is handled server-side)
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       order.deliveryNom.toLowerCase().includes(searchQuery.toLowerCase()) ||
       order.deliveryPrenom.toLowerCase().includes(searchQuery.toLowerCase()) ||
       order.deliveryEmail.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (order.orderNumber && order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()))
-    const matchesStatus = filterStatus === "all" || order.status === filterStatus
     const matchesPeriod =
       filterPeriod === "all" ||
       (filterPeriod === "today" && order.createdAt && order.createdAt.startsWith(today)) ||
       (filterPeriod === "month" && order.createdAt && order.createdAt.startsWith(thisMonth))
-    return matchesSearch && matchesStatus && matchesPeriod
+    return matchesSearch && matchesPeriod
   })
 
+  // For stats, we need all orders, so we'll calculate from current page or fetch separately
+  // For now, calculate from current page orders
   const todayOrders = orders.filter((o) => o.createdAt && o.createdAt.startsWith(today))
   const monthOrders = orders.filter((o) => o.createdAt && o.createdAt.startsWith(thisMonth))
   const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0)
@@ -87,6 +114,12 @@ export default function OrdersPage() {
         title: "Statut mis à jour",
         description: "Le statut de la commande a été mis à jour.",
       })
+      // Refresh current page after status update
+      if (filterStatus === "all") {
+        dispatch(fetchOrders({ page, size }))
+      } else {
+        dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
+      }
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -107,6 +140,12 @@ export default function OrdersPage() {
         })
         setIsDeleteDialogOpen(false)
         setOrderToDelete(null)
+        // Refresh current page after deletion
+        if (filterStatus === "all") {
+          dispatch(fetchOrders({ page, size }))
+        } else {
+          dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
+        }
       } catch (error: any) {
         toast({
           title: "Erreur",
@@ -118,7 +157,29 @@ export default function OrdersPage() {
   }
 
   const handleRefresh = () => {
-    dispatch(fetchOrders({ page: 0, size: 100 }))
+    if (filterStatus === "all") {
+      dispatch(fetchOrders({ page, size }))
+    } else {
+      dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
+    }
+    toast({
+      title: "Actualisation",
+      description: "Les données ont été actualisées.",
+    })
+  }
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage)
+  }
+
+  const handlePageSizeChange = (newSize: number) => {
+    setSize(newSize)
+    setPage(0)
+  }
+
+  const handleFilterStatusChange = (value: string) => {
+    setFilterStatus(value)
+    setPage(0) // Reset to first page when filter changes
   }
 
   const exportToCSV = () => {
@@ -278,8 +339,8 @@ export default function OrdersPage() {
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
-              <span className="font-bold text-primary text-lg">{orders.length}</span>
-              <span className="text-sm text-muted-foreground">commandes</span>
+              <span className="font-bold text-primary text-lg">{totalElements}</span>
+              <span className="text-sm text-muted-foreground">commande{totalElements > 1 ? 's' : ''}</span>
             </div>
           </div>
         </CardHeader>
@@ -295,7 +356,7 @@ export default function OrdersPage() {
                 className="pl-9"
               />
             </div>
-            <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <Select value={filterStatus} onValueChange={handleFilterStatusChange}>
               <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder="Statut" />
               </SelectTrigger>
@@ -328,6 +389,7 @@ export default function OrdersPage() {
                   <TableHead className="font-bold text-slate-900 h-12">ID</TableHead>
                   <TableHead className="font-bold text-slate-900">Client</TableHead>
                   <TableHead className="font-bold text-slate-900">Email</TableHead>
+                  <TableHead className="font-bold text-slate-900">Téléphone</TableHead>
                   <TableHead className="font-bold text-slate-900">Total</TableHead>
                   <TableHead className="font-bold text-slate-900">Wilaya</TableHead>
                   <TableHead className="font-bold text-slate-900">Date</TableHead>
@@ -338,13 +400,13 @@ export default function OrdersPage() {
               <TableBody>
                 {loading && filteredOrders.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground h-32">
+                    <TableCell colSpan={9} className="text-center text-muted-foreground h-32">
                       Chargement...
                     </TableCell>
                   </TableRow>
                 ) : filteredOrders.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground h-32">
+                    <TableCell colSpan={9} className="text-center text-muted-foreground h-32">
                       Aucune commande trouvée
                     </TableCell>
                   </TableRow>
@@ -365,6 +427,9 @@ export default function OrdersPage() {
                       <TableCell className="font-bold text-primary py-4">#{order.orderNumber || order.id}</TableCell>
                       <TableCell className="font-semibold py-4">{order.deliveryNom} {order.deliveryPrenom}</TableCell>
                       <TableCell className="text-slate-600 dark:text-slate-400 py-4">{order.deliveryEmail}</TableCell>
+                      <TableCell className="text-slate-600 dark:text-slate-400 py-4 font-mono">
+                        {order.deliveryTelephone || '-'}
+                      </TableCell>
                       <TableCell className="font-bold text-lg bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent py-4">
                         {order.total.toLocaleString()} DA
                       </TableCell>
@@ -422,6 +487,68 @@ export default function OrdersPage() {
                 )}
               </TableBody>
             </Table>
+          </div>
+          
+          {/* Pagination Controls */}
+          <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm px-6 py-5">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Affichage</span>
+                <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                  <span className="font-bold text-yellow-700 dark:text-yellow-300">
+                    {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
+                  </span>
+                </div>
+                <span className="text-muted-foreground">sur</span>
+                <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                  <span className="font-bold text-yellow-700 dark:text-yellow-300">{totalElements}</span>
+                </div>
+                <span className="text-muted-foreground">commande{totalElements > 1 ? 's' : ''}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
+                  <Select value={size.toString()} onValueChange={(value) => handlePageSizeChange(Number(value))}>
+                    <SelectTrigger className="w-[75px] h-8 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm hover:shadow-md font-medium text-yellow-700 dark:text-yellow-300">
+                      <SelectValue placeholder="Par page" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 0 || loading}
+                    className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                  >
+                    Précédent
+                  </Button>
+                  <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm">
+                    <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Page</span>
+                    <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[24px] text-center">{currentPage + 1}</span>
+                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500">/</span>
+                    <span className="text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage >= totalPages - 1 || loading}
+                    className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                  >
+                    Suivant
+                  </Button>
+                </div>
+              </div>
+            </div>
           </div>
           </div>
         </CardContent>

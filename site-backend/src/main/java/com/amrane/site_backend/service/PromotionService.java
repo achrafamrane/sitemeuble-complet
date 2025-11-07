@@ -50,6 +50,11 @@ public class PromotionService {
         return promotions;
     }
     
+    @Transactional(readOnly = true)
+    public long getActivePromotionsCount() {
+        return promotionRepository.findActivePromotionsBasic(LocalDateTime.now()).size();
+    }
+    
     public Optional<Promotion> getPromotionById(Long id) {
         return promotionRepository.findById(id);
     }

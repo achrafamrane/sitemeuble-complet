@@ -34,6 +34,10 @@ public class OrderService {
     @Autowired
     private WilayaRepository wilayaRepository;
     
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private PromotionService promotionService;
+    
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
     }
@@ -118,13 +122,46 @@ public class OrderService {
                 Product product = productService.getProductById(item.getProduct().getId())
                         .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + item.getProduct().getId()));
                 item.setProduct(product);
-                item.setUnitPrice(product.getPrice());
+                
+                // Calculate promotional price if there's an active promotion
+                BigDecimal productPrice = product.getPrice();
+                Long categoryId = product.getCategory() != null ? product.getCategory().getId() : null;
+                Optional<Promotion> bestPromotion = promotionService.getBestPromotionForProduct(
+                    product.getId(), categoryId, productPrice);
+                
+                if (bestPromotion.isPresent()) {
+                    // Use promotional price
+                    BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(
+                        bestPromotion.get(), productPrice);
+                    item.setUnitPrice(promotionalPrice);
+                    System.out.println("OrderService: Product " + product.getId() + " has promotion. " +
+                        "Original price: " + productPrice + ", Promotional price: " + promotionalPrice);
+                } else {
+                    // Use regular price or discount price if available
+                    item.setUnitPrice(product.getDiscountPrice() != null && product.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0 
+                        ? product.getDiscountPrice() : productPrice);
+                }
             } else if (item.getPack() != null) {
                 // Handle pack
                 Pack pack = packService.getPackById(item.getPack().getId())
                         .orElseThrow(() -> new RuntimeException("Pack non trouvé avec l'ID: " + item.getPack().getId()));
                 item.setPack(pack);
-                item.setUnitPrice(pack.getPackPrice());
+                
+                // Calculate promotional price if there's an active promotion
+                BigDecimal packPrice = pack.getPackPrice();
+                Optional<Promotion> bestPromotion = promotionService.getBestPromotionForPack(packPrice);
+                
+                if (bestPromotion.isPresent()) {
+                    // Use promotional price
+                    BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(
+                        bestPromotion.get(), packPrice);
+                    item.setUnitPrice(promotionalPrice);
+                    System.out.println("OrderService: Pack " + pack.getId() + " has promotion. " +
+                        "Original price: " + packPrice + ", Promotional price: " + promotionalPrice);
+                } else {
+                    // Use regular pack price
+                    item.setUnitPrice(packPrice);
+                }
             }
             
             item.setOrder(order);

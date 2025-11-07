@@ -36,6 +36,13 @@ export async function getActivePromotions(): Promise<PromotionDTO[]> {
 }
 
 /**
+ * Get count of active promotions
+ */
+export async function getActivePromotionsCount(): Promise<number> {
+  return apiFetch<number>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/active/count`)
+}
+
+/**
  * Fetch a single promotion by ID
  */
 export async function getPromotionById(id: number): Promise<PromotionDTO> {

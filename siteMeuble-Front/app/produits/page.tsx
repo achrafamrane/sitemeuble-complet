@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { useSearchParams } from "next/navigation"
+import Link from "next/link"
 import { motion } from "framer-motion"
-import { Search, Package, X, SlidersHorizontal } from "lucide-react"
+import { Search, Package, X, SlidersHorizontal, Gift } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -17,9 +18,10 @@ import LazyProductCard from "@/components/products/LazyProductCard"
 import QuickPreview from "@/components/products/QuickPreview"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import ProductPagination from "@/components/ui/ProductPagination"
-import { fetchProducts, setFilters, setSorting, clearFilters, type Product } from "@/store/slices/productsSlice"
+import { fetchProducts, fetchProductsByPromotionId, setFilters, setSorting, clearFilters, type Product } from "@/store/slices/productsSlice"
 import { addToCart } from "@/store/slices/cartSlice"
 import { fetchCategories } from "@/store/slices/categoriesSlice"
+import { fetchPromotions } from "@/store/slices/promotionsSlice"
 import type { RootState, AppDispatch } from "@/store/store"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -45,6 +47,7 @@ export default function ProductsPage() {
     sortOrder 
   } = useSelector((state: RootState) => state.products)
   const { items: categories } = useSelector((state: RootState) => state.categories)
+  const { items: promotions } = useSelector((state: RootState) => state.promotions)
 
   const [searchTerm, setSearchTerm] = useState(filters.search)
   const [isFilterOpen, setIsFilterOpen] = useState(false)
@@ -54,6 +57,10 @@ export default function ProductsPage() {
   const [localCurrentPage, setLocalCurrentPage] = useState(1)
 
   const isRTL = i18n.language === "ar"
+  
+  // Get promotion from URL parameter
+  const promotionId = searchParams.get('promotionId')
+  const selectedPromotion = promotionId ? promotions.find(p => p.id === promotionId || p.id.toString() === promotionId) : null
 
   // Load more products function
   const loadMoreProducts = () => {
@@ -75,13 +82,30 @@ export default function ProductsPage() {
   })
 
   useEffect(() => {
-    // Only fetch if products are not already loaded
-    if (products.length === 0) {
-      dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
+    // Fetch promotions if not loaded (needed for filtering)
+    if (promotions.length === 0) {
+      dispatch(fetchPromotions({ page: 0, size: 100, reset: true }))
     }
     // Fetch categories
     dispatch(fetchCategories())
-  }, [dispatch, products.length])
+  }, [dispatch, promotions.length])
+
+  useEffect(() => {
+    // If we have a promotionId in URL, wait for promotions to load first
+    if (promotionId && promotions.length === 0) {
+      return // Wait for promotions to load
+    }
+    
+    // If we have a promotionId, fetch products using the promotion endpoint
+    if (promotionId) {
+      dispatch(fetchProductsByPromotionId(promotionId))
+    } else {
+      // Otherwise, fetch products normally
+      if (products.length === 0) {
+        dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
+      }
+    }
+  }, [dispatch, promotionId, promotions.length])
 
   // Handle URL query parameter for category filtering
   useEffect(() => {
@@ -94,7 +118,11 @@ export default function ProductsPage() {
 
   // Filter and sort products
   const filteredAndSortedProducts = useMemo(() => {
-    const filtered = products.filter((product: Product) => {
+    // Products are already filtered by promotion from the backend when promotionId is present
+    let filtered = products
+    
+    // Then apply other filters
+    filtered = filtered.filter((product: Product) => {
       // Search filter
       const matchesSearch =
         searchTerm === "" ||
@@ -212,21 +240,73 @@ export default function ProductsPage() {
     { value: "rating-desc", label: t("common.ratingDesc") },
   ]
 
-  const EmptyState = () => (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col items-center justify-center py-16 text-center"
-    >
-     
-      <Package className="h-16 w-16 text-gray-300 mb-4" />
-      <h3 className="text-lg font-semibold text-gray-600 mb-2">{t("common.noProductsFound")}</h3>
-      <p className="text-gray-500 mb-4">{t("common.tryDifferentFilters")}</p>
-      <Button onClick={handleClearFilters} variant="outline">
-        {t("common.clear")} {t("common.filter")}
-      </Button>
-    </motion.div>
-  )
+  const EmptyState = () => {
+    // Show specific message if promotion filter is active but no products found
+    if (promotionId && selectedPromotion) {
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center justify-center py-16 text-center"
+        >
+          <Gift className="h-16 w-16 text-yellow-400 mb-4" />
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">
+            Aucun produit disponible pour cette promotion
+          </h3>
+          <p className="text-gray-500 mb-4">
+            Cette promotion ne s'applique actuellement à aucun produit disponible.
+          </p>
+          <Link href="/produits">
+            <Button variant="outline">
+              <X className="w-4 h-4 mr-2" />
+              Voir tous les produits
+            </Button>
+          </Link>
+        </motion.div>
+      )
+    }
+    
+    // Show message if promotion not found
+    if (promotionId && !selectedPromotion && promotions.length > 0) {
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center justify-center py-16 text-center"
+        >
+          <Gift className="h-16 w-16 text-gray-300 mb-4" />
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">
+            Promotion introuvable
+          </h3>
+          <p className="text-gray-500 mb-4">
+            La promotion demandée n'existe pas ou n'est plus active.
+          </p>
+          <Link href="/produits">
+            <Button variant="outline">
+              <X className="w-4 h-4 mr-2" />
+              Voir tous les produits
+            </Button>
+          </Link>
+        </motion.div>
+      )
+    }
+
+    // Default empty state
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col items-center justify-center py-16 text-center"
+      >
+        <Package className="h-16 w-16 text-gray-300 mb-4" />
+        <h3 className="text-lg font-semibold text-gray-600 mb-2">{t("common.noProductsFound")}</h3>
+        <p className="text-gray-500 mb-4">{t("common.tryDifferentFilters")}</p>
+        <Button onClick={handleClearFilters} variant="outline">
+          {t("common.clear")} {t("common.filter")}
+        </Button>
+      </motion.div>
+    )
+  }
 
   const FilterContent = () => (
     <div className="space-y-6">
@@ -273,12 +353,18 @@ export default function ProductsPage() {
     </div>
   )
 
-  if (loading) {
+  // Show loading if we're waiting for promotions to load (when filtering by promotion)
+  const { loading: promotionsLoading } = useSelector((state: RootState) => state.promotions)
+  const isLoadingPromotions = promotionId && promotions.length === 0 && promotionsLoading
+
+  if (loading || isLoadingPromotions) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
           <LoadingSpinner size="lg" />
-          <p className="text-gray-600 text-lg">{t("common.loading")}...</p>
+          <p className="text-gray-600 text-lg">
+            {isLoadingPromotions ? "Chargement de la promotion..." : t("common.loading")}...
+          </p>
         </div>
       </div>
     )
@@ -357,8 +443,48 @@ export default function ProductsPage() {
   return (
     <div className={`container mx-auto px-4 py-8 ${isRTL ? "rtl" : "ltr"}`}>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">{t("products.title")}</h1>
-        <p className="text-gray-600">{t("products.showingResults", { count: filteredAndSortedProducts.length })}</p>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">
+              {selectedPromotion ? selectedPromotion.title : t("products.title")}
+            </h1>
+            <p className="text-gray-600">
+              {selectedPromotion ? selectedPromotion.description : t("products.showingResults", { count: filteredAndSortedProducts.length })}
+            </p>
+          </div>
+          {selectedPromotion && (
+            <Link href="/produits">
+              <Button variant="outline" size="sm">
+                <X className="w-4 h-4 mr-2" />
+                {t("common.clearFilter")}
+              </Button>
+            </Link>
+          )}
+        </div>
+        {selectedPromotion && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-xl p-4 mb-4"
+          >
+            <div className="flex items-center gap-3">
+              <Gift className="w-6 h-6 text-yellow-600" />
+              <div className="flex-1">
+                <p className="font-semibold text-gray-900">{selectedPromotion.title}</p>
+                {selectedPromotion.type === "PERCENTAGE" && (
+                  <p className="text-sm text-gray-600">
+                    {t("promotions.discount")}: -{selectedPromotion.discount}%
+                  </p>
+                )}
+              </div>
+              <Badge className="bg-yellow-400 text-gray-900">
+                {selectedPromotion.type === "PERCENTAGE" && `-${selectedPromotion.discount}%`}
+                {selectedPromotion.type === "FIXED" && `-${selectedPromotion.discount}DA`}
+                {selectedPromotion.type === "SHIPPING" && t("common.freeShipping")}
+              </Badge>
+            </div>
+          </motion.div>
+        )}
       </motion.div>
 
       {/* Search and Filters */}

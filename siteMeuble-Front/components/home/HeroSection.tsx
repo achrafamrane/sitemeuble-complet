@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
@@ -8,12 +9,105 @@ import { ArrowRight, Star, Truck, Shield, Award } from "lucide-react"
 import HeroDescription from "@/components/company/HeroDescription"
 import { useExperience } from "@/hooks/useExperience"
 import { useClientService } from "@/hooks/useClientService"
+import { useHeroImage } from "@/hooks/useHeroImage"
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation()
   const { experience } = useExperience()
   const { clientService } = useClientService()
+  const { heroImages, primaryImage, loading: heroImageLoading } = useHeroImage()
   const isRTL = i18n.language === "ar"
+  const [api, setApi] = useState<CarouselApi>()
+  const [isPaused, setIsPaused] = useState(false)
+  const intervalRef = useRef<NodeJS.Timeout | null>(null)
+  const isManualNavigationRef = useRef(false)
+  
+  // Sort images by sortOrder (ascending) to ensure consistent display order
+  const displayImages = heroImages.length > 0 
+    ? [...heroImages].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+    : []
+  const fallbackImage = "/placeholder.svg?height=600&width=500&text=Modern+Luxury+Living+Room"
+
+  // Function to start/reset auto-play timer
+  const startAutoPlay = useCallback(() => {
+    // Clear existing interval
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current)
+    }
+
+    if (!api || displayImages.length <= 1 || isPaused) return
+
+    // Auto-scroll every 1 minute (60 seconds)
+    intervalRef.current = setInterval(() => {
+      if (!isPaused && api) {
+        isManualNavigationRef.current = false // Mark as auto-scroll
+        if (api.canScrollNext()) {
+          api.scrollNext()
+        } else if (api.options().loop) {
+          api.scrollNext()
+        }
+      }
+    }, 60000) // 60000 milliseconds = 1 minute
+  }, [api, displayImages.length, isPaused])
+
+  // Auto-play carousel with smooth transitions and pause on hover
+  useEffect(() => {
+    startAutoPlay()
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current)
+      }
+    }
+  }, [startAutoPlay])
+
+  // Listen for manual clicks and reset timer
+  useEffect(() => {
+    if (!api) return
+
+    const handleSelect = () => {
+      // If it was a manual navigation, reset the timer
+      if (isManualNavigationRef.current) {
+        startAutoPlay()
+      }
+    }
+
+    api.on("select", handleSelect)
+    return () => {
+      api.off("select", handleSelect)
+    }
+  }, [api, startAutoPlay])
+
+  // Handle manual navigation clicks with faster response
+  const handleManualNext = useCallback(() => {
+    if (!api) return
+    isManualNavigationRef.current = true
+    // Clear the auto-play timer immediately
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current)
+    }
+    // Navigate to next (will use the fast 300ms duration from opts)
+    api.scrollNext()
+    // Reset the timer after navigation completes
+    setTimeout(() => {
+      startAutoPlay()
+    }, 400) // Wait slightly longer than transition duration
+  }, [api, startAutoPlay])
+
+  const handleManualPrev = useCallback(() => {
+    if (!api) return
+    isManualNavigationRef.current = true
+    // Clear the auto-play timer immediately
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current)
+    }
+    // Navigate to previous (will use the fast 300ms duration from opts)
+    api.scrollPrev()
+    // Reset the timer after navigation completes
+    setTimeout(() => {
+      startAutoPlay()
+    }, 400) // Wait slightly longer than transition duration
+  }, [api, startAutoPlay])
 
   return (
     <section className="relative bg-gradient-to-br from-white via-yellow-50 to-yellow-100 overflow-hidden hero-section">
@@ -144,11 +238,81 @@ export default function HeroSection() {
             className={`relative ${isRTL ? "lg:order-1" : "lg:order-2"}`}
           >
             <div className="relative">
-              <img
-                src="/placeholder.svg?height=600&width=500&text=Modern+Luxury+Living+Room"
-                alt={t("hero.subtitle")}
-                className="rounded-2xl shadow-2xl w-full card-hover image-zoom"
-              />
+              {heroImageLoading ? (
+                <div className="rounded-2xl shadow-2xl w-full h-[600px] bg-gray-200 animate-pulse flex items-center justify-center">
+                  <div className="text-gray-400">Chargement...</div>
+                </div>
+              ) : displayImages.length > 1 ? (
+                // Multiple images - show carousel with auto-play
+                <div
+                  onMouseEnter={() => setIsPaused(true)}
+                  onMouseLeave={() => setIsPaused(false)}
+                  className="relative"
+                >
+                  <Carousel 
+                    className="w-full" 
+                    opts={{ 
+                      align: "start",
+                      loop: true,
+                      duration: 300, // Fast transition (300ms) for quick response, especially on manual clicks
+                      dragFree: false,
+                    }}
+                    setApi={setApi}
+                  >
+                    <CarouselContent className="-ml-0">
+                      {displayImages.map((image, index) => (
+                        <CarouselItem key={image.id} className="pl-0">
+                          <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
+                            <motion.img
+                              src={image.imageUrl}
+                              alt={`${t("hero.subtitle")} - ${index + 1}`}
+                              className="w-full h-full object-cover rounded-2xl transition-transform duration-300 ease-in-out hover:scale-105"
+                              initial={{ opacity: 0, scale: 1.02 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: 0.3, ease: "easeOut" }}
+                              onError={(e) => {
+                                e.currentTarget.src = fallbackImage
+                              }}
+                            />
+                          </div>
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                    <CarouselPrevious 
+                      className={isRTL ? "right-4 left-auto" : "left-4"}
+                      onClick={handleManualPrev}
+                    />
+                    <CarouselNext 
+                      className={isRTL ? "left-4 right-auto" : "right-4"}
+                      onClick={handleManualNext}
+                    />
+                  </Carousel>
+                </div>
+              ) : displayImages.length === 1 ? (
+                // Single image - show directly with fixed dimensions
+                <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
+                  <motion.img
+                    src={displayImages[0].imageUrl}
+                    alt={t("hero.subtitle")}
+                    className="w-full h-full object-cover rounded-2xl card-hover"
+                    initial={{ opacity: 0, scale: 1.05 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.6 }}
+                    onError={(e) => {
+                      e.currentTarget.src = fallbackImage
+                    }}
+                  />
+                </div>
+              ) : (
+                // No images - show placeholder with fixed dimensions
+                <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
+                  <img
+                    src={fallbackImage}
+                    alt={t("hero.subtitle")}
+                    className="w-full h-full object-cover rounded-2xl card-hover"
+                  />
+                </div>
+              )}
 
               {/* Floating promotion card 
                 initial={{ opacity: 0, scale: 0.8 }}

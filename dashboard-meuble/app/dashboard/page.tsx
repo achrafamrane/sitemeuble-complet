@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
-import { useAppSelector } from "@/lib/hooks"
+import { useAppSelector, useAppDispatch } from "@/lib/hooks"
+import { fetchActivePromotionsCount } from "@/lib/features/promotions/promotionsSlice"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModernCard, StatCard, ModuleHeader } from "@/components/ui/modern-card"
 import { Package, FolderTree, ShoppingCart, Truck, Tag, TrendingUp, Loader2, LayoutDashboard, DollarSign } from "lucide-react"
@@ -21,11 +22,12 @@ import {
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 
 export default function DashboardPage() {
+  const dispatch = useAppDispatch()
   const products = useAppSelector((state) => state.products.items)
   const categories = useAppSelector((state) => state.categories.items)
   const orders = useAppSelector((state) => state.orders.items)
   const deliveries = useAppSelector((state) => state.deliveries.items)
-  const promotions = useAppSelector((state) => state.promotions.items)
+  const activePromotionsCount = useAppSelector((state) => state.promotions.activeCount)
 
   const [mounted, setMounted] = useState(false)
   const [today, setToday] = useState("")
@@ -36,7 +38,9 @@ export default function DashboardPage() {
     const now = new Date()
     setToday(now.toISOString().split("T")[0])
     setThisMonth(now.toISOString().slice(0, 7))
-  }, [])
+    // Fetch active promotions count from backend
+    dispatch(fetchActivePromotionsCount())
+  }, [dispatch])
 
   // Calculate stats
   const totalProducts = products.length
@@ -50,8 +54,6 @@ export default function DashboardPage() {
   const monthOrders = orders.filter((o) => o.date && o.date.startsWith(thisMonth))
   const totalOrdersMonth = monthOrders.length
   const revenueMonth = monthOrders.reduce((sum, o) => sum + o.total, 0)
-
-  const activePromotions = promotions.filter((p) => p.active).length
 
   // Sales by month (mock data for chart)
   const salesByMonth = [
@@ -141,7 +143,7 @@ export default function DashboardPage() {
         />
         <ModernCard
           title="Promotions Actives"
-          value={activePromotions}
+          value={activePromotionsCount}
           description="En cours"
           icon={Tag}
           gradient={moduleColors.promotions.bg}

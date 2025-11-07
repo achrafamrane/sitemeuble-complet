@@ -177,14 +177,37 @@ public class OrderController {
     }
     
     @GetMapping("/status/{status}")
-    public ResponseEntity<Page<Order>> getOrdersByStatus(
+    @Transactional(readOnly = true)
+    public ResponseEntity<Map<String, Object>> getOrdersByStatus(
             @PathVariable Order.OrderStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         
         Pageable pageable = PageRequest.of(page, size);
         Page<Order> orders = orderService.getOrdersByStatus(status, pageable);
-        return ResponseEntity.ok(orders);
+        
+        // Convert to simplified format to avoid circular references
+        List<Map<String, Object>> orderMaps = orders.getContent().stream()
+            .map(this::convertOrderToSimpleMap)
+            .collect(java.util.stream.Collectors.toList());
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("content", orderMaps);
+        response.put("pageable", Map.of(
+            "pageNumber", orders.getNumber(),
+            "pageSize", orders.getSize(),
+            "sort", orders.getSort().isSorted() ? orders.getSort().toString() : "unsorted"
+        ));
+        response.put("totalElements", orders.getTotalElements());
+        response.put("totalPages", orders.getTotalPages());
+        response.put("first", orders.isFirst());
+        response.put("last", orders.isLast());
+        response.put("numberOfElements", orders.getNumberOfElements());
+        response.put("size", orders.getSize());
+        response.put("number", orders.getNumber());
+        response.put("empty", orders.isEmpty());
+        
+        return ResponseEntity.ok(response);
     }
     
     @GetMapping("/date-range")
@@ -268,24 +291,30 @@ public class OrderController {
     }
     
     @PutMapping("/{id}/status")
-    public ResponseEntity<Order> updateOrderStatus(
+    @Transactional
+    public ResponseEntity<Map<String, Object>> updateOrderStatus(
             @PathVariable Long id,
             @RequestParam Order.OrderStatus status) {
         try {
             Order updatedOrder = orderService.updateOrderStatus(id, status);
-            return ResponseEntity.ok(updatedOrder);
+            // Convert to simplified format to avoid circular references
+            Map<String, Object> orderMap = convertOrderToSimpleMap(updatedOrder);
+            return ResponseEntity.ok(orderMap);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
     }
     
     @PutMapping("/{id}/delivery-days")
-    public ResponseEntity<Order> updateOrderDeliveryDays(
+    @Transactional
+    public ResponseEntity<Map<String, Object>> updateOrderDeliveryDays(
             @PathVariable Long id,
             @RequestParam @Min(1) @Max(30) Integer deliveryDays) {
         try {
             Order updatedOrder = orderService.updateOrderDeliveryDays(id, deliveryDays);
-            return ResponseEntity.ok(updatedOrder);
+            // Convert to simplified format to avoid circular references
+            Map<String, Object> orderMap = convertOrderToSimpleMap(updatedOrder);
+            return ResponseEntity.ok(orderMap);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }

@@ -75,7 +75,7 @@ const resources = {
         onSale: "En promotion",
         viewAll: "Voir tout",
         addToCart: "Ajouter au panier",
-        orderNow: "Commander maintenant",
+        orderNow: "Acheter",
         quickView: "Aperçu rapide",
         outOfStock: "Rupture de stock",
         inStock: "En stock",
@@ -153,6 +153,7 @@ const resources = {
         validUntil: "Valable jusqu'au",
         expired_date: "Expiré le",
         startsOn: "Commence le",
+        endingSoon: "Se termine bientôt",
         discount: "Remise",
         freeShipping: "Livraison Diponible",
         promoCode: "Code promo",
@@ -399,7 +400,7 @@ const resources = {
         aboutUs: "À propos",
         language: "Langue",
         addToCart: "Ajouter au panier",
-        orderNow: "Commander maintenant",
+        orderNow: "Acheter",
         viewDetails: "Voir les détails",
         quickView: "Aperçu rapide",
         features: "Caractéristiques",
@@ -532,8 +533,10 @@ const resources = {
         day: "jour",
         // Promotion translations
         activePromotion: "Promotion Active",
+        promotion: "Promotion",
         off: "RÉDUCTION",
         discount: "remise",
+        clearFilter: "Effacer le filtre",
       },
 
       // Delivery
@@ -703,7 +706,7 @@ const resources = {
         onSale: "في التخفيض",
         viewAll: "عرض الكل",
         addToCart: "أضف للسلة",
-        orderNow: "اطلب الآن",
+        orderNow: "اشتري",
         quickView: "عرض سريع",
         outOfStock: "نفد المخزون",
         inStock: "متوفر",
@@ -781,6 +784,7 @@ const resources = {
         validUntil: "صالح حتى",
         expired_date: "انتهى في",
         startsOn: "يبدأ في",
+        endingSoon: "ينتهي قريباً",
         discount: "خصم",
         freeShipping: "التوصيل متوفر ",
         promoCode: "كود الخصم",
@@ -1014,7 +1018,7 @@ const resources = {
         aboutUs: "من نحن",
         language: "اللغة",
         addToCart: "أضف إلى السلة",
-        orderNow: "اطلب الآن",
+        orderNow: "اشتري",
         viewDetails: "عرض التفاصيل",
         quickView: "عرض سريع",
         features: "المميزات",
@@ -1147,8 +1151,10 @@ const resources = {
         day: "يوم",
         // Promotion translations
         activePromotion: "عرض نشط",
+        promotion: "عرض",
         off: "خصم",
         discount: "تخفيض",
+        clearFilter: "إزالة المرشح",
       },
 
       // Delivery

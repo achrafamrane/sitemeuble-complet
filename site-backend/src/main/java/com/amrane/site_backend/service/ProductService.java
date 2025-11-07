@@ -6,15 +6,19 @@ import com.amrane.site_backend.entity.DeliveryCompany;
 import com.amrane.site_backend.entity.Product;
 import com.amrane.site_backend.entity.ProductColor;
 import com.amrane.site_backend.entity.ProductImage;
+import com.amrane.site_backend.entity.Promotion;
 import com.amrane.site_backend.repository.DeliveryCompanyRepository;
 import com.amrane.site_backend.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -32,6 +36,10 @@ public class ProductService {
     @Autowired
     @org.springframework.context.annotation.Lazy
     private CategoryService categoryService;
+    
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private PromotionService promotionService;
     
     @Autowired
     @org.springframework.context.annotation.Lazy
@@ -609,5 +617,58 @@ public class ProductService {
         return products.stream()
                 .filter(product -> product.getDeliveryCompany() == null)
                 .collect(Collectors.toList());
+    }
+    
+    /**
+     * Get products by promotion ID
+     * Returns all active products that are applicable to the given promotion
+     */
+    @Transactional(readOnly = true)
+    public List<Product> getProductsByPromotionId(Long promotionId) {
+        Optional<Promotion> promotionOpt = promotionService.getPromotionById(promotionId);
+        if (promotionOpt.isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        Promotion promotion = promotionOpt.get();
+        List<Product> products = new ArrayList<>();
+        
+        // Check if promotion is active and valid
+        LocalDateTime now = LocalDateTime.now();
+        if (!promotion.getIsActive() || 
+            now.isBefore(promotion.getValidFrom()) || 
+            now.isAfter(promotion.getValidUntil())) {
+            return new ArrayList<>();
+        }
+        
+        // Get products based on promotion scope
+        if (promotion.getScope() == null || promotion.getScope() == Promotion.PromotionScope.ALL_PRODUCTS) {
+            // Return all active products
+            Pageable pageable = PageRequest.of(0, 10000); // Get all products
+            products = getActiveProducts(pageable).getContent();
+        } else if (promotion.getScope() == Promotion.PromotionScope.SPECIFIC_PRODUCTS) {
+            // Return only the specific products in the promotion
+            if (promotion.getApplicableProducts() != null && !promotion.getApplicableProducts().isEmpty()) {
+                // Initialize lazy collection
+                promotion.getApplicableProducts().size();
+                products = promotion.getApplicableProducts().stream()
+                    .filter(Product::getActive)
+                    .collect(Collectors.toList());
+                products.forEach(this::initializeLazyCollections);
+            }
+        } else if (promotion.getScope() == Promotion.PromotionScope.SPECIFIC_CATEGORIES) {
+            // Return all active products in the specified categories
+            if (promotion.getApplicableCategories() != null && !promotion.getApplicableCategories().isEmpty()) {
+                // Initialize lazy collection
+                promotion.getApplicableCategories().size();
+                for (Category category : promotion.getApplicableCategories()) {
+                    List<Product> categoryProducts = getActiveProductsByCategoryId(category.getId());
+                    products.addAll(categoryProducts);
+                }
+            }
+        }
+        // Note: ALL_PACKS scope is not handled here as this is for products only
+        
+        return products;
     }
 }

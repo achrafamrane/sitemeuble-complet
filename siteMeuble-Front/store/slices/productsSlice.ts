@@ -270,6 +270,22 @@ const productsSlice = createSlice({
         state.loadingMore = false
         state.error = (action.payload as string) || "Failed to fetch products"
       })
+      .addCase(fetchProductsByPromotionId.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchProductsByPromotionId.fulfilled, (state, action) => {
+        state.loading = false
+        state.items = action.payload
+        state.currentPage = 0
+        state.totalPages = 1
+        state.totalElements = action.payload.length
+        state.hasMore = false
+      })
+      .addCase(fetchProductsByPromotionId.rejected, (state, action) => {
+        state.loading = false
+        state.error = (action.payload as string) || "Failed to fetch products by promotion"
+      })
       .addCase(fetchSimilarProducts.pending, (state) => {
         state.similarProductsLoading = true
         state.similarProductsError = null
@@ -284,6 +300,81 @@ const productsSlice = createSlice({
       })
   },
 })
+
+// Async thunk for fetching products by promotion ID
+export const fetchProductsByPromotionId = createAsyncThunk(
+  "products/fetchProductsByPromotionId",
+  async (promotionId: string, { rejectWithValue }) => {
+    try {
+      console.log('Fetching products for promotion ID:', promotionId)
+      const response = await fetch(`${API_BASE_URL}/products/promotion/${promotionId}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to fetch products by promotion:', response.status, response.statusText, errorText)
+        throw new Error(`Failed to fetch products by promotion: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const data = await response.json();
+      console.log('Products by promotion response:', data)
+      
+      if (!Array.isArray(data)) {
+        throw new Error('Response is not an array');
+      }
+      
+      // Convert backend data to frontend format
+      const frontendProducts: Product[] = data.map((item: any) => {
+        const price = typeof item.price === 'number' && item.price >= 0 ? item.price : 0
+        const discountPrice = typeof item.discountPrice === 'number' && item.discountPrice >= 0 ? item.discountPrice : undefined
+        const originalPrice = typeof item.originalPrice === 'number' && item.originalPrice >= 0 ? item.originalPrice : undefined
+        const rating = typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : 0
+        const reviewCount = typeof item.reviewCount === 'number' && item.reviewCount >= 0 ? item.reviewCount : 0
+        
+        return {
+          id: item?.id?.toString() || 'unknown',
+          name: item.name || 'Unknown Product',
+          description: item.description || '',
+          price,
+          discountPrice,
+          originalPrice,
+          image: item.image || '',
+          images: Array.isArray(item.images) ? item.images : [],
+          category: item.category || 'Uncategorized',
+          inStock: Boolean(item.inStock),
+          rating,
+          reviewCount,
+          featured: Boolean(item.featured),
+          availableColors: Array.isArray(item.availableColors) ? item.availableColors : [],
+          specifications: item.specifications || {},
+          features: Array.isArray(item.features) ? item.features : [],
+          dimensions: item.dimensions || '',
+          material: item.material || '',
+          doorsDrawers: item.doorsDrawers || '',
+          wardrobeType: item.wardrobeType || '',
+          additionalOptions: item.additionalOptions || '',
+          style: item.style || '',
+          storage: item.storage || '',
+          idealUse: item.idealUse || '',
+          conditionPaiement: item.conditionPaiement || '',
+          active: item.active !== undefined ? item.active : true,
+          deliveryCompany: item.deliveryCompany || undefined,
+          // Promotion fields
+          hasPromotion: item.hasPromotion || false,
+          promotionType: item.promotionType || undefined,
+          promotionDiscount: typeof item.promotionDiscount === 'number' ? item.promotionDiscount : undefined,
+          promotionAmount: typeof item.promotionAmount === 'number' ? item.promotionAmount : undefined,
+          promotionalPrice: typeof item.promotionalPrice === 'number' ? item.promotionalPrice : undefined,
+        };
+      });
+      
+      console.log('Processed products by promotion:', frontendProducts.length, 'products')
+      return frontendProducts;
+    } catch (error) {
+      console.error('💥 Error fetching products by promotion:', error);
+      return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+    }
+  }
+);
 
 // Async thunk for fetching similar products
 export const fetchSimilarProducts = createAsyncThunk(

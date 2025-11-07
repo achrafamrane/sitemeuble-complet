@@ -23,6 +23,7 @@ interface PromotionsState {
   loading: boolean
   error: string | null
   currentPromotion: Promotion | null
+  activeCount: number
 }
 
 const initialState: PromotionsState = {
@@ -30,6 +31,7 @@ const initialState: PromotionsState = {
   loading: false,
   error: null,
   currentPromotion: null,
+  activeCount: 0,
 }
 
 // Async Thunks
@@ -53,6 +55,18 @@ export const fetchActivePromotions = createAsyncThunk(
       return promotions
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch active promotions')
+    }
+  }
+)
+
+export const fetchActivePromotionsCount = createAsyncThunk(
+  'promotions/fetchActiveCount',
+  async (_, { rejectWithValue }) => {
+    try {
+      const count = await promotionsApi.getActivePromotionsCount()
+      return count
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch active promotions count')
     }
   }
 )
@@ -155,6 +169,11 @@ const promotionsSlice = createSlice({
     builder.addCase(fetchActivePromotions.rejected, (state, action) => {
       state.loading = false
       state.error = action.payload as string
+    })
+
+    // Fetch active promotions count
+    builder.addCase(fetchActivePromotionsCount.fulfilled, (state, action) => {
+      state.activeCount = action.payload
     })
 
     // Fetch promotion by ID

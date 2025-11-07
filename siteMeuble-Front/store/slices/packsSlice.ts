@@ -45,6 +45,60 @@ const initialState: PacksState = {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8089/api"
 
+// Async thunk for fetching packs by promotion ID
+export const fetchPacksByPromotionId = createAsyncThunk(
+  "packs/fetchPacksByPromotionId",
+  async (promotionId: string, { rejectWithValue }) => {
+    try {
+      console.log('Fetching packs for promotion ID:', promotionId)
+      const response = await fetch(`${API_BASE_URL}/packs/promotion/${promotionId}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to fetch packs by promotion:', response.status, response.statusText, errorText)
+        throw new Error(`Failed to fetch packs by promotion: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const data = await response.json();
+      console.log('Packs by promotion response:', data)
+      
+      if (!Array.isArray(data)) {
+        throw new Error('Response is not an array');
+      }
+      
+      // Convert backend data to frontend format
+      const frontendPacks: Pack[] = data.map((item: any) => {
+        return {
+          id: item?.id?.toString() || 'unknown',
+          name: item.name || 'Unknown Pack',
+          description: item.description || '',
+          image: item.image || '',
+          products: Array.isArray(item.products) ? item.products.map((p: any) => p.toString()) : [],
+          originalPrice: typeof item.originalPrice === 'number' && item.originalPrice >= 0 ? item.originalPrice : 0,
+          packPrice: typeof item.packPrice === 'number' && item.packPrice >= 0 ? item.packPrice : 0,
+          savings: typeof item.savings === 'number' && item.savings >= 0 ? item.savings : 0,
+          features: Array.isArray(item.features) ? item.features : [],
+          isAvailable: Boolean(item.isAvailable),
+          validUntil: item.validUntil || undefined,
+          deliveryCompany: item.deliveryCompany || undefined,
+          // Promotion fields
+          hasPromotion: item.hasPromotion || false,
+          promotionType: item.promotionType || undefined,
+          promotionDiscount: typeof item.promotionDiscount === 'number' ? item.promotionDiscount : undefined,
+          promotionAmount: typeof item.promotionAmount === 'number' ? item.promotionAmount : undefined,
+          promotionalPrice: typeof item.promotionalPrice === 'number' ? item.promotionalPrice : undefined,
+        }
+      })
+      
+      console.log('Processed packs by promotion:', frontendPacks.length, 'packs')
+      return frontendPacks;
+    } catch (error) {
+      console.error('💥 Error fetching packs by promotion:', error);
+      return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+    }
+  }
+);
+
 export const fetchPacks = createAsyncThunk(
   "packs/fetchPacks", 
   async ({ page = 0, size = 10, reset = false }: { page?: number; size?: number; reset?: boolean } = {}) => {
@@ -131,6 +185,22 @@ const packsSlice = createSlice({
       .addCase(fetchPacks.rejected, (state, action) => {
         state.loading = false
         state.error = action.error.message || "Failed to fetch packs"
+      })
+      .addCase(fetchPacksByPromotionId.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchPacksByPromotionId.fulfilled, (state, action) => {
+        state.loading = false
+        state.items = action.payload
+        state.currentPage = 0
+        state.totalPages = 1
+        state.totalItems = action.payload.length
+        state.hasMore = false
+      })
+      .addCase(fetchPacksByPromotionId.rejected, (state, action) => {
+        state.loading = false
+        state.error = (action.payload as string) || "Failed to fetch packs by promotion"
       })
   },
 })
