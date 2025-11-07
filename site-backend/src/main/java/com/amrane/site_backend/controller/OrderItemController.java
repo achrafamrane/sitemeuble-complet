@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -337,6 +338,15 @@ public class OrderItemController {
             error.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(error);
         }
+    }
+    
+    @Operation(summary = "Get top selling products", description = "Gets the top selling products based on quantity sold in confirmed orders")
+    @GetMapping("/top-selling")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getTopSellingProducts(
+            @RequestParam(defaultValue = "4") int limit) {
+        List<Map<String, Object>> topProducts = orderItemService.getTopSellingProducts(limit);
+        return ResponseEntity.ok(topProducts);
     }
     
     @Operation(summary = "Get total value for product", description = "Gets the total value of a product across all orders")

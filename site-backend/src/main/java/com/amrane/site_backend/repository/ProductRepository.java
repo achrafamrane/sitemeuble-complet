@@ -103,6 +103,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("SELECT COUNT(p) FROM Product p WHERE p.active = true AND p.category.id = :categoryId")
     Long countActiveProductsByCategoryId(@Param("categoryId") Long categoryId);
     
+    @Query("SELECT COUNT(p) FROM Product p")
+    Long countAllProducts();
+    
     // Similar products methods
     @Query("SELECT p FROM Product p WHERE p.active = true AND p.category.id = :categoryId AND p.id != :productId")
     List<Product> findActiveSimilarProductsByCategoryId(@Param("categoryId") Long categoryId, @Param("productId") Long productId);

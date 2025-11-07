@@ -502,6 +502,17 @@ public class ProductController {
         }
     }
     
+    @Operation(summary = "Get products statistics", description = "Returns total products count, active products count, and trend percentage")
+    @GetMapping("/statistics")
+    public ResponseEntity<Map<String, Object>> getProductsStatistics() {
+        try {
+            Map<String, Object> stats = productService.getProductsStatistics();
+            return ResponseEntity.ok(stats);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
     // Similar products endpoints
     @Operation(summary = "Get similar products by category ID", description = "Returns all active products in the same category excluding the current product")
     @GetMapping("/{productId}/similar/category/{categoryId}")

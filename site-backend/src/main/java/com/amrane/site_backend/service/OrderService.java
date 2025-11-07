@@ -11,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -104,6 +106,163 @@ public class OrderService {
     
     public Long getOrderCountByStatus(Order.OrderStatus status) {
         return orderRepository.countByStatus(status);
+    }
+    
+    @Transactional(readOnly = true)
+    public Map<String, Object> getTodayOrdersStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+        
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
+        LocalDateTime endOfDay = startOfDay.plusDays(1);
+        
+        long ordersCount = orderRepository.countOrdersToday(startOfDay, endOfDay);
+        BigDecimal revenue = orderRepository.sumRevenueToday(startOfDay, endOfDay);
+        
+        // Calculate trend: compare this month with last month
+        LocalDateTime startOfThisMonth = now.toLocalDate().withDayOfMonth(1).atStartOfDay();
+        LocalDateTime endOfThisMonth = startOfThisMonth.plusMonths(1);
+        LocalDateTime startOfLastMonth = startOfThisMonth.minusMonths(1);
+        LocalDateTime endOfLastMonth = startOfThisMonth;
+        
+        long ordersThisMonth = orderRepository.countOrdersThisMonth(startOfThisMonth, endOfThisMonth);
+        long ordersLastMonth = orderRepository.countOrdersLastMonth(startOfLastMonth, endOfLastMonth);
+        
+        // Calculate trend percentage
+        double trendPercentage = 0.0;
+        boolean isPositive = true;
+        
+        if (ordersLastMonth > 0) {
+            double change = ((double) (ordersThisMonth - ordersLastMonth) / ordersLastMonth) * 100;
+            trendPercentage = Math.abs(change);
+            isPositive = change >= 0;
+        } else if (ordersThisMonth > 0) {
+            // If last month had no orders but this month has orders, it's 100% increase
+            trendPercentage = 100.0;
+            isPositive = true;
+        }
+        
+        stats.put("ordersCount", ordersCount);
+        stats.put("revenue", revenue != null ? revenue : BigDecimal.ZERO);
+        stats.put("trendPercentage", trendPercentage);
+        stats.put("isPositive", isPositive);
+        
+        return stats;
+    }
+    
+    @Transactional(readOnly = true)
+    public Map<String, Object> getMonthOrdersStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+        
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startOfMonth = now.toLocalDate().withDayOfMonth(1).atStartOfDay();
+        LocalDateTime endOfMonth = startOfMonth.plusMonths(1);
+        LocalDateTime startOfLastMonth = startOfMonth.minusMonths(1);
+        LocalDateTime endOfLastMonth = startOfMonth;
+        
+        // Get confirmed orders count (not total orders)
+        long confirmedOrdersThisMonth = orderRepository.countConfirmedOrdersThisMonth(Order.OrderStatus.CONFIRMED, startOfMonth, endOfMonth);
+        long confirmedOrdersLastMonth = orderRepository.countConfirmedOrdersLastMonth(Order.OrderStatus.CONFIRMED, startOfLastMonth, endOfLastMonth);
+        
+        // Get revenue from confirmed orders only
+        BigDecimal revenue = orderRepository.sumConfirmedRevenueThisMonth(Order.OrderStatus.CONFIRMED, startOfMonth, endOfMonth);
+        
+        // Calculate trend percentage comparing confirmed orders this month vs last month
+        double trendPercentage = 0.0;
+        boolean isPositive = true;
+        
+        if (confirmedOrdersLastMonth > 0) {
+            double change = ((double) (confirmedOrdersThisMonth - confirmedOrdersLastMonth) / confirmedOrdersLastMonth) * 100;
+            trendPercentage = Math.abs(change);
+            isPositive = change >= 0;
+        } else if (confirmedOrdersThisMonth > 0) {
+            // If last month had no confirmed orders but this month has, it's 100% increase
+            trendPercentage = 100.0;
+            isPositive = true;
+        }
+        
+        stats.put("ordersCount", confirmedOrdersThisMonth); // Count of confirmed orders
+        stats.put("revenue", revenue != null ? revenue : BigDecimal.ZERO);
+        stats.put("trendPercentage", trendPercentage);
+        stats.put("isPositive", isPositive);
+        
+        return stats;
+    }
+    
+    @Transactional(readOnly = true)
+    public Map<String, Object> getYearOrdersStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+        
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startOfThisYear = now.toLocalDate().withDayOfYear(1).atStartOfDay();
+        LocalDateTime endOfThisYear = startOfThisYear.plusYears(1);
+        LocalDateTime startOfLastYear = startOfThisYear.minusYears(1);
+        LocalDateTime endOfLastYear = startOfThisYear;
+        
+        // Get confirmed orders count for this year and last year
+        long confirmedOrdersThisYear = orderRepository.countConfirmedOrdersThisYear(Order.OrderStatus.CONFIRMED, startOfThisYear, endOfThisYear);
+        long confirmedOrdersLastYear = orderRepository.countConfirmedOrdersLastYear(Order.OrderStatus.CONFIRMED, startOfLastYear, endOfLastYear);
+        
+        BigDecimal revenue = orderRepository.sumRevenueThisYear(startOfThisYear, endOfThisYear);
+        
+        // Calculate trend percentage comparing confirmed orders this year vs last year
+        double trendPercentage = 0.0;
+        boolean isPositive = true;
+        
+        if (confirmedOrdersLastYear > 0) {
+            double change = ((double) (confirmedOrdersThisYear - confirmedOrdersLastYear) / confirmedOrdersLastYear) * 100;
+            trendPercentage = Math.abs(change);
+            isPositive = change >= 0;
+        } else if (confirmedOrdersThisYear > 0) {
+            // If last year had no confirmed orders but this year has, it's 100% increase
+            trendPercentage = 100.0;
+            isPositive = true;
+        }
+        
+        stats.put("ordersCount", confirmedOrdersThisYear); // Count of confirmed orders
+        stats.put("revenue", revenue != null ? revenue : BigDecimal.ZERO);
+        stats.put("trendPercentage", trendPercentage);
+        stats.put("isPositive", isPositive);
+        
+        return stats;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getMonthlySales(int monthsCount) {
+        List<Map<String, Object>> monthlySales = new java.util.ArrayList<>();
+        
+        LocalDateTime now = LocalDateTime.now();
+        java.time.YearMonth currentYearMonth = java.time.YearMonth.from(now);
+        
+        // Get sales for the last N months
+        for (int i = monthsCount - 1; i >= 0; i--) {
+            java.time.YearMonth yearMonth = currentYearMonth.minusMonths(i);
+            int year = yearMonth.getYear();
+            int month = yearMonth.getMonthValue();
+            
+            BigDecimal revenue = orderRepository.sumRevenueByMonth(Order.OrderStatus.CONFIRMED, year, month);
+            if (revenue == null) {
+                revenue = BigDecimal.ZERO;
+            }
+            
+            Map<String, Object> monthData = new HashMap<>();
+            monthData.put("year", year);
+            monthData.put("month", month);
+            monthData.put("monthName", getMonthName(month));
+            monthData.put("sales", revenue);
+            
+            monthlySales.add(monthData);
+        }
+        
+        return monthlySales;
+    }
+    
+    private String getMonthName(int month) {
+        String[] monthNames = {
+            "Jan", "Fév", "Mar", "Avr", "Mai", "Juin",
+            "Juil", "Août", "Sep", "Oct", "Nov", "Déc"
+        };
+        return monthNames[month - 1];
     }
     
     public Order createOrder(Order order) {

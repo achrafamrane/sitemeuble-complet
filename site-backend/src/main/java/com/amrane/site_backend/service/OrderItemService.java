@@ -11,7 +11,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -266,5 +269,30 @@ public class OrderItemService {
         item.calculateTotalPrice();
         
         return orderItemRepository.save(item);
+    }
+    
+    /**
+     * Get top selling products
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getTopSellingProducts(int limit) {
+        List<Object[]> results = orderItemRepository.findTopSellingProducts(Order.OrderStatus.CONFIRMED);
+        List<Map<String, Object>> topProducts = new ArrayList<>();
+        
+        // Limit results and convert to map
+        int count = 0;
+        for (Object[] result : results) {
+            if (count >= limit) break;
+            
+            Map<String, Object> productData = new HashMap<>();
+            productData.put("id", result[0]);
+            productData.put("name", result[1]);
+            productData.put("sales", ((Number) result[2]).longValue());
+            
+            topProducts.add(productData);
+            count++;
+        }
+        
+        return topProducts;
     }
 }

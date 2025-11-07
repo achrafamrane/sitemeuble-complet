@@ -169,4 +169,72 @@ export async function getOrderCountByStatus(status: string): Promise<number> {
   return apiFetch<number>(`${API_CONFIG.ENDPOINTS.ORDERS}/count/status/${status}`)
 }
 
+/**
+ * Get today's orders statistics
+ */
+export async function getTodayOrdersStatistics(): Promise<{
+  ordersCount: number
+  revenue: number
+  trendPercentage: number
+  isPositive: boolean
+}> {
+  return apiFetch<{
+    ordersCount: number
+    revenue: number
+    trendPercentage: number
+    isPositive: boolean
+  }>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/today`)
+}
+
+/**
+ * Get month's orders statistics
+ */
+export async function getMonthOrdersStatistics(): Promise<{
+  ordersCount: number
+  revenue: number
+  trendPercentage: number
+  isPositive: boolean
+}> {
+  return apiFetch<{
+    ordersCount: number
+    revenue: number
+    trendPercentage: number
+    isPositive: boolean
+  }>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/month`)
+}
+
+/**
+ * Get year's orders statistics
+ */
+export async function getYearOrdersStatistics(): Promise<{
+  ordersCount: number
+  revenue: number
+  trendPercentage: number
+  isPositive: boolean
+}> {
+  return apiFetch<{
+    ordersCount: number
+    revenue: number
+    trendPercentage: number
+    isPositive: boolean
+  }>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/year`)
+}
+
+/**
+ * Get monthly sales data
+ */
+export async function getMonthlySales(months: number = 10): Promise<Array<{
+  year: number
+  month: number
+  monthName: string
+  sales: number
+}>> {
+  return apiFetch<Array<{
+    year: number
+    month: number
+    monthName: string
+    sales: number
+  }>>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/monthly-sales?months=${months}`)
+}
+
 

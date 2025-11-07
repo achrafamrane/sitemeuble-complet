@@ -18,4 +18,12 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     
     @Query("SELECT oi FROM OrderItem oi WHERE oi.order.id = :orderId")
     List<OrderItem> findByOrderIdWithProduct(@Param("orderId") Long orderId);
+    
+    @Query("SELECT oi.product.id, oi.product.name, SUM(oi.quantity) as totalQuantity " +
+           "FROM OrderItem oi " +
+           "JOIN oi.order o " +
+           "WHERE oi.product IS NOT NULL AND o.status = :status " +
+           "GROUP BY oi.product.id, oi.product.name " +
+           "ORDER BY totalQuantity DESC")
+    List<Object[]> findTopSellingProducts(@Param("status") com.amrane.site_backend.entity.Order.OrderStatus status);
 }

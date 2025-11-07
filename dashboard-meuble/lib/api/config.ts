@@ -13,6 +13,7 @@ export const API_CONFIG = {
     PACKS: '/api/packs',
     PROMOTIONS: '/api/promotions',
     ORDERS: '/api/orders',
+    ORDER_ITEMS: '/api/order-items',
     DELIVERY_COMPANIES: '/api/delivery-companies',
     DELIVERY_PRICES: '/api/delivery-prices',
     WILAYAS: '/api/wilayas',

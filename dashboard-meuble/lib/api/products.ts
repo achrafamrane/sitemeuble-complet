@@ -182,4 +182,36 @@ export async function getInStockProducts(params: { page?: number; size?: number 
   return apiFetch<ProductsPageResponse>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/in-stock?${queryParams.toString()}`)
 }
 
+/**
+ * Get products statistics (total, active, trend)
+ */
+export async function getProductsStatistics(): Promise<{
+  totalProducts: number
+  activeProducts: number
+  trendPercentage: number
+  isPositive: boolean
+}> {
+  return apiFetch<{
+    totalProducts: number
+    activeProducts: number
+    trendPercentage: number
+    isPositive: boolean
+  }>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/statistics`)
+}
+
+/**
+ * Get top selling products
+ */
+export async function getTopSellingProducts(limit: number = 4): Promise<Array<{
+  id: number
+  name: string
+  sales: number
+}>> {
+  return apiFetch<Array<{
+    id: number
+    name: string
+    sales: number
+  }>>(`${API_CONFIG.ENDPOINTS.ORDER_ITEMS}/top-selling?limit=${limit}`)
+}
+
 

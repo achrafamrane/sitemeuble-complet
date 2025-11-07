@@ -234,6 +234,35 @@ public class OrderController {
         return ResponseEntity.ok(count);
     }
     
+    @GetMapping("/statistics/today")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Map<String, Object>> getTodayOrdersStatistics() {
+        Map<String, Object> stats = orderService.getTodayOrdersStatistics();
+        return ResponseEntity.ok(stats);
+    }
+    
+    @GetMapping("/statistics/month")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Map<String, Object>> getMonthOrdersStatistics() {
+        Map<String, Object> stats = orderService.getMonthOrdersStatistics();
+        return ResponseEntity.ok(stats);
+    }
+    
+    @GetMapping("/statistics/year")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Map<String, Object>> getYearOrdersStatistics() {
+        Map<String, Object> stats = orderService.getYearOrdersStatistics();
+        return ResponseEntity.ok(stats);
+    }
+    
+    @GetMapping("/statistics/monthly-sales")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getMonthlySales(
+            @RequestParam(defaultValue = "10") int months) {
+        List<Map<String, Object>> monthlySales = orderService.getMonthlySales(months);
+        return ResponseEntity.ok(monthlySales);
+    }
+    
     @PostMapping
     public ResponseEntity<?> createOrder(@Valid @RequestBody OrderDTO orderDTO) {
         try {

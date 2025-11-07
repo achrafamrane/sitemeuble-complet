@@ -19,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -559,6 +561,36 @@ public class ProductService {
     @Transactional(readOnly = true)
     public long getActiveProductsCountByCategory(Long categoryId) {
         return productRepository.countActiveProductsByCategoryId(categoryId);
+    }
+    
+    @Transactional(readOnly = true)
+    public Map<String, Object> getProductsStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+        
+        long totalProducts = productRepository.countAllProducts();
+        long activeProducts = productRepository.countActiveProducts();
+        
+        stats.put("totalProducts", totalProducts);
+        stats.put("activeProducts", activeProducts);
+        
+        // Calculate trend percentage
+        // Since we don't have created_at field, we'll calculate trend based on
+        // the ratio of active to total products, comparing to a baseline
+        // For a simple trend, we can use: (activeProducts / totalProducts) * 100 as baseline
+        // Then compare current ratio to previous period if we had historical data
+        // For now, we'll return 0 as default - can be enhanced when historical tracking is added
+        double trendPercentage = 0.0;
+        boolean isPositive = true;
+        
+        // If you want to calculate a simple trend, you could:
+        // - Store previous month's active count in a separate table
+        // - Or calculate based on product status changes
+        // For now, returning 0 as default
+        
+        stats.put("trendPercentage", Math.abs(trendPercentage));
+        stats.put("isPositive", isPositive);
+        
+        return stats;
     }
     
     // Similar products methods

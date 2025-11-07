@@ -26,33 +26,84 @@ export function ModernCard({
   className,
 }: ModernCardProps) {
   return (
-    <Card className={cn("overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl transition-all duration-300", className)}>
-      <CardHeader className="relative pb-2">
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
+    <Card className={cn(
+      "overflow-hidden relative group border-0",
+      "bg-gradient-to-br from-white via-slate-50/30 to-white",
+      "dark:from-slate-900 dark:via-slate-800/50 dark:to-slate-900",
+      "shadow-lg hover:shadow-2xl",
+      "transition-all duration-500 ease-out",
+      "hover:-translate-y-1",
+      className
+    )}>
+      {/* Decorative gradient line at top */}
+      <div className={cn(
+        "absolute top-0 left-0 right-0 h-1 bg-gradient-to-r shadow-sm",
+        gradient
+      )} />
+      
+      {/* Subtle background gradient overlay */}
+      <div className={cn(
+        "absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-[0.04] dark:group-hover:opacity-[0.06]",
+        "transition-opacity duration-700 pointer-events-none",
+        gradient
+      )} />
+      
+      {/* Animated shine effect on hover */}
+      <div className="absolute inset-0 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
+        <div className="absolute -inset-10 -top-20 -bottom-20 bg-gradient-to-r from-transparent via-white/20 to-transparent rotate-12 group-hover:translate-x-[300%] transition-transform duration-1000 ease-in-out" />
+      </div>
+
+      {/* Subtle radial gradient at corners for depth */}
+      <div className="absolute -inset-0.5 bg-gradient-to-br from-transparent via-transparent to-slate-200/20 dark:to-slate-700/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none blur-sm" />
+
+      <CardHeader className="relative pb-3 pt-4 z-10 bg-transparent">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1 flex-1 min-w-0">
+            <CardDescription className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {title}
             </CardDescription>
-            <CardTitle className="text-3xl font-bold">{value}</CardTitle>
-            {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            <CardTitle className="text-2xl font-extrabold tracking-tight bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-white dark:via-slate-100 dark:to-white bg-clip-text text-transparent">
+              {value}
+            </CardTitle>
+            {description && (
+              <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1 leading-snug">
+                {description}
+              </p>
+            )}
           </div>
           {Icon && (
-            <div className={cn("p-3 rounded-2xl bg-gradient-to-br shadow-md", gradient)}>
-              <Icon className="h-6 w-6 text-white" />
+            <div className={cn(
+              "relative flex-shrink-0",
+              "p-2.5 rounded-xl bg-gradient-to-br shadow-lg",
+              "group-hover:shadow-xl group-hover:scale-110 group-hover:-rotate-3",
+              "transition-all duration-500 ease-out",
+              "before:absolute before:inset-0 before:rounded-xl",
+              "before:bg-gradient-to-br before:from-white/30 before:via-white/10 before:to-transparent",
+              "before:opacity-0 group-hover:before:opacity-100",
+              "before:transition-opacity before:duration-500",
+              gradient
+            )}>
+              {/* Icon glow effect */}
+              <div className="absolute inset-0 rounded-xl bg-white/20 blur-lg opacity-0 group-hover:opacity-50 transition-opacity duration-500" />
+              <Icon className="h-5 w-5 text-white relative z-10 drop-shadow-md" strokeWidth={2.5} />
             </div>
           )}
         </div>
         {trend && (
-          <div className="flex items-center gap-1 mt-2">
-            <span
-              className={cn(
-                "text-xs font-semibold",
-                trend.isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
-              )}
-            >
-              {trend.isPositive ? "↑" : "↓"} {Math.abs(trend.value)}%
+          <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className={cn(
+              "flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold",
+              "shadow-sm backdrop-blur-sm",
+              trend.isPositive 
+                ? "bg-emerald-50/80 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/30" 
+                : "bg-red-50/80 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200/50 dark:border-red-800/30"
+            )}>
+              <span className="text-xs font-bold">{trend.isPositive ? "↑" : "↓"}</span>
+              <span>{trend.value.toFixed(1)}%</span>
+            </div>
+            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              {title.includes("Année") ? "vs année dernière" : title.includes("Mois") ? "vs mois dernier" : "vs mois dernier"}
             </span>
-            <span className="text-xs text-muted-foreground">vs mois dernier</span>
           </div>
         )}
       </CardHeader>

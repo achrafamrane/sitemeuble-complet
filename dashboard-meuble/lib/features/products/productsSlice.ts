@@ -43,6 +43,17 @@ interface ProductsState {
   totalElements: number
   currentPage: number
   pageSize: number
+  statistics: {
+    totalProducts: number
+    activeProducts: number
+    trendPercentage: number
+    isPositive: boolean
+  } | null
+  topSelling: Array<{
+    id: number
+    name: string
+    sales: number
+  }> | null
 }
 
 const initialState: ProductsState = {
@@ -54,6 +65,8 @@ const initialState: ProductsState = {
   totalElements: 0,
   currentPage: 0,
   pageSize: 10,
+  statistics: null,
+  topSelling: null,
 }
 
 // Async Thunks
@@ -77,6 +90,18 @@ export const fetchActiveProducts = createAsyncThunk(
       return response
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch active products')
+    }
+  }
+)
+
+export const fetchProductsStatistics = createAsyncThunk(
+  'products/fetchStatistics',
+  async (_, { rejectWithValue }) => {
+    try {
+      const statistics = await productsApi.getProductsStatistics()
+      return statistics
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch products statistics')
     }
   }
 )
@@ -165,6 +190,18 @@ export const fetchFeaturedProducts = createAsyncThunk(
   }
 )
 
+export const fetchTopSellingProducts = createAsyncThunk(
+  'products/fetchTopSelling',
+  async (limit: number = 4, { rejectWithValue }) => {
+    try {
+      const products = await productsApi.getTopSellingProducts(limit)
+      return products
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch top selling products')
+    }
+  }
+)
+
 const productsSlice = createSlice({
   name: "products",
   initialState,
@@ -224,6 +261,11 @@ const productsSlice = createSlice({
     builder.addCase(fetchActiveProducts.rejected, (state, action) => {
       state.loading = false
       state.error = action.payload as string
+    })
+
+    // Fetch products statistics
+    builder.addCase(fetchProductsStatistics.fulfilled, (state, action) => {
+      state.statistics = action.payload
     })
 
     // Fetch product by ID
@@ -335,6 +377,11 @@ const productsSlice = createSlice({
         images: p.images || (p.image ? [p.image] : []),
         inStock: p.inStock !== undefined ? p.inStock : true,
       }))
+    })
+
+    // Fetch top selling products
+    builder.addCase(fetchTopSellingProducts.fulfilled, (state, action) => {
+      state.topSelling = action.payload
     })
   },
 })

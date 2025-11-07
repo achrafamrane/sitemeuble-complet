@@ -43,6 +43,30 @@ interface OrdersState {
   totalElements: number
   currentPage: number
   pageSize: number
+  todayStatistics: {
+    ordersCount: number
+    revenue: number
+    trendPercentage: number
+    isPositive: boolean
+  } | null
+  monthStatistics: {
+    ordersCount: number
+    revenue: number
+    trendPercentage: number
+    isPositive: boolean
+  } | null
+  yearStatistics: {
+    ordersCount: number
+    revenue: number
+    trendPercentage: number
+    isPositive: boolean
+  } | null
+  monthlySales: Array<{
+    year: number
+    month: number
+    monthName: string
+    sales: number
+  }> | null
 }
 
 const initialState: OrdersState = {
@@ -54,6 +78,10 @@ const initialState: OrdersState = {
   totalElements: 0,
   currentPage: 0,
   pageSize: 10,
+  todayStatistics: null,
+  monthStatistics: null,
+  yearStatistics: null,
+  monthlySales: null,
 }
 
 // Async Thunks
@@ -173,6 +201,54 @@ export const deleteOrder = createAsyncThunk(
       return id
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to delete order')
+    }
+  }
+)
+
+export const fetchTodayOrdersStatistics = createAsyncThunk(
+  'orders/fetchTodayStatistics',
+  async (_, { rejectWithValue }) => {
+    try {
+      const statistics = await ordersApi.getTodayOrdersStatistics()
+      return statistics
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch today orders statistics')
+    }
+  }
+)
+
+export const fetchMonthOrdersStatistics = createAsyncThunk(
+  'orders/fetchMonthStatistics',
+  async (_, { rejectWithValue }) => {
+    try {
+      const statistics = await ordersApi.getMonthOrdersStatistics()
+      return statistics
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch month orders statistics')
+    }
+  }
+)
+
+export const fetchYearOrdersStatistics = createAsyncThunk(
+  'orders/fetchYearStatistics',
+  async (_, { rejectWithValue }) => {
+    try {
+      const statistics = await ordersApi.getYearOrdersStatistics()
+      return statistics
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch year orders statistics')
+    }
+  }
+)
+
+export const fetchMonthlySales = createAsyncThunk(
+  'orders/fetchMonthlySales',
+  async (months: number = 10, { rejectWithValue }) => {
+    try {
+      const sales = await ordersApi.getMonthlySales(months)
+      return sales
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch monthly sales')
     }
   }
 )
@@ -337,6 +413,26 @@ const ordersSlice = createSlice({
     builder.addCase(deleteOrder.rejected, (state, action) => {
       state.loading = false
       state.error = action.payload as string
+    })
+
+    // Fetch today orders statistics
+    builder.addCase(fetchTodayOrdersStatistics.fulfilled, (state, action) => {
+      state.todayStatistics = action.payload
+    })
+
+    // Fetch month orders statistics
+    builder.addCase(fetchMonthOrdersStatistics.fulfilled, (state, action) => {
+      state.monthStatistics = action.payload
+    })
+
+    // Fetch year orders statistics
+    builder.addCase(fetchYearOrdersStatistics.fulfilled, (state, action) => {
+      state.yearStatistics = action.payload
+    })
+
+    // Fetch monthly sales
+    builder.addCase(fetchMonthlySales.fulfilled, (state, action) => {
+      state.monthlySales = action.payload
     })
   },
 })

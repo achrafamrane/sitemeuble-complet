@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -44,4 +45,43 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Page<Order> findAllOrderByCreatedAtDesc(Pageable pageable);
     
     boolean existsByOrderNumber(String orderNumber);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :startOfDay AND o.createdAt < :endOfDay")
+    Long countOrdersToday(@Param("startOfDay") LocalDateTime startOfDay, @Param("endOfDay") LocalDateTime endOfDay);
+    
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.createdAt >= :startOfDay AND o.createdAt < :endOfDay")
+    BigDecimal sumRevenueToday(@Param("startOfDay") LocalDateTime startOfDay, @Param("endOfDay") LocalDateTime endOfDay);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :startOfMonth AND o.createdAt < :endOfMonth")
+    Long countOrdersThisMonth(@Param("startOfMonth") LocalDateTime startOfMonth, @Param("endOfMonth") LocalDateTime endOfMonth);
+    
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.createdAt >= :startOfMonth AND o.createdAt < :endOfMonth")
+    BigDecimal sumRevenueThisMonth(@Param("startOfMonth") LocalDateTime startOfMonth, @Param("endOfMonth") LocalDateTime endOfMonth);
+    
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.status = :status AND o.createdAt >= :startOfMonth AND o.createdAt < :endOfMonth")
+    BigDecimal sumConfirmedRevenueThisMonth(@Param("status") Order.OrderStatus status, @Param("startOfMonth") LocalDateTime startOfMonth, @Param("endOfMonth") LocalDateTime endOfMonth);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :startOfLastMonth AND o.createdAt < :endOfLastMonth")
+    Long countOrdersLastMonth(@Param("startOfLastMonth") LocalDateTime startOfLastMonth, @Param("endOfLastMonth") LocalDateTime endOfLastMonth);
+    
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.createdAt >= :startOfLastMonth AND o.createdAt < :endOfLastMonth")
+    BigDecimal sumRevenueLastMonth(@Param("startOfLastMonth") LocalDateTime startOfLastMonth, @Param("endOfLastMonth") LocalDateTime endOfLastMonth);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status = :status AND o.createdAt >= :startOfMonth AND o.createdAt < :endOfMonth")
+    Long countConfirmedOrdersThisMonth(@Param("status") Order.OrderStatus status, @Param("startOfMonth") LocalDateTime startOfMonth, @Param("endOfMonth") LocalDateTime endOfMonth);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status = :status AND o.createdAt >= :startOfLastMonth AND o.createdAt < :endOfLastMonth")
+    Long countConfirmedOrdersLastMonth(@Param("status") Order.OrderStatus status, @Param("startOfLastMonth") LocalDateTime startOfLastMonth, @Param("endOfLastMonth") LocalDateTime endOfLastMonth);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status = :status AND o.createdAt >= :startOfYear AND o.createdAt < :endOfYear")
+    Long countConfirmedOrdersThisYear(@Param("status") Order.OrderStatus status, @Param("startOfYear") LocalDateTime startOfYear, @Param("endOfYear") LocalDateTime endOfYear);
+    
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status = :status AND o.createdAt >= :startOfLastYear AND o.createdAt < :endOfLastYear")
+    Long countConfirmedOrdersLastYear(@Param("status") Order.OrderStatus status, @Param("startOfLastYear") LocalDateTime startOfLastYear, @Param("endOfLastYear") LocalDateTime endOfLastYear);
+    
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.createdAt >= :startOfYear AND o.createdAt < :endOfYear")
+    BigDecimal sumRevenueThisYear(@Param("startOfYear") LocalDateTime startOfYear, @Param("endOfYear") LocalDateTime endOfYear);
+    
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.status = :status AND YEAR(o.createdAt) = :year AND MONTH(o.createdAt) = :month")
+    BigDecimal sumRevenueByMonth(@Param("status") Order.OrderStatus status, @Param("year") int year, @Param("month") int month);
 }
