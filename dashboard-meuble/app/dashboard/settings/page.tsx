@@ -60,7 +60,7 @@ export default function SettingsPage() {
       const images = await getHeroImages()
       setHeroImages(images)
     } catch (error: any) {
-      console.error('Failed to load hero images:', error)
+      // Silently handle error
     } finally {
       setHeroImageLoading(false)
     }

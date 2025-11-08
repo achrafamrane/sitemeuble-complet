@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
@@ -9,6 +9,7 @@ import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { logout } from "@/lib/features/auth/authSlice"
 import { setThemeMode } from "@/lib/features/theme/themeSlice"
 import { fetchActiveClientService } from "@/lib/features/client-service/clientServiceSlice"
+import { ContactStatus } from "@/lib/api/contacts"
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -80,16 +81,23 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const activeService = useAppSelector((state) => state.clientService.activeService)
   const { theme, setTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
 
-  const unreadContacts = contacts.filter((c) => c.status === "unread").length
+  const unreadContacts = useMemo(() => contacts.filter((c) => c.status === ContactStatus.UNREAD).length, [contacts])
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     dispatch(fetchActiveClientService())
   }, [dispatch])
 
   useEffect(() => {
-    setTheme(themeState.mode)
-  }, [themeState.mode, setTheme])
+    if (mounted && themeState.mode) {
+      setTheme(themeState.mode)
+    }
+  }, [themeState.mode, setTheme, mounted])
 
   // Close sidebar when pathname changes (navigation happens)
   useEffect(() => {
@@ -97,6 +105,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [pathname])
 
   useEffect(() => {
+    if (!mounted) return
+    
     const body = document.body
     body.classList.remove("bg-pattern-dots", "bg-pattern-grid", "bg-gradient-animated")
 
@@ -107,7 +117,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     } else if (themeState.backgroundTexture === "gradient") {
       body.classList.add("bg-gradient-animated")
     }
-  }, [themeState.backgroundTexture])
+  }, [themeState.backgroundTexture, mounted])
 
   const handleLogout = () => {
     dispatch(logout())
@@ -127,7 +137,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-background transition-smooth">
+    <div className="min-h-screen bg-background transition-smooth" suppressHydrationWarning>
       {/* Sidebar - Desktop */}
       <motion.aside
         initial={false}

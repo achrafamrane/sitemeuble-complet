@@ -224,16 +224,26 @@ const productsSlice = createSlice({
     })
     builder.addCase(fetchProducts.fulfilled, (state, action) => {
       state.loading = false
-      state.items = action.payload.content.map(p => ({
-        ...p,
-        id: p.id!,
-        images: p.images || (p.image ? [p.image] : []),
-        inStock: p.inStock !== undefined ? p.inStock : true,
-      }))
-      state.totalPages = action.payload.totalPages
-      state.totalElements = action.payload.totalElements
-      state.currentPage = action.payload.number
-      state.pageSize = action.payload.size
+      // Safely handle response - check if payload and content exist
+      if (action.payload && action.payload.content && Array.isArray(action.payload.content)) {
+        state.items = action.payload.content.map(p => ({
+          ...p,
+          id: p.id!,
+          images: p.images || (p.image ? [p.image] : []),
+          inStock: p.inStock !== undefined ? p.inStock : true,
+        }))
+        state.totalPages = action.payload.totalPages ?? 0
+        state.totalElements = action.payload.totalElements ?? 0
+        state.currentPage = action.payload.number ?? 0
+        state.pageSize = action.payload.size ?? 10
+      } else {
+        // If response is malformed, set empty array and defaults
+        state.items = []
+        state.totalPages = 0
+        state.totalElements = 0
+        state.currentPage = 0
+        state.pageSize = 10
+      }
     })
     builder.addCase(fetchProducts.rejected, (state, action) => {
       state.loading = false
@@ -247,16 +257,26 @@ const productsSlice = createSlice({
     })
     builder.addCase(fetchActiveProducts.fulfilled, (state, action) => {
       state.loading = false
-      state.items = action.payload.content.map(p => ({
-        ...p,
-        id: p.id!,
-        images: p.images || (p.image ? [p.image] : []),
-        inStock: p.inStock !== undefined ? p.inStock : true,
-      }))
-      state.totalPages = action.payload.totalPages
-      state.totalElements = action.payload.totalElements
-      state.currentPage = action.payload.number
-      state.pageSize = action.payload.size
+      // Safely handle response - check if payload and content exist
+      if (action.payload && action.payload.content && Array.isArray(action.payload.content)) {
+        state.items = action.payload.content.map(p => ({
+          ...p,
+          id: p.id!,
+          images: p.images || (p.image ? [p.image] : []),
+          inStock: p.inStock !== undefined ? p.inStock : true,
+        }))
+        state.totalPages = action.payload.totalPages ?? 0
+        state.totalElements = action.payload.totalElements ?? 0
+        state.currentPage = action.payload.number ?? 0
+        state.pageSize = action.payload.size ?? 10
+      } else {
+        // If response is malformed, set empty array and defaults
+        state.items = []
+        state.totalPages = 0
+        state.totalElements = 0
+        state.currentPage = 0
+        state.pageSize = 10
+      }
     })
     builder.addCase(fetchActiveProducts.rejected, (state, action) => {
       state.loading = false
@@ -353,16 +373,26 @@ const productsSlice = createSlice({
     })
     builder.addCase(searchProducts.fulfilled, (state, action) => {
       state.loading = false
-      state.items = action.payload.content.map(p => ({
-        ...p,
-        id: p.id!,
-        images: p.images || (p.image ? [p.image] : []),
-        inStock: p.inStock !== undefined ? p.inStock : true,
-      }))
-      state.totalPages = action.payload.totalPages
-      state.totalElements = action.payload.totalElements
-      state.currentPage = action.payload.number
-      state.pageSize = action.payload.size
+      // Safely handle response - check if payload and content exist
+      if (action.payload && action.payload.content && Array.isArray(action.payload.content)) {
+        state.items = action.payload.content.map(p => ({
+          ...p,
+          id: p.id!,
+          images: p.images || (p.image ? [p.image] : []),
+          inStock: p.inStock !== undefined ? p.inStock : true,
+        }))
+        state.totalPages = action.payload.totalPages ?? 0
+        state.totalElements = action.payload.totalElements ?? 0
+        state.currentPage = action.payload.number ?? 0
+        state.pageSize = action.payload.size ?? 10
+      } else {
+        // If response is malformed, set empty array and defaults
+        state.items = []
+        state.totalPages = 0
+        state.totalElements = 0
+        state.currentPage = 0
+        state.pageSize = 10
+      }
     })
     builder.addCase(searchProducts.rejected, (state, action) => {
       state.loading = false

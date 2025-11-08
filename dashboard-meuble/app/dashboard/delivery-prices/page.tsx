@@ -1,8 +1,9 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
+import { store } from "@/lib/store"
 import {
   fetchAllActiveDeliveryPrices,
   createDeliveryPriceForProductAndWilaya,
@@ -71,6 +72,9 @@ export default function DeliveryPricesPage() {
 
   const [wilayas, setWilayas] = useState<WilayaDTO[]>([])
   const [searchQuery, setSearchQuery] = useState("")
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const wilayasLoadedRef = useRef(false)
   const [filterType, setFilterType] = useState<string>("all")
   const [filterStatus, setFilterStatus] = useState<string>("all")
   const [filterMissingPrices, setFilterMissingPrices] = useState<string>("all")
@@ -102,46 +106,122 @@ export default function DeliveryPricesPage() {
     setMounted(true)
   }, [])
 
+  // Load wilayas with localStorage caching (only once)
+  useEffect(() => {
+    if (wilayasLoadedRef.current) return
+    wilayasLoadedRef.current = true
+    
+    const loadWilayas = async () => {
+      // Check localStorage cache first
+      const cachedWilayas = localStorage.getItem('wilayas_cache')
+      const cacheTimestamp = localStorage.getItem('wilayas_cache_timestamp')
+      const CACHE_DURATION = 24 * 60 * 60 * 1000 // 24 hours
+      
+      if (cachedWilayas && cacheTimestamp) {
+        const age = Date.now() - parseInt(cacheTimestamp, 10)
+        if (age < CACHE_DURATION) {
+          try {
+            setWilayas(JSON.parse(cachedWilayas))
+            return
+          } catch {
+            // Invalid cache, continue to fetch
+          }
+        }
+      }
+      
+      try {
+        const wilayasData = await getAllWilayas()
+        setWilayas(wilayasData)
+        // Cache the data
+        localStorage.setItem('wilayas_cache', JSON.stringify(wilayasData))
+        localStorage.setItem('wilayas_cache_timestamp', Date.now().toString())
+      } catch {
+        toast({
+          title: "Erreur",
+          description: "Impossible de charger les wilayas",
+          variant: "destructive",
+        })
+      }
+    }
+    
+    loadWilayas()
+  }, [toast])
+
+  // Load missing items only when filter is active
+  useEffect(() => {
+    if (filterMissingPrices !== "missing") {
+      setProductsWithoutPrices([])
+      setPacksWithoutPrices([])
+      return
+    }
+
+    const loadMissingItems = async () => {
+      setLoadingMissingItems(true)
+      try {
+        const [productsData, packsData] = await Promise.all([
+          getProductsWithoutDeliveryPrices(),
+          getPacksWithoutDeliveryPrices(),
+        ])
+        setProductsWithoutPrices(productsData)
+        setPacksWithoutPrices(packsData)
+      } catch (error) {
+        // Silently handle error
+      } finally {
+        setLoadingMissingItems(false)
+      }
+    }
+    
+    loadMissingItems()
+  }, [filterMissingPrices])
+
+  // Debounce search query to avoid excessive filtering
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+    
+    searchTimeoutRef.current = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery)
+    }, 300) // 300ms debounce
+    
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [searchQuery])
+
+  // Load main data - optimized to check Redux state first
   useEffect(() => {
     const loadData = async () => {
-      await dispatch(fetchAllActiveDeliveryPrices({ page, size }))
+      // Check if products and packs are already in Redux state
+      const state = store.getState()
+      const hasProducts = state.products.items.length > 0
+      const hasPacks = state.packs.items.length > 0
+      
+      // Only fetch if not already loaded or if we need fresh data
+      const promises: Promise<any>[] = [
+        dispatch(fetchAllActiveDeliveryPrices({ page, size }))
+      ]
+      
+      // Only fetch products if not in state or if we need more (for dropdown)
+      if (!hasProducts) {
+        promises.push(dispatch(fetchProducts({ page: 0, size: 50 }))) // Reduced to 50 for dropdown
+      }
+      
+      // Only fetch packs if not in state
+      if (!hasPacks) {
+        promises.push(dispatch(fetchPacks()))
+      }
+      
+      await Promise.all(promises)
       setInitialLoad(false)
     }
-    loadData()
-    dispatch(fetchProducts({ page: 0, size: 1000 }))
-    dispatch(fetchPacks())
-    loadWilayas()
-    loadMissingItems()
-  }, [dispatch, page, size])
-
-  const loadWilayas = async () => {
-    try {
-      const wilayasData = await getAllWilayas()
-      setWilayas(wilayasData)
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Impossible de charger les wilayas",
-        variant: "destructive",
-      })
+    
+    if (mounted) {
+      loadData()
     }
-  }
-
-  const loadMissingItems = async () => {
-    setLoadingMissingItems(true)
-    try {
-      const [productsData, packsData] = await Promise.all([
-        getProductsWithoutDeliveryPrices(),
-        getPacksWithoutDeliveryPrices(),
-      ])
-      setProductsWithoutPrices(productsData)
-      setPacksWithoutPrices(packsData)
-    } catch (error) {
-      console.error("Error loading missing items:", error)
-    } finally {
-      setLoadingMissingItems(false)
-    }
-  }
+  }, [dispatch, page, size, mounted])
 
   const handleOpenDialog = (price?: DeliveryPrice) => {
     if (price) {
@@ -342,8 +422,20 @@ export default function DeliveryPricesPage() {
       }
 
       handleCloseDialog()
-      dispatch(fetchAllActiveDeliveryPrices({ page, size }))
-      loadMissingItems() // Reload items without prices
+      await dispatch(fetchAllActiveDeliveryPrices({ page, size }))
+      // Reload missing items only if filter is active
+      if (filterMissingPrices === "missing") {
+        try {
+          const [productsData, packsData] = await Promise.all([
+            getProductsWithoutDeliveryPrices(),
+            getPacksWithoutDeliveryPrices(),
+          ])
+          setProductsWithoutPrices(productsData)
+          setPacksWithoutPrices(packsData)
+        } catch {
+          // Silently handle error
+        }
+      }
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -365,8 +457,20 @@ export default function DeliveryPricesPage() {
       })
       setIsDeleteDialogOpen(false)
       setPriceToDelete(null)
-      dispatch(fetchAllActiveDeliveryPrices({ page, size }))
-      loadMissingItems() // Reload items without prices
+      await dispatch(fetchAllActiveDeliveryPrices({ page, size }))
+      // Reload missing items only if filter is active
+      if (filterMissingPrices === "missing") {
+        try {
+          const [productsData, packsData] = await Promise.all([
+            getProductsWithoutDeliveryPrices(),
+            getPacksWithoutDeliveryPrices(),
+          ])
+          setProductsWithoutPrices(productsData)
+          setPacksWithoutPrices(packsData)
+        } catch {
+          // Silently handle error
+        }
+      }
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -393,7 +497,7 @@ export default function DeliveryPricesPage() {
           variant: "default",
         })
       }
-      dispatch(fetchAllActiveDeliveryPrices({ page, size }))
+      await dispatch(fetchAllActiveDeliveryPrices({ page, size }))
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -412,35 +516,54 @@ export default function DeliveryPricesPage() {
     setPage(0)
   }
 
-  const filteredPrices = deliveryPrices.filter((price) => {
-    const matchesSearch =
-      !searchQuery ||
-      price.productName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      price.packName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      price.wilayaName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      price.region?.toLowerCase().includes(searchQuery.toLowerCase())
+  // Memoize filtered prices to prevent unnecessary recalculations
+  // Use debouncedSearchQuery for better performance
+  const filteredPrices = useMemo(() => {
+    if (!deliveryPrices.length) return []
+    
+    const searchLower = debouncedSearchQuery.toLowerCase()
+    
+    return deliveryPrices.filter((price) => {
+      // Early return for search filter if query exists
+      if (searchLower) {
+        const matchesSearch =
+          price.productName?.toLowerCase().includes(searchLower) ||
+          price.packName?.toLowerCase().includes(searchLower) ||
+          price.wilayaName?.toLowerCase().includes(searchLower) ||
+          price.region?.toLowerCase().includes(searchLower) ||
+          price.wilayaCode?.toLowerCase().includes(searchLower)
+        
+        if (!matchesSearch) return false
+      }
 
-    const matchesType =
-      filterType === "all" ||
-      (filterType === "product" && price.productId) ||
-      (filterType === "pack" && price.packId)
+      // Type filter
+      if (filterType !== "all") {
+        if (filterType === "product" && !price.productId) return false
+        if (filterType === "pack" && !price.packId) return false
+      }
 
-    const matchesStatus =
-      filterStatus === "all" ||
-      (filterStatus === "active" && price.active) ||
-      (filterStatus === "inactive" && !price.active)
+      // Status filter
+      if (filterStatus !== "all") {
+        if (filterStatus === "active" && !price.active) return false
+        if (filterStatus === "inactive" && price.active) return false
+      }
 
-    return matchesSearch && matchesType && matchesStatus
-  })
+      return true
+    })
+  }, [deliveryPrices, debouncedSearchQuery, filterType, filterStatus])
 
-  const missingItemsCount = productsWithoutPrices.length + packsWithoutPrices.length
+  const missingItemsCount = useMemo(() => 
+    productsWithoutPrices.length + packsWithoutPrices.length,
+    [productsWithoutPrices.length, packsWithoutPrices.length]
+  )
 
-  const stats = {
+  // Memoize stats calculations
+  const stats = useMemo(() => ({
     total: deliveryPrices.length,
     active: deliveryPrices.filter((p) => p.active).length,
     products: deliveryPrices.filter((p) => p.productId).length,
     packs: deliveryPrices.filter((p) => p.packId).length,
-  }
+  }), [deliveryPrices])
 
   const isLoading = loading || initialLoad
 

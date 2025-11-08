@@ -118,24 +118,24 @@ export default function ReviewsPage() {
       ).unwrap()
       setEditDialogOpen(false)
       setSelectedReview(null)
-    } catch (error) {
-      console.error("Failed to update review:", error)
+    } catch {
+      // Silently handle error
     }
   }
 
   const handleApprove = async (review: Review) => {
     try {
       await dispatch(approveReview(review.id)).unwrap()
-    } catch (error) {
-      console.error("Failed to approve review:", error)
+    } catch {
+      // Silently handle error
     }
   }
 
   const handleReject = async (review: Review) => {
     try {
       await dispatch(rejectReview(review.id)).unwrap()
-    } catch (error) {
-      console.error("Failed to reject review:", error)
+    } catch {
+      // Silently handle error
     }
   }
 
@@ -151,8 +151,8 @@ export default function ReviewsPage() {
       await dispatch(deleteReview(selectedReview.id)).unwrap()
       setDeleteDialogOpen(false)
       setSelectedReview(null)
-    } catch (error) {
-      console.error("Failed to delete review:", error)
+    } catch {
+      // Silently handle error
     }
   }
 

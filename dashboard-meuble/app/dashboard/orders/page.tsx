@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { 
   fetchOrders,
@@ -82,10 +82,13 @@ export default function OrdersPage() {
     dispatch(fetchOrders({ page, size, search: searchParam, status: statusParam }))
   }, [dispatch, page, size, filterStatus, debouncedSearchQuery, mounted])
 
-  // Fetch products once
+  // Fetch products once - only if not already loaded
   useEffect(() => {
-    dispatch(fetchProducts({ page: 0, size: 100 }))
-  }, [dispatch])
+    // Only fetch if products list is empty to avoid redundant calls
+    if (products.length === 0) {
+      dispatch(fetchProducts({ page: 0, size: 100 }))
+    }
+  }, [dispatch, products.length])
 
   useEffect(() => {
     if (error) {
@@ -97,20 +100,31 @@ export default function OrdersPage() {
     }
   }, [error, toast])
 
-  // Client-side filtering for period only (search and status are handled server-side)
-  const filteredOrders = orders.filter((order) => {
-    const matchesPeriod =
-      filterPeriod === "all" ||
-      (filterPeriod === "today" && order.createdAt && order.createdAt.startsWith(today)) ||
-      (filterPeriod === "month" && order.createdAt && order.createdAt.startsWith(thisMonth))
-    return matchesPeriod
-  })
+  // Client-side filtering for period only (search and status are handled server-side) - memoized
+  const filteredOrders = useMemo(() => 
+    orders.filter((order) => {
+      const matchesPeriod =
+        filterPeriod === "all" ||
+        (filterPeriod === "today" && order.createdAt && order.createdAt.startsWith(today)) ||
+        (filterPeriod === "month" && order.createdAt && order.createdAt.startsWith(thisMonth))
+      return matchesPeriod
+    }),
+    [orders, filterPeriod, today, thisMonth]
+  )
 
-  // For stats, we need all orders, so we'll calculate from current page or fetch separately
-  // For now, calculate from current page orders
-  const todayOrders = orders.filter((o) => o.createdAt && o.createdAt.startsWith(today))
-  const monthOrders = orders.filter((o) => o.createdAt && o.createdAt.startsWith(thisMonth))
-  const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0)
+  // For stats, we need all orders - memoized
+  const todayOrders = useMemo(() => 
+    orders.filter((o) => o.createdAt && o.createdAt.startsWith(today)),
+    [orders, today]
+  )
+  const monthOrders = useMemo(() => 
+    orders.filter((o) => o.createdAt && o.createdAt.startsWith(thisMonth)),
+    [orders, thisMonth]
+  )
+  const totalRevenue = useMemo(() => 
+    orders.reduce((sum, o) => sum + o.total, 0),
+    [orders]
+  )
 
   const handleStatusChange = async (orderId: number, newStatus: Order["status"]) => {
     try {

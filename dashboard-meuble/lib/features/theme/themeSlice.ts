@@ -31,9 +31,11 @@ const loadThemeFromStorage = (): ThemeState => {
   return initialState
 }
 
+// Initialize with default state to avoid hydration mismatch
+// Theme will be restored from localStorage on client side
 const themeSlice = createSlice({
   name: "theme",
-  initialState: loadThemeFromStorage(),
+  initialState: typeof window !== "undefined" ? loadThemeFromStorage() : initialState,
   reducers: {
     setThemeMode: (state, action: PayloadAction<ThemeMode>) => {
       state.mode = action.payload

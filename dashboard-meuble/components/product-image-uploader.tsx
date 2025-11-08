@@ -49,9 +49,7 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
 
   // Load existing images when productId changes
   React.useEffect(() => {
-    console.log('ProductImageUploader: productId changed to', productId)
     if (productId && productId > 0) {
-      console.log('ProductImageUploader: Loading images for product', productId)
       loadImages()
     }
   }, [productId])
@@ -106,20 +104,16 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
 
   const loadImages = async () => {
     if (!productId || productId <= 0) {
-      console.log('ProductImageUploader: loadImages - invalid productId', productId)
       return
     }
     
-    console.log('ProductImageUploader: Fetching images from API for product', productId)
     try {
       const fetchedImages = await getProductImagesOrdered(productId)
-      console.log('ProductImageUploader: Fetched images:', fetchedImages)
       setImages(fetchedImages)
       if (onImagesChange) {
         onImagesChange(fetchedImages)
       }
     } catch (error: any) {
-      console.error('ProductImageUploader: Error loading images:', error)
       toast({
         title: 'Erreur de chargement',
         description: 'Impossible de charger les images du produit',

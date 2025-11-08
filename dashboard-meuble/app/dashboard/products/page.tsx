@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import {
   fetchProducts,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/features/products/productsSlice"
 import { fetchCategories } from "@/lib/features/categories/categoriesSlice"
 import { getAllDeliveryCompanies, type DeliveryCompanyDTO } from "@/lib/api/deliveries"
+import { useCachedData } from "@/hooks/use-cached-data"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -61,7 +62,13 @@ export default function ProductsPage() {
   const { items: categories } = useAppSelector((state) => state.categories)
   const { toast } = useToast()
   const imageUploaderRef = useRef<ProductImageUploaderRef>(null)
-  const [deliveryCompanies, setDeliveryCompanies] = useState<DeliveryCompanyDTO[]>([])
+
+  // Use cached data for delivery companies (cache for 1 hour)
+  const { data: deliveryCompanies = [] } = useCachedData<DeliveryCompanyDTO[]>({
+    cacheKey: 'delivery-companies',
+    fetchFn: getAllDeliveryCompanies,
+    cacheDuration: 60 * 60 * 1000, // 1 hour
+  })
 
   const [searchQuery, setSearchQuery] = useState("")
   const [filterStatus, setFilterStatus] = useState<string>("all")
@@ -104,24 +111,15 @@ export default function ProductsPage() {
   const [createdProductId, setCreatedProductId] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<string>("details")
 
-  // Fetch products and categories on mount
+  // Fetch products and categories on mount - optimized with parallelization
   useEffect(() => {
-    dispatch(fetchProducts({ page, size }))
+    // Parallelize all API calls for better performance
+    Promise.all([
+      dispatch(fetchProducts({ page, size })),
+      dispatch(fetchCategories())
+    ]).catch(() => {})
+    // Delivery companies are now loaded via useCachedData hook
   }, [dispatch, page, size])
-
-  useEffect(() => {
-    dispatch(fetchCategories())
-    loadDeliveryCompanies()
-  }, [dispatch])
-
-  const loadDeliveryCompanies = async () => {
-    try {
-      const companies = await getAllDeliveryCompanies()
-      setDeliveryCompanies(companies)
-    } catch (error) {
-      console.error('Failed to load delivery companies:', error)
-    }
-  }
 
   // Show error toast if there's an error
   useEffect(() => {
@@ -134,13 +132,41 @@ export default function ProductsPage() {
     }
   }, [error, toast])
 
-  const filteredProducts = products
+  // Memoize filtered products (currently just returns products, but ready for future filtering)
+  const filteredProducts = useMemo(() => {
+    // Ensure products is always an array
+    const productsArray = products || []
+    if (!searchQuery && filterStatus === "all") {
+      return productsArray
+    }
+    return productsArray.filter((product) => {
+      const matchesSearch = !searchQuery || 
+        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.description?.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchesStatus = filterStatus === "all" ||
+        (filterStatus === "active" && product.active !== false) ||
+        (filterStatus === "inactive" && product.active === false) ||
+        (filterStatus === "out_of_stock" && !product.inStock)
+      return matchesSearch && matchesStatus
+    })
+  }, [products, searchQuery, filterStatus])
 
-  const handleOpenDialog = (product?: Product) => {
+  // Memoize statistics calculations
+  const statistics = useMemo(() => {
+    const productsArray = products || []
+    const activeProducts = productsArray.filter((p) => p.active !== false && p.inStock).length
+    const outOfStock = productsArray.filter((p) => !p.inStock).length
+    return {
+      total: totalElements || productsArray.length,
+      active: activeProducts,
+      outOfStock,
+    }
+  }, [products, totalElements])
+
+  const handleOpenDialog = useCallback((product?: Product) => {
     if (product) {
       setEditingProduct(product)
       setCreatedProductId(product.id)
-      console.log('Editing product with ID:', product.id)
       setFormData({
         name: product.name,
         description: product.description,
@@ -201,10 +227,10 @@ export default function ProductsPage() {
       setActiveTab("details")
     }
     setIsDialogOpen(true)
-  }
+  }, [])
 
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
 
     const primaryImageUrl = uploadedImages.length > 0 ? uploadedImages[0] : (formData.image || "/placeholder.svg?height=200&width=200")
@@ -251,8 +277,6 @@ export default function ProductsPage() {
         setUploadedImages([])
       } else {
         const result = await dispatch(createProduct(productData)).unwrap()
-        console.log('Product created successfully:', result)
-        console.log('Product ID:', result.id)
         setCreatedProductId(result.id || null)
         toast({
           title: "Produit créé",
@@ -267,10 +291,10 @@ export default function ProductsPage() {
         variant: "destructive",
       })
     }
-  }
+  }, [formData, uploadedImages, editingProduct, dispatch, toast])
 
 
-  const handleSaveAndClose = async () => {
+  const handleSaveAndClose = useCallback(async () => {
     // Upload pending images before closing
     if (imageUploaderRef.current?.hasPendingFiles()) {
       setIsUploadingOnClose(true)
@@ -289,9 +313,9 @@ export default function ProductsPage() {
     setUploadedImages([])
     setActiveTab("details")
     dispatch(fetchProducts({ page, size }))
-  }
+  }, [dispatch, page, size])
 
-  const handleDelete = async () => {
+  const handleDelete = useCallback(async () => {
     if (productToDelete) {
       try {
         await dispatch(deleteProduct(productToDelete)).unwrap()
@@ -309,9 +333,9 @@ export default function ProductsPage() {
         })
       }
     }
-  }
+  }, [productToDelete, dispatch, toast])
 
-  const handleToggleStatus = async (id: number) => {
+  const handleToggleStatus = useCallback(async (id: number) => {
     try {
       await dispatch(toggleProductStatus(id)).unwrap()
       toast({
@@ -325,28 +349,28 @@ export default function ProductsPage() {
         variant: "destructive",
       })
     }
-  }
+  }, [dispatch, toast])
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     dispatch(fetchProducts({ page, size }))
     toast({
       title: "Actualisation",
       description: "Les données ont été actualisées.",
     })
-  }
+  }, [dispatch, page, size, toast])
 
-  const handlePageChange = (newPage: number) => {
+  const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage)
-  }
+  }, [])
 
-  const handlePageSizeChange = (newSize: number) => {
+  const handlePageSizeChange = useCallback((newSize: number) => {
     setSize(newSize)
     setPage(0)
-  }
+  }, [])
 
-  const exportToCSV = () => {
+  const exportToCSV = useCallback(() => {
     const headers = ["ID", "Nom", "Catégorie", "Prix", "Prix Remise", "Prix Original", "Note", "Avis", "Matériau", "Dimensions", "Style", "Paiement", "Livraison", "Vedette", "En Stock", "Actif"]
-    const rows = products.map((p) => [
+    const rows = (products || []).map((p) => [
       p.id,
       p.name,
       p.category,
@@ -375,9 +399,9 @@ export default function ProductsPage() {
       title: "Export réussi",
       description: "Les produits ont été exportés en CSV.",
     })
-  }
+  }, [products, toast])
 
-  const getStatusBadge = (product: Product) => {
+  const getStatusBadge = useCallback((product: Product) => {
     if (!product.inStock) {
       return <Badge variant="destructive" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-red-600 to-rose-600">Rupture</Badge>
     }
@@ -385,9 +409,9 @@ export default function ProductsPage() {
       return <Badge variant="secondary" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-slate-500 to-slate-600 text-white">Inactif</Badge>
     }
     return <Badge className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 font-bold shadow-md px-3 py-1">Actif</Badge>
-  }
+  }, [])
 
-  const handleDuplicateProduct = (product: Product) => {
+  const handleDuplicateProduct = useCallback((product: Product) => {
     const { id, ...productWithoutId } = product
     const duplicatedProduct = {
       ...productWithoutId,
@@ -423,7 +447,7 @@ export default function ProductsPage() {
       title: "Produit dupliqué",
       description: "Modifiez les détails et créez le nouveau produit",
     })
-  }
+  }, [toast])
 
   return (
     <TooltipProvider>
@@ -479,7 +503,7 @@ export default function ProductsPage() {
                         <Label htmlFor="category">Catégorie *</Label>
                         <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
                           <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
-                          <SelectContent>{categories.map((cat) => (<SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>))}</SelectContent>
+                          <SelectContent>{(categories || []).map((cat) => (<SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>))}</SelectContent>
                         </Select>
                       </div>
                     </div>
@@ -585,7 +609,7 @@ export default function ProductsPage() {
                           <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="none">Aucune</SelectItem>
-                            {deliveryCompanies.map((company) => (<SelectItem key={company.id} value={company.id!.toString()}>{company.name}</SelectItem>))}
+                            {(deliveryCompanies || []).map((company) => (<SelectItem key={company.id} value={company.id!.toString()}>{company.name}</SelectItem>))}
                           </SelectContent>
                         </Select>
                       </div>
@@ -683,7 +707,7 @@ export default function ProductsPage() {
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Produits</p>
                   <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                    {totalElements || products.length}
+                    {statistics.total}
                   </h3>
                 </div>
                 <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
@@ -700,7 +724,7 @@ export default function ProductsPage() {
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Produits Actifs</p>
                   <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
-                    {products.filter((p) => p.active !== false && p.inStock).length}
+                    {statistics.active}
                   </h3>
                 </div>
                 <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
@@ -717,7 +741,7 @@ export default function ProductsPage() {
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Rupture de Stock</p>
                   <h3 className="text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
-                    {products.filter((p) => !p.inStock).length}
+                    {statistics.outOfStock}
                   </h3>
                 </div>
                 <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">

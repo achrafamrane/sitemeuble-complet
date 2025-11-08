@@ -52,10 +52,13 @@ export default function PromotionsPage() {
   const { toast } = useToast()
 
   useEffect(() => {
-    dispatch(fetchPromotions())
-    dispatch(fetchCategories())
-    dispatch(fetchProducts({ size: 1000 }))
-    dispatch(fetchPacks())
+    // Parallelize API calls for better performance
+    Promise.all([
+      dispatch(fetchPromotions()),
+      dispatch(fetchCategories()),
+      dispatch(fetchProducts({ page: 0, size: 100 })), // Reduced from 1000 to 100
+      dispatch(fetchPacks())
+    ]).catch(() => {})
   }, [dispatch])
 
   useEffect(() => {

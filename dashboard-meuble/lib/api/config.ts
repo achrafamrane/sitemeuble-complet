@@ -22,7 +22,7 @@ export const API_CONFIG = {
     CONTACTS: '/api/contacts',
     UPLOAD: '/api/upload',
   },
-  TIMEOUT: 30000, // 30 seconds
+  TIMEOUT: 10000, // 10 seconds - optimized timeout for better UX
 }
 
 /**

@@ -357,4 +357,31 @@
   .module-badge {
     @apply absolute -top-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold;
   }
+
+  /* Hide Next.js dev indicators and overlays */
+  #__next-build-watcher,
+  #__next-dev-overlay,
+  [class*="__next-build-watcher"],
+  [id*="__next-dev-overlay"],
+  [data-nextjs-dialog],
+  [data-nextjs-toast],
+  nextjs-portal,
+  nextjs-toast-errors {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Hide Next.js dev indicator logo (animated SVG in bottom-right corner) */
+  svg path[stroke*="next_logo"],
+  svg path[mask*="next_logo"],
+  svg defs linearGradient[id*="next_logo"],
+  svg defs mask[id*="next_logo"],
+  path[class*="paused"][stroke-dasharray="29.6"],
+  path[d*="M13.3 15.2 L2.34 1 V12.6"][stroke*="next_logo"] {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
 }

@@ -144,9 +144,8 @@ export const updatePack = createAsyncThunk(
           for (const { productId, quantity } of productIds) {
             try {
               await packsApi.addProductToPack(id, productId, quantity)
-            } catch (error) {
+            } catch {
               // Product might already exist, that's okay
-              console.warn(`Could not add product ${productId} to pack ${id}`)
             }
           }
         }

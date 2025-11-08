@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import {
   fetchClientServices,
@@ -70,6 +70,7 @@ import {
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { uploadHeroImages, getHeroImages, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
+import Image from "next/image"
 
 export default function ClientServicePage() {
   const dispatch = useAppDispatch()
@@ -77,6 +78,7 @@ export default function ClientServicePage() {
   const { toast } = useToast()
 
   const [searchQuery, setSearchQuery] = useState("")
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingService, setEditingService] = useState<ClientService | null>(null)
@@ -122,6 +124,14 @@ export default function ClientServicePage() {
     dispatch(fetchClientServices())
   }, [dispatch])
 
+  // Debounce search query to avoid unnecessary filtering
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
   // Show error toast if there's an error
   useEffect(() => {
     if (error) {
@@ -133,30 +143,41 @@ export default function ClientServicePage() {
     }
   }, [error, toast])
 
-  const filteredServices = services.filter((service) =>
-    service.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    service.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    service.phone.includes(searchQuery)
+  // Memoize filtered services to prevent unnecessary recalculations
+  const filteredServices = useMemo(() => 
+    services.filter((service) => {
+      const query = debouncedSearchQuery.toLowerCase()
+      return (
+        service.companyName.toLowerCase().includes(query) ||
+        service.email.toLowerCase().includes(query) ||
+        service.phone.includes(debouncedSearchQuery)
+      )
+    }),
+    [services, debouncedSearchQuery]
   )
 
-  const activeServices = services.filter((s) => s.active).length
+  // Memoize active services count
+  const activeServices = useMemo(() => 
+    services.filter((s) => s.active).length,
+    [services]
+  )
 
-  const loadHeroImages = async () => {
+  // Memoize loadHeroImages function
+  const loadHeroImages = useCallback(async () => {
     setHeroImageLoading(true)
     try {
       const images = await getHeroImages()
       setExistingHeroImages(images)
     } catch (error: any) {
-      console.error('Failed to load hero images:', error)
       setExistingHeroImages([])
     } finally {
       setHeroImageLoading(false)
     }
-  }
+  }, [])
 
-  const handleOpenDialog = async (service?: ClientService) => {
-    // Load existing hero images
-    await loadHeroImages()
+  const handleOpenDialog = useCallback((service?: ClientService) => {
+    // Don't load hero images here - let the dialog onOpenChange handle it
+    // This prevents blocking the UI and makes opening dialog instant
 
     if (service) {
       setEditingService(service)
@@ -209,9 +230,9 @@ export default function ClientServicePage() {
     setSelectedHeroFiles([])
     setHeroPreviews([])
     setIsDialogOpen(true)
-  }
+  }, [loadHeroImages])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
 
     try {
@@ -221,23 +242,25 @@ export default function ClientServicePage() {
       if (selectedImageFile) {
         setUploadingImage(true)
         
-        const uploadFormData = new FormData()
-        uploadFormData.append('file', selectedImageFile)
+        try {
+          const uploadFormData = new FormData()
+          uploadFormData.append('file', selectedImageFile)
 
-        const response = await fetch(`${API_CONFIG.BASE_URL}/api/upload/logo`, {
-          method: 'POST',
-          body: uploadFormData,
-        })
+          const response = await fetch(`${API_CONFIG.BASE_URL}/api/upload/logo`, {
+            method: 'POST',
+            body: uploadFormData,
+          })
 
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Upload failed')
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}))
+            throw new Error(errorData.error || 'Upload failed')
+          }
+
+          const data = await response.json()
+          logoUrl = data.url
+        } finally {
+          setUploadingImage(false)
         }
-
-        const data = await response.json()
-        logoUrl = data.url
-        
-        setUploadingImage(false)
       }
 
       const serviceData = {
@@ -325,6 +348,8 @@ export default function ClientServicePage() {
       setIsDialogOpen(false)
       setSelectedImageFile(null)
       setImagePreviewUrl("")
+      // Refresh services list
+      dispatch(fetchClientServices())
     } catch (error: any) {
       setUploadingImage(false)
       toast({
@@ -333,9 +358,9 @@ export default function ClientServicePage() {
         variant: "destructive",
       })
     }
-  }
+  }, [formData, selectedImageFile, editingService, selectedHeroFiles, existingHeroImages, dispatch, loadHeroImages, toast])
 
-  const handleDelete = async () => {
+  const handleDelete = useCallback(async () => {
     if (serviceToDelete) {
       try {
         await dispatch(deleteClientService(serviceToDelete)).unwrap()
@@ -346,6 +371,8 @@ export default function ClientServicePage() {
         })
         setIsDeleteDialogOpen(false)
         setServiceToDelete(null)
+        // Refresh services list
+        dispatch(fetchClientServices())
       } catch (error: any) {
         toast({
           title: "Erreur",
@@ -354,9 +381,9 @@ export default function ClientServicePage() {
         })
       }
     }
-  }
+  }, [serviceToDelete, dispatch, toast])
 
-  const handleToggleStatus = async (id: number, currentStatus: boolean) => {
+  const handleToggleStatus = useCallback(async (id: number, currentStatus: boolean) => {
     try {
       if (currentStatus) {
         await dispatch(deactivateClientService(id)).unwrap()
@@ -371,6 +398,8 @@ export default function ClientServicePage() {
           description: "Le service client a été activé.",
         })
       }
+      // Refresh services list
+      dispatch(fetchClientServices())
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -378,7 +407,7 @@ export default function ClientServicePage() {
         variant: "destructive",
       })
     }
-  }
+  }, [dispatch, toast])
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -482,12 +511,12 @@ export default function ClientServicePage() {
     setHeroPreviews(newPreviews)
   }
 
-  const handleDeleteExistingHeroImage = (id: number) => {
+  const handleDeleteExistingHeroImage = useCallback((id: number) => {
     setHeroImageToDelete(id)
     setIsHeroImageDeleteDialogOpen(true)
-  }
+  }, [])
 
-  const handleConfirmDeleteHeroImage = async () => {
+  const handleConfirmDeleteHeroImage = useCallback(async () => {
     if (!heroImageToDelete) return
 
     const id = heroImageToDelete
@@ -510,9 +539,9 @@ export default function ClientServicePage() {
     } finally {
       setHeroImageDeleting(prev => ({ ...prev, [id]: false }))
     }
-  }
+  }, [heroImageToDelete, loadHeroImages, toast])
 
-  const handleSetPrimaryHeroImage = async (id: number) => {
+  const handleSetPrimaryHeroImage = useCallback(async (id: number) => {
     try {
       await setHeroImageAsPrimary(id)
       await loadHeroImages()
@@ -527,7 +556,7 @@ export default function ClientServicePage() {
         variant: "destructive",
       })
     }
-  }
+  }, [loadHeroImages, toast])
 
   return (
     <div className="space-y-6">
@@ -543,11 +572,17 @@ export default function ClientServicePage() {
           open={isDialogOpen} 
           onOpenChange={(open) => {
             setIsDialogOpen(open)
-            if (!open) {
+            if (open) {
+              // Load hero images only when dialog opens (lazy load)
+              loadHeroImages().catch(() => {})
+            } else {
               // Clear hero images when dialog closes
               setSelectedHeroFiles([])
               setHeroPreviews([])
               setExistingHeroImages([])
+              setEditingService(null)
+              setImagePreviewUrl("")
+              setSelectedImageFile(null)
             }
           }}
         >
@@ -761,13 +796,13 @@ export default function ClientServicePage() {
                       </Button>
                     </div>
                     <div className="flex items-center gap-4">
-                      <img
-                        src={imagePreviewUrl || formData.logoUrl}
+                      <Image
+                        src={imagePreviewUrl || formData.logoUrl || "/placeholder.svg"}
                         alt={formData.logoAltText || "Logo preview"}
+                        width={80}
+                        height={80}
                         className="w-20 h-20 object-cover rounded-full border-2 border-border"
-                        onError={(e) => {
-                          e.currentTarget.src = "/placeholder.svg"
-                        }}
+                        unoptimized
                       />
                       <div className="text-sm text-muted-foreground">
                         <p className="font-medium text-foreground mb-1">Logo {selectedImageFile ? 'sélectionné' : 'chargé'}</p>
@@ -922,10 +957,14 @@ export default function ClientServicePage() {
                               ? 'border-yellow-500 dark:border-yellow-400' 
                               : 'border-slate-200 dark:border-slate-700'
                           } bg-slate-100 dark:bg-slate-800`}>
-                            <img
+                            <Image
                               src={image.imageUrl}
                               alt={`Hero Image ${image.id}`}
+                              width={300}
+                              height={200}
                               className="w-full h-full object-cover"
+                              loading="lazy"
+                              unoptimized
                             />
                             {image.isPrimary && (
                               <div className="absolute top-2 left-2 bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded">
@@ -995,10 +1034,14 @@ export default function ClientServicePage() {
                       {heroPreviews.map((preview, index) => (
                         <div key={index} className="relative group">
                           <div className="relative aspect-video rounded-lg overflow-hidden border-2 border-blue-300 dark:border-blue-600 bg-slate-100 dark:bg-slate-800">
-                            <img
+                            <Image
                               src={preview}
                               alt={`Hero preview ${index + 1}`}
+                              width={300}
+                              height={200}
                               className="w-full h-full object-cover"
+                              loading="lazy"
+                              unoptimized
                             />
                             <button
                               type="button"
@@ -1184,13 +1227,14 @@ export default function ClientServicePage() {
                       <div className="flex items-center gap-3">
                         {service.logoUrl ? (
                           <div className="h-12 w-12 rounded-xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 shadow-sm ring-2 ring-slate-200 dark:ring-slate-700 group-hover:ring-blue-400 dark:group-hover:ring-blue-600 transition-all">
-                            <img
-                              src={service.logoUrl}
+                            <Image
+                              src={service.logoUrl || "/placeholder.svg"}
                               alt={service.logoAltText || service.companyName}
+                              width={48}
+                              height={48}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                              onError={(e) => {
-                                e.currentTarget.src = "/placeholder.svg"
-                              }}
+                              loading="lazy"
+                              unoptimized
                             />
                           </div>
                         ) : (

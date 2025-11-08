@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import {
   fetchPacks,
@@ -14,6 +14,7 @@ import {
 import { fetchProducts } from "@/lib/features/products/productsSlice"
 import { fetchCategories } from "@/lib/features/categories/categoriesSlice"
 import { getAllDeliveryCompanies, type DeliveryCompanyDTO } from "@/lib/api/deliveries"
+import { useCachedData } from "@/hooks/use-cached-data"
 import type { PackCreateUpdateDTO } from "@/lib/api/packs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -53,7 +54,13 @@ export default function PacksPage() {
   const { items: categories } = useAppSelector((state) => state.categories)
   const { toast } = useToast()
 
-  const [deliveryCompanies, setDeliveryCompanies] = useState<DeliveryCompanyDTO[]>([])
+  // Use cached data for delivery companies (cache for 1 hour)
+  const { data: deliveryCompanies = [] } = useCachedData<DeliveryCompanyDTO[]>({
+    cacheKey: 'delivery-companies',
+    fetchFn: getAllDeliveryCompanies,
+    cacheDuration: 60 * 60 * 1000, // 1 hour
+  })
+
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingPack, setEditingPack] = useState<Pack | null>(null)
@@ -72,22 +79,16 @@ export default function PacksPage() {
     productIds: [] as number[],
   })
 
-  // Fetch data on mount
+  // Fetch data on mount - optimized with smaller page size and parallel calls
   useEffect(() => {
-    dispatch(fetchPacks())
-    dispatch(fetchProducts({ page: 0, size: 1000 }))
-    dispatch(fetchCategories())
-    loadDeliveryCompanies()
+    // Parallelize API calls for better performance
+    Promise.all([
+      dispatch(fetchPacks()),
+      dispatch(fetchProducts({ page: 0, size: 100 })), // Reduced from 1000 to 100
+      dispatch(fetchCategories())
+    ]).catch(() => {})
+    // Delivery companies are now loaded via useCachedData hook
   }, [dispatch])
-
-  const loadDeliveryCompanies = async () => {
-    try {
-      const companies = await getAllDeliveryCompanies()
-      setDeliveryCompanies(companies)
-    } catch (error) {
-      console.error('Failed to load delivery companies:', error)
-    }
-  }
 
   // Show error toast if there's an error
   useEffect(() => {
@@ -307,7 +308,7 @@ export default function PacksPage() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Aucune</SelectItem>
-                        {deliveryCompanies.map((company) => (
+                        {(deliveryCompanies || []).map((company) => (
                           <SelectItem key={company.id} value={company.id!.toString()}>
                             {company.name}
                           </SelectItem>
@@ -387,12 +388,12 @@ export default function PacksPage() {
                 <div className="space-y-2">
                   <Label>Produits inclus *</Label>
                   <div className="border rounded-lg p-4 space-y-3 max-h-60 overflow-y-auto">
-                    {products.length === 0 ? (
+                    {!products || products.length === 0 ? (
                       <p className="text-sm text-muted-foreground text-center py-4">
                         Aucun produit disponible
                       </p>
                     ) : (
-                      products.map((product) => (
+                      (products || []).map((product) => (
                         <div key={product.id} className="flex items-center gap-3">
                           <Checkbox
                             id={`product-${product.id}`}
@@ -497,11 +498,11 @@ export default function PacksPage() {
                       <div className="mt-2 flex flex-wrap gap-2">
                         {pack.products
                           .map((productNameOrId) =>
-                            products.find(
+                            (products || []).find(
                               (p) => p.id?.toString() === productNameOrId || p.name === productNameOrId
                             )
                           )
-                          .filter((product): product is typeof products[number] => !!product)
+                          .filter((product): product is NonNullable<typeof products[number]> => !!product)
                           .map((product, i) => (
                             <img
                               key={product.id || i}
@@ -512,7 +513,7 @@ export default function PacksPage() {
                             />
                           ))}
                         {pack.products.filter((productNameOrId) =>
-                          products.find(
+                          (products || []).find(
                             (p) => p.id?.toString() === productNameOrId || p.name === productNameOrId
                           )
                         ).length === 0 && (

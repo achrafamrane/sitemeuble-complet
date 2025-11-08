@@ -18,7 +18,6 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: "Amrane Meuble - Admin Dashboard",
   description: "E-commerce admin dashboard for Amrane Meuble",
-    generator: 'v0.app'
 }
 
 export default function RootLayout({

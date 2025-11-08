@@ -1,13 +1,11 @@
 "use client"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
-import { fetchActivePromotionsCount } from "@/lib/features/promotions/promotionsSlice"
-import { fetchProductsStatistics, fetchTopSellingProducts } from "@/lib/features/products/productsSlice"
-import { fetchTodayOrdersStatistics, fetchMonthOrdersStatistics, fetchYearOrdersStatistics, fetchMonthlySales, fetchWeeklyOrdersStatistics, fetchConfirmedOrdersByWilaya } from "@/lib/features/orders/ordersSlice"
-import { fetchTopSellingPacks } from "@/lib/features/packs/packsSlice"
+import { fetchDashboardStatistics } from "@/lib/features/dashboard/dashboardSlice"
+import { fetchCategories } from "@/lib/features/categories/categoriesSlice"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModernCard, StatCard, ModuleHeader } from "@/components/ui/modern-card"
-import { Package, FolderTree, ShoppingCart, Truck, Tag, TrendingUp, Loader2, LayoutDashboard, DollarSign, Calendar, Award, Crown, Box } from "lucide-react"
+import { Package, ShoppingCart, Truck, Tag, TrendingUp, Loader2, LayoutDashboard, DollarSign, Award, Box } from "lucide-react"
 import { moduleColors } from "@/lib/moduleColors"
 import {
   Bar,
@@ -20,26 +18,18 @@ import {
   ResponsiveContainer,
   XAxis,
   YAxis,
-  Legend,
 } from "recharts"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import { Skeleton } from "@/components/ui/skeleton"
+
 
 export default function DashboardPage() {
   const dispatch = useAppDispatch()
   const categories = useAppSelector((state) => state.categories.items)
-  const activePromotionsCount = useAppSelector((state) => state.promotions.activeCount)
-  const productsStatistics = useAppSelector((state) => state.products.statistics)
-  const topSellingProducts = useAppSelector((state) => state.products.topSelling)
-  const todayOrdersStatistics = useAppSelector((state) => state.orders.todayStatistics)
-  const monthOrdersStatistics = useAppSelector((state) => state.orders.monthStatistics)
-  const yearOrdersStatistics = useAppSelector((state) => state.orders.yearStatistics)
-  const monthlySales = useAppSelector((state) => state.orders.monthlySales)
-  const weeklyOrders = useAppSelector((state) => state.orders.weeklyOrders)
-  const confirmedOrdersByWilaya = useAppSelector((state) => state.orders.confirmedOrdersByWilaya)
-  const topSellingPacks = useAppSelector((state) => state.packs.topSelling)
+  const { statistics, loading, error } = useAppSelector((state) => state.dashboard)
 
-  // Format exact amount for display
-  const formatExactAmount = (amount: number): string => {
+  // Format exact amount for display - memoized
+  const formatExactAmount = useCallback((amount: number): string => {
     if (amount === 0) return "0 DA"
     if (amount < 1000) return `${amount.toLocaleString('fr-FR')} DA`
     if (amount % 1000 === 0) {
@@ -47,80 +37,68 @@ export default function DashboardPage() {
     }
     // If not exact thousands, show with 1 decimal place
     return `${(amount / 1000).toFixed(1).replace('.', ',')}K DA`
-  }
+  }, [])
 
   const [mounted, setMounted] = useState(false)
-  const [today, setToday] = useState("")
-  const [thisMonth, setThisMonth] = useState("")
 
+  // Load dashboard statistics (with caching)
   useEffect(() => {
     setMounted(true)
-    const now = new Date()
-    setToday(now.toISOString().split("T")[0])
-    setThisMonth(now.toISOString().slice(0, 7))
-    // Fetch statistics from backend
-    dispatch(fetchActivePromotionsCount())
-    dispatch(fetchProductsStatistics())
-    dispatch(fetchTopSellingProducts(4))
-    dispatch(fetchTodayOrdersStatistics())
-    dispatch(fetchMonthOrdersStatistics())
-    dispatch(fetchYearOrdersStatistics())
-    dispatch(fetchMonthlySales(10))
-    dispatch(fetchWeeklyOrdersStatistics())
-    dispatch(fetchConfirmedOrdersByWilaya())
-    dispatch(fetchTopSellingPacks(4))
-  }, [dispatch])
+    // Load categories if not already loaded
+    if (categories.length === 0) {
+      dispatch(fetchCategories()).catch(() => {})
+    }
+    // Load dashboard statistics (uses cache if available)
+    dispatch(fetchDashboardStatistics()).catch(() => {})
+  }, [dispatch, categories.length])
 
-  // Calculate stats
-  const totalProducts = productsStatistics?.totalProducts ?? 0
-  const activeProducts = productsStatistics?.activeProducts ?? 0
-  const productsTrend = productsStatistics ? {
-    value: productsStatistics.trendPercentage,
-    isPositive: productsStatistics.isPositive
-  } : { value: 0, isPositive: true }
-  const totalCategories = categories.filter((c) => c.active).length
+  // Memoize stats calculations from consolidated dashboard statistics
+  const totalProducts = useMemo(() => statistics?.productsStatistics?.totalProducts ?? 0, [statistics?.productsStatistics?.totalProducts])
+  const activeProducts = useMemo(() => statistics?.productsStatistics?.activeProducts ?? 0, [statistics?.productsStatistics?.activeProducts])
+  const productsTrend = useMemo(() => statistics?.productsStatistics ? {
+    value: statistics.productsStatistics.trendPercentage,
+    isPositive: statistics.productsStatistics.isPositive
+  } : { value: 0, isPositive: true }, [statistics?.productsStatistics])
+  const totalCategories = useMemo(() => categories.filter((c) => c.active).length, [categories])
 
-  const totalOrdersToday = todayOrdersStatistics?.ordersCount ?? 0
-  const revenueToday = todayOrdersStatistics?.revenue ?? 0
-  const todayOrdersTrend = todayOrdersStatistics ? {
-    value: todayOrdersStatistics.trendPercentage,
-    isPositive: todayOrdersStatistics.isPositive
-  } : { value: 0, isPositive: true }
+  const totalOrdersToday = useMemo(() => statistics?.todayStatistics?.ordersCount ?? 0, [statistics?.todayStatistics?.ordersCount])
+  const revenueToday = useMemo(() => statistics?.todayStatistics?.revenue ?? 0, [statistics?.todayStatistics?.revenue])
+  const todayOrdersTrend = useMemo(() => statistics?.todayStatistics ? {
+    value: statistics.todayStatistics.trendPercentage,
+    isPositive: statistics.todayStatistics.isPositive
+  } : { value: 0, isPositive: true }, [statistics?.todayStatistics])
 
-  const confirmedOrdersMonth = monthOrdersStatistics?.ordersCount ?? 0
-  const revenueMonth = monthOrdersStatistics?.revenue ?? 0
-  const monthRevenueTrend = monthOrdersStatistics ? {
-    value: monthOrdersStatistics.trendPercentage,
-    isPositive: monthOrdersStatistics.isPositive
-  } : { value: 0, isPositive: true }
+  const confirmedOrdersMonth = useMemo(() => statistics?.monthStatistics?.ordersCount ?? 0, [statistics?.monthStatistics?.ordersCount])
+  const revenueMonth = useMemo(() => statistics?.monthStatistics?.revenue ?? 0, [statistics?.monthStatistics?.revenue])
+  const monthRevenueTrend = useMemo(() => statistics?.monthStatistics ? {
+    value: statistics.monthStatistics.trendPercentage,
+    isPositive: statistics.monthStatistics.isPositive
+  } : { value: 0, isPositive: true }, [statistics?.monthStatistics])
 
-  const confirmedOrdersYear = yearOrdersStatistics?.ordersCount ?? 0
-  const revenueYear = yearOrdersStatistics?.revenue ?? 0
-  const yearRevenueTrend = yearOrdersStatistics ? {
-    value: yearOrdersStatistics.trendPercentage,
-    isPositive: yearOrdersStatistics.isPositive
-  } : { value: 0, isPositive: true }
+  const confirmedOrdersYear = useMemo(() => statistics?.yearStatistics?.ordersCount ?? 0, [statistics?.yearStatistics?.ordersCount])
+  const revenueYear = useMemo(() => statistics?.yearStatistics?.revenue ?? 0, [statistics?.yearStatistics?.revenue])
+  const yearRevenueTrend = useMemo(() => statistics?.yearStatistics ? {
+    value: statistics.yearStatistics.trendPercentage,
+    isPositive: statistics.yearStatistics.isPositive
+  } : { value: 0, isPositive: true }, [statistics?.yearStatistics])
 
-  // Sales by month from backend
-  const salesByMonth = monthlySales?.map((item) => ({
-    month: item.monthName,
-    sales: item.sales,
-  })) || []
+  // Memoize sales by month to prevent recalculation
+  const salesByMonth = useMemo(() => 
+    statistics?.monthlySales?.map((item) => ({
+      month: item.monthName,
+      sales: item.sales,
+    })) || [], 
+    [statistics?.monthlySales]
+  )
 
-  // Orders by day (last 7 days) from backend
+  // Orders by day (last 7 days) from backend - optimized
   const ordersByDay = useMemo(() => {
-    if (weeklyOrders && weeklyOrders.length > 0) {
-      console.log('📊 Weekly orders from backend:', weeklyOrders)
-      const mapped = weeklyOrders.map((item) => ({
+    if (statistics?.weeklyOrders && statistics.weeklyOrders.length > 0) {
+      return statistics.weeklyOrders.map((item) => ({
         day: item.day,
         orders: Number(item.orders) || 0,
       }))
-      console.log('📊 Mapped orders by day:', mapped)
-      const total = mapped.reduce((sum, d) => sum + d.orders, 0)
-      console.log('📊 Total orders in week:', total)
-      return mapped
     } else {
-      console.log('⚠️ No weekly orders data, using default empty array')
       return [
         { day: "Dim", orders: 0 },
         { day: "Lun", orders: 0 },
@@ -131,44 +109,74 @@ export default function DashboardPage() {
         { day: "Sam", orders: 0 },
       ]
     }
-  }, [weeklyOrders])
+  }, [statistics?.weeklyOrders])
 
-  // Confirmed orders by wilaya from backend - All wilayas
+  // Confirmed orders by wilaya from backend - All wilayas - optimized
   const ordersByWilayaData = useMemo(() => {
-    if (confirmedOrdersByWilaya && confirmedOrdersByWilaya.length > 0) {
-      console.log('📊 Confirmed orders by wilaya from backend:', confirmedOrdersByWilaya)
+    if (statistics?.confirmedOrdersByWilaya && statistics.confirmedOrdersByWilaya.length > 0) {
       // Return all wilayas with confirmed orders (no limit)
-      const allWilayas = confirmedOrdersByWilaya.map((item) => ({
+      return statistics.confirmedOrdersByWilaya.map((item) => ({
         wilaya: item.wilaya,
         count: Number(item.count) || 0,
       }))
-      console.log('📊 All wilayas with confirmed orders:', allWilayas.length)
-      return allWilayas
     } else {
-      console.log('⚠️ No confirmed orders by wilaya data')
       return []
     }
-  }, [confirmedOrdersByWilaya])
+  }, [statistics?.confirmedOrdersByWilaya])
 
-  // Top products from backend
-  const topProducts = topSellingProducts?.map((product) => ({
-    name: product.name,
-    sales: product.sales,
-  })) || []
+  // Top products from backend - memoized
+  const topProducts = useMemo(() => 
+    statistics?.topSellingProducts?.map((product) => ({
+      name: product.name,
+      sales: product.sales,
+    })) || [], 
+    [statistics?.topSellingProducts]
+  )
 
-  // Top packs from backend
-  const topPacks = topSellingPacks?.map((pack) => ({
-    name: pack.name,
-    sales: pack.sales,
-  })) || []
-
-  const COLORS = ["hsl(var(--primary))", "hsl(var(--secondary))", "hsl(var(--accent))", "hsl(var(--muted))"]
+  // Top packs from backend - memoized
+  const topPacks = useMemo(() => 
+    statistics?.topSellingPacks?.map((pack) => ({
+      name: pack.name,
+      sales: pack.sales,
+    })) || [], 
+    [statistics?.topSellingPacks]
+  )
+  
+  const activePromotionsCount = useMemo(() => statistics?.activePromotionsCount ?? 0, [statistics?.activePromotionsCount])
 
   // Prevent hydration mismatch by not rendering until mounted on client
   if (!mounted) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  // Show loading state for stats cards
+  if (loading && !statistics) {
+    return (
+      <div className="space-y-8">
+        <ModuleHeader
+          title="Tableau de bord"
+          description="Vue d'ensemble de votre boutique"
+          icon={LayoutDashboard}
+          gradient={moduleColors.dashboard.bg}
+        />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-5 w-5 rounded" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-20 mb-2" />
+                <Skeleton className="h-3 w-32" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     )
   }
@@ -230,11 +238,11 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <StatCard
           title="Ventes Mensuelles"
-          value={monthlySales && monthlySales.length > 0 
-            ? formatExactAmount(monthlySales[monthlySales.length - 1]?.sales || 0)
+          value={salesByMonth && salesByMonth.length > 0 
+            ? formatExactAmount(salesByMonth[salesByMonth.length - 1]?.sales || 0)
             : formatExactAmount(revenueMonth)}
           icon={TrendingUp}
-          description={`Évolution sur les ${monthlySales?.length || 10} derniers mois`}
+          description={`Évolution sur les ${salesByMonth?.length || 10} derniers mois`}
           gradient={moduleColors.dashboard.bg}
         >
           <div className="h-[280px] mt-4 relative">
