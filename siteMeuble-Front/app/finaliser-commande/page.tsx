@@ -39,9 +39,14 @@ export default function CheckoutPage() {
   const [orderSuccess, setOrderSuccess] = useState(false)
   const [redirectCountdown, setRedirectCountdown] = useState(1)
 
-  // Get product IDs for delivery price calculation
-  const productIds = items.map(item => parseInt(item.product.id))
-  const packIds: number[] = [] // No packs in cart for now
+  // Get product IDs and pack IDs for delivery price calculation
+  const productIds = items
+    .filter(item => item.type === "product" && item.product?.id)
+    .map(item => parseInt(item.product!.id))
+  
+  const packIds = items
+    .filter(item => item.type === "pack" && item.pack?.id)
+    .map(item => parseInt(item.pack!.id))
 
   // Use delivery price hook
   const { 
@@ -358,34 +363,44 @@ export default function CheckoutPage() {
               </CardHeader>
               <CardContent className="p-6">
                 <div className="space-y-4 mb-6">
-                  {items.map((item) => (
-                    <div key={item.product.id} className="flex items-center space-x-4">
-                      <Image
-                        src={item.product.image || "/placeholder.svg"}
-                        alt={item.product.name}
-                        width={60}
-                        height={60}
-                        className="rounded-lg object-cover"
-                      />
-                      <div className="flex-1">
-                        <h4 className="font-medium text-gray-900 text-sm">{item.product.name}</h4>
-                        <p className="text-gray-600 text-sm">
-                          {t("common.quantity") as string}: {item.quantity}
-                        </p>
-                        {item.selectedColor && (
-                          <div className="flex items-center mt-1">
-                            <span className="text-gray-600 text-sm mr-2">{t("common.selectedColor") as string}:</span>
-                            <span className="text-gray-600 text-sm font-medium">{item.selectedColor}</span>
-                          </div>
-                        )}
+                  {items.map((item, index) => {
+                    // Handle both products and packs
+                    const itemId = item.type === "product" ? item.product?.id : item.pack?.id
+                    const itemName = item.type === "product" ? item.product?.name : item.pack?.name
+                    const itemImage = item.type === "product" ? item.product?.image : item.pack?.image
+                    const itemPrice = item.type === "product" ? item.product?.price : item.pack?.packPrice
+                    
+                    if (!itemId || !itemName) return null
+                    
+                    return (
+                      <div key={`${item.type}-${itemId}-${index}`} className="flex items-center space-x-4">
+                        <Image
+                          src={itemImage || "/placeholder.svg"}
+                          alt={itemName}
+                          width={60}
+                          height={60}
+                          className="rounded-lg object-cover"
+                        />
+                        <div className="flex-1">
+                          <h4 className="font-medium text-gray-900 text-sm">{itemName}</h4>
+                          <p className="text-gray-600 text-sm">
+                            {t("common.quantity") as string}: {item.quantity}
+                          </p>
+                          {item.type === "product" && item.selectedColor && (
+                            <div className="flex items-center mt-1">
+                              <span className="text-gray-600 text-sm mr-2">{t("common.selectedColor") as string}:</span>
+                              <span className="text-gray-600 text-sm font-medium">{item.selectedColor}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="font-semibold text-gray-900">
+                            {((itemPrice || 0) * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-gray-900">
-                          {(item.product.price * item.quantity).toLocaleString("fr-FR")} {t("common.currency") as string}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
 
                 <Separator className="my-6" />
@@ -432,14 +447,20 @@ export default function CheckoutPage() {
                       {t("common.deliveryCompany") as string}
                     </span>
                     <div className="text-sm">
-                      {items.length > 0 && items[0].product.deliveryCompany ? (
-                        <DeliveryCompanyDisplay 
-                          deliveryCompany={items[0].product.deliveryCompany}
-                          className="text-blue-600 font-medium"
-                        />
-                      ) : (
-                        <span className="text-gray-500">{t("common.notAvailable") as string}</span>
-                      )}
+                      {(() => {
+                        // Find first product with delivery company info
+                        const firstProduct = items.find(item => 
+                          item.type === "product" && item.product?.deliveryCompany
+                        )
+                        return firstProduct?.product?.deliveryCompany ? (
+                          <DeliveryCompanyDisplay 
+                            deliveryCompany={firstProduct.product.deliveryCompany}
+                            className="text-blue-600 font-medium"
+                          />
+                        ) : (
+                          <span className="text-gray-500">{t("common.notAvailable") as string}</span>
+                        )
+                      })()}
                     </div>
                   </div>
                   

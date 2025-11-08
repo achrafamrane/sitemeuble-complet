@@ -498,6 +498,10 @@ const resources = {
         packValue: "Valeur du pack",
         validUntil: "Valable jusqu'au",
         clearSearch: "Effacer la recherche",
+        reduction: "réduction",
+        discount: "remise",
+        off: "OFF",
+        activePromotion: "Promotion active",
         noCommunesAvailable: "Aucune commune disponible",
         selectWilayaFirst: "Sélectionnez d'abord une wilaya",
         fullName: "Votre nom complet",
@@ -532,11 +536,13 @@ const resources = {
         days: "jours",
         day: "jour",
         // Promotion translations
-        activePromotion: "Promotion Active",
         promotion: "Promotion",
-        off: "RÉDUCTION",
-        discount: "remise",
         clearFilter: "Effacer le filtre",
+        // Search translations
+        suggestions: "Suggestions",
+        recentSearches: "Recherches récentes",
+        popularSearches: "Recherches populaires",
+        noResults: "Aucun résultat trouvé pour",
       },
 
       // Delivery
@@ -1179,6 +1185,10 @@ const resources = {
         packValue: "قيمة الحزمة",
         validUntil: "صالح حتى",
         clearSearch: "مسح البحث",
+        reduction: "خصم",
+        discount: "تخفيض",
+        off: "خصم",
+        activePromotion: "عرض نشط",
         noCommunesAvailable: "لا توجد بلديات متاحة",
         selectWilayaFirst: "اختر الولاية أولاً",
         fullName: "اسمك الكامل",
@@ -1213,11 +1223,13 @@ const resources = {
         days: "أيام",
         day: "يوم",
         // Promotion translations
-        activePromotion: "عرض نشط",
         promotion: "عرض",
-        off: "خصم",
-        discount: "تخفيض",
         clearFilter: "إزالة المرشح",
+        // Search translations
+        suggestions: "اقتراحات",
+        recentSearches: "البحوث الأخيرة",
+        popularSearches: "البحوث الشائعة",
+        noResults: "لم يتم العثور على نتائج ل",
       },
 
       // Delivery

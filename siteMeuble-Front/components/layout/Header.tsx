@@ -7,14 +7,13 @@ import { useSelector } from "react-redux"
 import { useTranslation } from "react-i18next"
 import { motion, AnimatePresence } from "framer-motion"
 import type { RootState } from "@/store/store"
-import { Menu, X, ShoppingCart, Search, User, Heart, Sparkles } from "lucide-react"
+import { Menu, X, ShoppingCart, Search, User, Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { COMPANY_CONFIG } from "@/lib/config"
-import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher"
 import { useClientService } from "@/hooks/useClientService"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
+import ModernSearch from "@/components/layout/ModernSearch"
 
 export default function Header() {
   const { t, i18n } = useTranslation()
@@ -175,24 +174,15 @@ export default function Header() {
                 <Search className="w-5 h-5" />
               </Button>
 
-              {/* Search Bar (Desktop) */}
-              <div className={`hidden xl:flex items-center ${isRTL ? "mr-4" : "mr-4"}`}>
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 280, opacity: 1 }}
-                  transition={{ delay: 0.3, duration: 0.4 }}
-                  className="relative"
-                >
-                  <Search
-                    className={`absolute top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 ${isRTL ? "right-3" : "left-3"}`}
-                  />
-                  <Input
-                    type="search"
-                    placeholder={t("products.searchPlaceholder")}
-                    className={`w-full border-gray-200 bg-gray-50/50 focus:bg-white focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 rounded-xl transition-all duration-300 ${isRTL ? "pr-10" : "pl-10"}`}
-                  />
-                </motion.div>
-              </div>
+              {/* Modern Search Bar (Desktop) */}
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: "auto", opacity: 1 }}
+                transition={{ delay: 0.3, duration: 0.4 }}
+                className={`hidden xl:flex items-center ${isRTL ? "mr-4" : "mr-4"}`}
+              >
+                <ModernSearch isMobile={false} />
+              </motion.div>
 
               <LanguageSwitcher />
 
@@ -289,17 +279,7 @@ export default function Header() {
               transition={{ duration: 0.3 }}
               className="lg:hidden border-t border-gray-100 px-4 py-3"
             >
-              <div className="relative">
-                <Search
-                  className={`absolute top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 ${isRTL ? "right-3" : "left-3"}`}
-                />
-                <Input
-                  type="search"
-                  placeholder={t("products.searchPlaceholder")}
-                  className={`w-full border-gray-200 bg-gray-50 focus:bg-white focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 rounded-xl ${isRTL ? "pr-10" : "pl-10"}`}
-                  autoFocus
-                />
-              </div>
+              <ModernSearch isMobile={true} onClose={() => setSearchOpen(false)} />
             </motion.div>
           )}
         </AnimatePresence>

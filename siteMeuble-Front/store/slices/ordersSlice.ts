@@ -227,22 +227,41 @@ export const createOrder = createAsyncThunk(
       // Convert API response to frontend Order format
       const newOrder: Order = {
         id: result.orderId.toString(),
-        items: orderData.items.map(item => ({
-          id: `temp-${Date.now()}-${Math.random()}`,
-          product: {
-            id: item.product.id,
-            name: item.product.name,
-            price: item.product.price,
-            description: item.product.description || '',
-            category: item.product.category || '',
-            image: getImageUrl(item.product.image),
-            inStock: item.product.inStock ?? true,
-            rating: item.product.rating || 0,
-            reviews: [],
-          },
-          quantity: item.quantity,
-          selectedColor: item.selectedColor,
-        })),
+        items: orderData.items.map((item, index) => {
+          const orderItem: OrderItem = {
+            id: `temp-${Date.now()}-${index}-${Math.random()}`,
+            quantity: item.quantity,
+            selectedColor: item.selectedColor,
+          }
+          
+          // Handle product if present
+          if (item.type === "product" && item.product) {
+            orderItem.product = {
+              id: item.product.id,
+              name: item.product.name,
+              price: item.product.price,
+              description: item.product.description || '',
+              category: item.product.category || '',
+              image: getImageUrl(item.product.image),
+              inStock: item.product.inStock ?? true,
+              rating: item.product.rating || 0,
+              reviews: [],
+            }
+          }
+          
+          // Handle pack if present
+          if (item.type === "pack" && item.pack) {
+            orderItem.pack = {
+              id: item.pack.id,
+              name: item.pack.name,
+              packPrice: item.pack.packPrice,
+              image: getImageUrl(item.pack.image),
+              isAvailable: item.pack.isAvailable ?? true,
+            }
+          }
+          
+          return orderItem
+        }),
         total: orderData.total,
         shippingCost: 0,
         status: "pending",

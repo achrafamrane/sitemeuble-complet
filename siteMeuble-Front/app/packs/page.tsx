@@ -1,13 +1,14 @@
 "use client"
 
 import { useEffect, useState, useCallback, useMemo } from "react"
+import Image from "next/image"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "next/navigation"
 import type { RootState, AppDispatch } from "@/store/store"
-import { fetchPromotions } from "@/store/slices/promotionsSlice"
+import { fetchPromotions, type Promotion } from "@/store/slices/promotionsSlice"
 import { fetchPacks, fetchPacksByPromotionId, type Pack } from "@/store/slices/packsSlice"
 import type { Product } from "@/store/slices/productsSlice"
 import { fetchProducts } from "@/store/slices/productsSlice"
@@ -19,8 +20,6 @@ import { Search, Package, Star, ShoppingCart, Eye, X, Gift, Clock, Percent } fro
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { PACKS_COLORS, PACKS_TW_CLASSES } from "@/lib/packsColors"
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
-import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel"
-import type { CarouselApi } from "@/components/ui/carousel"
 
 export default function PacksPage() {
   const { t, i18n } = useTranslation()
@@ -126,7 +125,7 @@ export default function PacksPage() {
   const timeLeft = useCountdown(promotionEndDate)
   const isPromotionEnding = timeLeft.total > 0 && timeLeft.total < 24 * 60 * 60 * 1000 // Less than 24 hours
 
-  // Pack Card Component - defined before use
+  // Pack Card Component - defined before use (matching product card dimensions)
   function PackCardComponent({ 
     pack, 
     index, 
@@ -144,52 +143,19 @@ export default function PacksPage() {
     displayPrice: number
     timeLeft: ReturnType<typeof useCountdown>
     isPromotionEnding: boolean
-    selectedPromotion: typeof selectedPromotion
+    selectedPromotion: Promotion | null
     allProducts: Product[]
     isCompact?: boolean
   }) {
     const { t, i18n } = useTranslation()
     const isRTL = i18n.language === "ar"
     
-    return (
-      <motion.div
-        key={pack.id}
-        animate={{ opacity: 1, y: 0 }}
-        whileHover={{ y: -1 }}
-        className={`${PACKS_TW_CLASSES.bgCard} ${isCompact ? 'rounded-xl' : 'rounded-2xl'} ${PACKS_TW_CLASSES.shadowCard} overflow-hidden hover:${PACKS_TW_CLASSES.shadowCardHover} transition-all duration-300 ${isPromotionEnding && !isCompact ? 'ring-2 ring-red-500 ring-opacity-50' : ''}`}
-      >
-        <div className={`relative overflow-hidden ${isCompact ? 'h-48' : 'h-64'}`}>
-          {(() => {
-            try {
-              const productImages = (pack.products || [])
-                .flatMap((productNameOrId) => {
-                  // Try to find by ID first, then by name (backend sends product names)
-                  const product = allProducts.find(
-                    (pr) => pr.id === productNameOrId || pr.name === productNameOrId
-                  )
-                  if (!product) return [] as string[]
-                  const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
-                  const fallback = product.image ? [product.image] : []
-                  return [...images, ...fallback]
-                })
-                .filter((url): url is string => Boolean(url))
-
-              const imagesToShow = productImages.length > 0 ? productImages : [pack.image || "/placeholder.svg"]
-
-              return (
-                <PackImageCarousel imageUrls={imagesToShow} />
-              )
-            } catch (error) {
-              console.error("Error loading pack images:", error)
-              return (
-                <PackImageCarousel imageUrls={[pack.image || "/placeholder.svg"]} />
-              )
-            }
-          })()}
-          
-          {/* Promotion Badge - Top Left (like product cards) */}
+    const cardContent = (
+        <Link href={`/packs/${pack.id}${selectedPromotion ? `?promotionId=${selectedPromotion.id}` : ''}`}>
+          <div className="relative overflow-hidden bg-gray-50">
+            {/* Discount/Promotion Badge - Top Left (like product cards) */}
           {hasActivePromotion && (
-            <Badge className={`absolute ${isCompact ? 'top-2 left-2' : 'top-4 left-4'} z-20 bg-red-500 hover:bg-red-600 ${isCompact ? 'text-xs' : 'text-sm'}`}>
+              <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600 text-sm">
               {pack.promotionType === "PERCENTAGE" && pack.promotionDiscount
                 ? `-${pack.promotionDiscount}%`
                 : pack.promotionAmount
@@ -201,57 +167,176 @@ export default function PacksPage() {
           
           {/* Savings Badge - Only show if no promotion badge */}
           {!hasActivePromotion && pack.savings && (
-            <div className={`absolute ${isCompact ? 'top-2 left-2' : 'top-4 left-4'}`}>
-              <Badge className={`${PACKS_TW_CLASSES.badgeSavings} font-bold ${isCompact ? 'text-sm px-2 py-0.5' : 'text-lg px-3 py-1'}`}>
+              <Badge className="absolute top-2 left-2 z-10 bg-yellow-400 text-black font-bold text-sm">
                 {t("common.youSave")} {(pack.savings || 0).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
               </Badge>
-            </div>
           )}
           
+            {/* Stock Badge */}
           {!pack.isAvailable && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <Badge variant="destructive" className={`${PACKS_TW_CLASSES.badgeUnavailable} text-lg px-4 py-2`}>
+              <Badge 
+                variant="secondary" 
+                className="absolute top-2 right-2 z-10"
+              >
                 {t("common.outOfStock")}
               </Badge>
+            )}
+
+            {/* Pack Images Grid - Display all product images */}
+            <div className="relative aspect-square overflow-hidden">
+              {(() => {
+                try {
+                  // Collect all product images from pack products
+                  const productImages = (pack.products || [])
+                    .flatMap((productNameOrId) => {
+                      const product = allProducts.find(
+                        (pr) => pr.id === productNameOrId || pr.name === productNameOrId
+                      )
+                      if (!product) return [] as string[]
+                      const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : []
+                      const fallback = product.image ? [product.image] : []
+                      return [...images, ...fallback]
+                    })
+                    .filter((url): url is string => Boolean(url) && url !== "/placeholder.svg")
+
+                  // Use product images if available, otherwise use pack image
+                  const imagesToShow = productImages.length > 0 
+                    ? productImages 
+                    : (pack.image && pack.image !== "/placeholder.svg" ? [pack.image] : ["/placeholder.svg"])
+
+                  // Display images in a grid layout
+                  if (imagesToShow.length === 1) {
+                    // Single image - full size
+                    return (
+                      <div className="relative w-full h-full">
+                        <Image
+                          src={imagesToShow[0]}
+                          alt={pack.name}
+                          fill
+                          className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        />
+                      </div>
+                    )
+                  } else if (imagesToShow.length === 2) {
+                    // Two images - side by side
+                    return (
+                      <div className="grid grid-cols-2 h-full gap-0.5">
+                        {imagesToShow.slice(0, 2).map((url, idx) => (
+                          <div key={idx} className="relative w-full h-full">
+                            <Image
+                              src={url}
+                              alt={`${pack.name} - Image ${idx + 1}`}
+                              fill
+                              className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                              sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  } else if (imagesToShow.length === 3) {
+                    // Three images - one large, two small
+                    return (
+                      <div className="grid grid-cols-2 h-full gap-0.5">
+                        <div className="relative row-span-2">
+                          <Image
+                            src={imagesToShow[0]}
+                            alt={`${pack.name} - Image 1`}
+                            fill
+                            className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
+                          />
+                        </div>
+                        <div className="relative">
+                          <Image
+                            src={imagesToShow[1]}
+                            alt={`${pack.name} - Image 2`}
+                            fill
+                            className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
+                          />
+                        </div>
+                        <div className="relative">
+                          <Image
+                            src={imagesToShow[2]}
+                            alt={`${pack.name} - Image 3`}
+                            fill
+                            className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
+                          />
+                        </div>
+                      </div>
+                    )
+                  } else {
+                    // Four or more images - 2x2 grid (show first 4)
+                    return (
+                      <div className="grid grid-cols-2 h-full gap-0.5">
+                        {imagesToShow.slice(0, 4).map((url, idx) => (
+                          <div key={idx} className="relative w-full h-full">
+                            {idx === 3 && imagesToShow.length > 4 && (
+                              <div className="absolute inset-0 bg-black/50 z-10 flex items-center justify-center">
+                                <span className="text-white font-bold text-sm">+{imagesToShow.length - 4}</span>
             </div>
           )}
-          
-          {/* Countdown Timer Overlay - Show when promotion is ending (only in compact mode if ending soon) */}
-          {hasActivePromotion && timeLeft && timeLeft.total > 0 && (!isCompact || isPromotionEnding) && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: isCompact ? 0.1 : index * 0.1 + 0.3 }}
-              className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent ${isCompact ? 'p-2' : 'p-3'} z-10`}
-            >
+                            <Image
+                              src={url}
+                              alt={`${pack.name} - Image ${idx + 1}`}
+                              fill
+                              className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                              sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  }
+                } catch (error) {
+                  console.error("Error loading pack images:", error)
+                  return (
+                    <div className="relative w-full h-full">
+                      <Image
+                        src={pack.image || "/placeholder.svg"}
+                        alt={pack.name}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      />
+                    </div>
+                  )
+                }
+              })()}
+
+              {/* Overlay on hover */}
+              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
+
+              {/* Countdown Timer Overlay - Show when promotion is ending */}
+              {hasActivePromotion && timeLeft && timeLeft.total > 0 && isPromotionEnding && (
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 z-20">
               <div className="flex items-center justify-center gap-2 text-white">
-                <Clock className={`${isCompact ? 'w-3 h-3' : 'w-4 h-4'}`} />
-                <div className={`flex items-center gap-1 ${isCompact ? 'gap-1' : 'gap-1.5'} ${isCompact ? 'text-[10px]' : 'text-xs'} font-semibold`}>
-                  {timeLeft.days > 0 && !isCompact && (
-                    <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
-                      {timeLeft.days}j
-                    </span>
-                  )}
+                    <Clock className="w-3 h-3" />
+                    <div className="flex items-center gap-1 text-[10px] font-semibold">
                   <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
                     {String(timeLeft.hours).padStart(2, '0')}h
                   </span>
                   <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
                     {String(timeLeft.minutes).padStart(2, '0')}m
                   </span>
-                  <span className={`px-2 py-1 rounded backdrop-blur-sm font-bold ${isPromotionEnding ? 'bg-red-500/90' : 'bg-white/20'}`}>
+                      <span className="px-2 py-1 rounded backdrop-blur-sm font-bold bg-red-500/90">
                     {String(timeLeft.seconds).padStart(2, '0')}s
                   </span>
                 </div>
               </div>
-            </motion.div>
+                </div>
           )}
+            </div>
         </div>
 
-        <div className={isCompact ? "p-4" : "p-6"}>
+          <div className="p-3">
           {/* Promotion Badge in Content (like product cards) */}
           {hasActivePromotion && (
-            <div className={isCompact ? "mb-2" : "mb-3"}>
-              <Badge className={`bg-gradient-to-r from-red-500 to-red-600 text-white ${isCompact ? 'text-xs' : 'text-sm'} font-bold px-2 py-1`}>
+            <div className="mb-2">
+              <Badge className="bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold px-2 py-1">
                 🔥 {pack.promotionType === 'PERCENTAGE' 
                   ? `-${pack.promotionDiscount}%` 
                   : pack.promotionAmount 
@@ -262,108 +347,94 @@ export default function PacksPage() {
             </div>
           )}
 
-          <h3 className={`${isCompact ? 'text-lg' : 'text-2xl'} font-bold ${PACKS_TW_CLASSES.textHeading} ${isCompact ? 'mb-2' : 'mb-3'}`}>{pack.name}</h3>
-          <p className={`${PACKS_TW_CLASSES.textNeutral} ${isCompact ? 'mb-3 text-sm' : 'mb-4'} line-clamp-2`}>{pack.description}</p>
+            {/* Pack Name */}
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors duration-200">
+              {pack.name}
+            </h3>
 
-          {/* Features - Hide in compact mode or show only first 2 */}
-          {pack.features && pack.features.length > 0 && !isCompact && (
-            <div className="mb-4">
-              <h4 className={`font-semibold ${PACKS_TW_CLASSES.textHeading} mb-2`}>{t("common.features")}:</h4>
-              <ul className="space-y-1">
-                {pack.features.map((feature, idx) => (
-                  <li key={idx} className={`flex items-center text-sm ${PACKS_TW_CLASSES.textNeutral}`}>
-                    <Star className={`w-4 h-4 mr-2 ${PACKS_TW_CLASSES.textPrimary} fill-current flex-shrink-0`} />
-                    <span className="line-clamp-1">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+            {/* Description */}
+            <p className="text-sm text-gray-600 mb-3 line-clamp-2">{pack.description}</p>
 
-          {/* Pricing - Like product cards */}
-          <div className={isCompact ? "mb-3" : "mb-6"}>
-            <div className="flex items-center justify-between mb-2">
+            {/* Price */}
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <span className={`${isCompact ? 'text-lg' : 'text-2xl'} font-bold text-gray-900`}>
-                  {displayPrice.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                </span>
+                <span className="text-xl font-bold text-gray-900">{displayPrice.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
                 {hasActivePromotion && pack.packPrice && (
-                  <span className={`${isCompact ? 'text-xs' : 'text-sm'} text-gray-500 line-through block ${isCompact ? 'mt-0.5' : 'mt-1'}`}>
+                  <span className="text-sm text-gray-500 line-through block ml-2">
                     {pack.packPrice.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
                   </span>
                 )}
                 {!hasActivePromotion && pack.originalPrice && pack.originalPrice !== pack.packPrice && (
-                  <span className={`${isCompact ? 'text-xs' : 'text-sm'} text-gray-500 line-through block ${isCompact ? 'mt-0.5' : 'mt-1'}`}>
+                  <span className="text-sm text-gray-500 line-through block ml-2">
                     {pack.originalPrice.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
                   </span>
                 )}
-              </div>
-            </div>
             {hasActivePromotion && pack.promotionalPrice && pack.packPrice && (
-              <p className={`${isCompact ? 'text-xs' : 'text-sm'} text-green-600 font-medium`}>
+                  <p className="text-xs text-green-600 font-medium mt-1">
                 {t("common.youSave")} {(pack.packPrice - pack.promotionalPrice).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                {pack.promotionType === "PERCENTAGE" && pack.promotionDiscount && (
-                  <span className="ml-1">({pack.promotionDiscount}% {t("common.promotion")})</span>
+                  </p>
                 )}
-              </p>
-            )}
-            {!hasActivePromotion && !isCompact && (
-              <p className={`text-sm ${PACKS_TW_CLASSES.textSecondary} font-medium`}>
-                {t("common.youSave")} {(pack.savings || 0).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA (
-                {pack.originalPrice > 0 ? Math.round(((pack.savings || 0) / pack.originalPrice) * 100) : 0}%)
+                {!hasActivePromotion && pack.savings && (
+                  <p className="text-xs text-green-600 font-medium mt-1">
+                    {t("common.youSave")} {(pack.savings || 0).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
               </p>
             )}
           </div>
-
-          {/* Delivery Company - Hide in compact mode */}
-          {!isCompact && (
-            <div className="mb-4">
-              <DeliveryCompanyDisplay 
-                deliveryCompany={pack.deliveryCompany}
-                className="text-sm"
-              />
             </div>
-          )}
 
-          {/* Validity / Promotion Info - Hide in compact mode */}
-          {!isCompact && hasActivePromotion && selectedPromotion && (
-            <div className={`text-xs ${isPromotionEnding ? 'text-red-600 font-bold' : PACKS_TW_CLASSES.textMuted} mb-4`}>
-              {isPromotionEnding ? (
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {t("promotions.endingSoon")} - {t("promotions.validUntil")}: {new Date(selectedPromotion.validUntil).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
-                </span>
-              ) : (
-                <span>
-                  {t("promotions.validUntil")}: {new Date(selectedPromotion.validUntil).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
-                </span>
-              )}
-            </div>
-          )}
-          {!isCompact && !hasActivePromotion && pack.validUntil && (
-            <div className={`text-xs ${PACKS_TW_CLASSES.textMuted} mb-4`}>
-              Offre valable jusqu'au {new Date(pack.validUntil).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className={`flex ${isCompact ? 'gap-2' : 'gap-3'}`}>
-            <Button variant="order" asChild className={`${PACKS_TW_CLASSES.btnOrder} flex-1 ${isCompact ? 'text-sm py-2' : ''} ${hasActivePromotion ? 'bg-gradient-to-r from-red-500 to-red-600 text-white border-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-300/50' : ''}`} disabled={!pack.isAvailable}>
-              <Link href={`/commander?packId=${pack.id}&type=pack`}>
-                <ShoppingCart className={`${isCompact ? 'w-3 h-3' : 'w-4 h-4'} mr-2`} />
+            {/* Action Buttons */}
+            <div className="flex gap-2">
+              <Button
+                variant="order"
+                asChild
+                size="sm"
+                className={`flex-1 text-xs py-2 h-8 font-bold ${
+                  hasActivePromotion 
+                    ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-300/50" 
+                    : ""
+                }`}
+                disabled={!pack.isAvailable}
+              >
+                <Link href={`/commander?packId=${pack.id}&type=pack`} onClick={(e) => e.stopPropagation()}>
+                  <ShoppingCart className="w-3 h-3 mr-1" />
                 {t("common.orderNow")}
               </Link>
             </Button>
-            {!isCompact && (
-              <Button variant="outline" asChild className={PACKS_TW_CLASSES.btnSecondary}>
-                <Link href={`/packs/${pack.id}`}>
-                  <Eye className="w-4 h-4 mr-2" />
+
+              <Button
+                variant="outline"
+                asChild
+                size="sm"
+                className="flex-1 text-xs py-2 h-8"
+              >
+                <Link href={`/packs/${pack.id}`} onClick={(e) => e.stopPropagation()}>
+                  <Eye className="w-3 h-3 mr-1" />
                   {t("common.viewDetails")}
                 </Link>
               </Button>
-            )}
+            </div>
           </div>
+        </Link>
+    )
+    
+    // Return with or without animation based on promotion view
+    if (selectedPromotion) {
+      return (
+        <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group">
+          {cardContent}
         </div>
+      )
+    }
+    
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        whileHover={{ y: -5 }}
+        className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group"
+      >
+        {cardContent}
       </motion.div>
     )
   }
@@ -383,58 +454,6 @@ export default function PacksPage() {
     }
   }, [packs, searchTerm])
 
-  function PackImageCarousel({ imageUrls }: { imageUrls: string[] }) {
-    const [api, setApi] = useState<CarouselApi | null>(null)
-    const [imageErrors, setImageErrors] = useState<Set<number>>(new Set())
-
-    useEffect(() => {
-      if (!api || imageUrls.length <= 1) return
-      const interval = setInterval(() => {
-        api.scrollNext()
-      }, 2500)
-      return () => clearInterval(interval)
-    }, [api, imageUrls.length])
-
-    const handleImageError = (idx: number) => {
-      setImageErrors(prev => new Set(prev).add(idx))
-    }
-
-    if (imageUrls.length <= 1) {
-      const url = imageUrls[0] || "/placeholder.svg"
-      return (
-        <img
-          src={url}
-          alt="pack image"
-          className="w-full h-full object-cover"
-          loading="lazy"
-          onError={() => {
-            const img = document.querySelector('img[alt="pack image"]') as HTMLImageElement
-            if (img) img.src = "/placeholder.svg"
-          }}
-        />
-      )
-    }
-
-    const validImages = imageUrls.filter((url, idx) => !imageErrors.has(idx) && url)
-
-    return (
-      <Carousel className="w-full h-full" opts={{ loop: true }} setApi={setApi}>
-        <CarouselContent>
-          {imageUrls.map((url, idx) => (
-            <CarouselItem key={`${url}-${idx}`}>
-              <img
-                src={url || "/placeholder.svg"}
-                alt={`pack image ${idx + 1}`}
-                className="w-full h-full object-cover"
-                loading="lazy"
-                onError={() => handleImageError(idx)}
-              />
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-      </Carousel>
-    )
-  }
 
   const EmptyState = () => (
     <motion.div
@@ -595,12 +614,12 @@ export default function PacksPage() {
           </div>
         </div>
 
-        {/* Packs Grid or Empty State */}
+        {/* Packs Grid or Empty State - Matching product card grid layout */}
         {filteredPacks.length > 0 ? (
-          <div className={`grid gap-6 ${selectedPromotion ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 lg:grid-cols-2'}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredPacks.map((pack, index) => {
               // Pack Card Component with promotion support
-              const hasActivePromotion = pack.hasPromotion && pack.promotionalPrice !== undefined && pack.promotionalPrice !== null
+              const hasActivePromotion = !!(pack.hasPromotion && pack.promotionalPrice !== undefined && pack.promotionalPrice !== null)
               const displayPrice = hasActivePromotion && pack.promotionalPrice ? pack.promotionalPrice : (pack.packPrice || 0)
               
               return (
@@ -612,9 +631,9 @@ export default function PacksPage() {
                 displayPrice={displayPrice}
                 timeLeft={timeLeft}
                 isPromotionEnding={isPromotionEnding}
-                selectedPromotion={selectedPromotion}
+                selectedPromotion={selectedPromotion || null}
                 allProducts={allProducts}
-                isCompact={!!selectedPromotion}
+                isCompact={false}
               />
               )
             })}

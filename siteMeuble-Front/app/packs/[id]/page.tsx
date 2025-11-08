@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
-import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, Truck, Clock, Phone, Mail, Globe, ArrowRight, Eye } from "lucide-react"
+import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, Truck, Clock, Phone, Mail, Globe, ArrowRight, Eye, Gift, Percent } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -15,7 +15,8 @@ import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
-import { fetchPacks } from "@/store/slices/packsSlice"
+import { fetchPacks, fetchPacksByPromotionId } from "@/store/slices/packsSlice"
+import { fetchPromotions, type Promotion } from "@/store/slices/promotionsSlice"
 import type { Product } from "@/store/slices/productsSlice"
 import { fetchProducts } from "@/store/slices/productsSlice"
 import { addToCart } from "@/store/slices/cartSlice"
@@ -27,21 +28,37 @@ export default function PackDetailsPage() {
   const { t, i18n } = useTranslation()
   const isRTL = i18n.language === "ar"
   const params = useParams()
+  const searchParams = useSearchParams()
   const packId = params.id as string
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
 
   const { items: packs, loading, error } = useSelector((state: RootState) => state.packs)
+  const { items: promotions } = useSelector((state: RootState) => state.promotions)
   const allProducts = useSelector((state: RootState) => state.products.items)
   const pack = packs.find(p => p.id === packId)
+
+  // Get promotion from URL parameter
+  const promotionId = searchParams.get('promotionId')
+  const selectedPromotion = promotionId ? promotions.find(p => p.id === promotionId || p.id.toString() === promotionId) : null
 
   const [quantity, setQuantity] = useState(1)
 
   useEffect(() => {
-    if (packs.length === 0) {
+    // Fetch promotions if not loaded
+    if (promotions.length === 0) {
+      dispatch(fetchPromotions({ page: 0, size: 100, reset: true }))
+    }
+  }, [dispatch, promotions.length])
+
+  useEffect(() => {
+    // If we have a promotionId in URL, fetch packs using the promotion endpoint
+    if (promotionId && promotions.length > 0) {
+      dispatch(fetchPacksByPromotionId(promotionId))
+    } else if (packs.length === 0) {
       dispatch(fetchPacks({ reset: true }))
     }
-  }, [dispatch, packs.length])
+  }, [dispatch, promotionId, packs.length, promotions.length])
 
   // Fetch products to display their images in pack details
   useEffect(() => {
@@ -74,8 +91,11 @@ export default function PackDetailsPage() {
   const handleOrderNow = () => {
     if (!pack) return
     
-    // Navigate to order page with pack
-    router.push(`/commander?packId=${pack.id}&type=pack`)
+    // Navigate to order page with pack and promotion if applicable
+    const url = promotionId 
+      ? `/commander?packId=${pack.id}&type=pack&promotionId=${promotionId}`
+      : `/commander?packId=${pack.id}&type=pack`
+    router.push(url)
   }
 
   if (loading) {
@@ -157,8 +177,11 @@ export default function PackDetailsPage() {
     )
   }
 
-  const hasDiscount = pack.originalPrice > (pack.packPrice || 0)
-  const displayPrice = pack.packPrice || 0
+  // Check for active promotion
+  const hasActivePromotion = pack.hasPromotion && pack.promotionalPrice !== undefined && pack.promotionalPrice !== null
+  const displayPrice = hasActivePromotion && pack.promotionalPrice ? pack.promotionalPrice : (pack.packPrice || 0)
+  const hasDiscount = pack.originalPrice > (pack.packPrice || 0) || hasActivePromotion
+  const originalPriceForComparison = hasActivePromotion ? pack.packPrice : pack.originalPrice
 
   // Get products included in the pack
   const packProducts = (pack.products || [])
@@ -175,34 +198,36 @@ export default function PackDetailsPage() {
   const otherPacks = packs.filter(p => p.id !== packId).slice(0, 4)
 
   return (
-    <div className={`min-h-screen ${PACKS_TW_CLASSES.bgPage}`} dir={isRTL ? "rtl" : "ltr"}>
-      <div className="container mx-auto px-4 py-8">
-        {/* Breadcrumb */}
-        <nav className="mb-8">
-          <div className={`flex items-center space-x-2 text-sm ${PACKS_TW_CLASSES.textNeutral}`}>
-            <button onClick={() => router.push("/")} className={`hover:${PACKS_TW_CLASSES.textPrimary}`}>
-              {t("common.home")}
-            </button>
-            <span>/</span>
-            <button onClick={() => router.push("/packs")} className={`hover:${PACKS_TW_CLASSES.textPrimary}`}>
-              {t("common.packs")}
-            </button>
-            <span>/</span>
-            <span className={PACKS_TW_CLASSES.textHeading}>{pack.name}</span>
-          </div>
-        </nav>
-
+    <div className="min-h-screen bg-gray-50 py-8 lg:py-12" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className={`${PACKS_TW_CLASSES.bgCard} rounded-2xl ${PACKS_TW_CLASSES.shadowCard} overflow-hidden`}
+          className="bg-white rounded-lg shadow-lg overflow-hidden lg:flex"
         >
-          <div className="lg:flex">
-            {/* Pack Images: aggregate all product images in pack */}
-            <div className="lg:w-1/2">
-              <Carousel className="w-full">
-                <CarouselContent>
+          {/* Pack Images: aggregate all product images in pack */}
+          <div className="lg:w-1/2 p-4 lg:p-8 flex items-center justify-center bg-gray-100 relative">
+            {/* Promotion Badge on Image */}
+            {selectedPromotion && (
+              <Badge className="absolute top-4 left-4 z-10 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
+                {selectedPromotion.type === 'PERCENTAGE' && `-${selectedPromotion.discount}%`}
+                {selectedPromotion.type === 'FIXED' && `-${selectedPromotion.discount}DA`}
+                {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
+              </Badge>
+            )}
+            {hasDiscount && !selectedPromotion && (
+              <Badge className="absolute top-4 left-4 z-10 bg-red-500 hover:bg-red-600 text-lg px-4 py-2">
+                {pack.promotionType === "PERCENTAGE" && pack.promotionDiscount
+                  ? `-${pack.promotionDiscount}%`
+                  : pack.promotionAmount
+                  ? `-${pack.promotionAmount}DA`
+                  : `-${Math.round(((pack.packPrice - displayPrice) / pack.packPrice) * 100)}%`
+                }
+              </Badge>
+            )}
+            <Carousel className="w-full max-w-2xl">
+              <CarouselContent>
                   {(() => {
                     try {
                       const productImages = (pack.products || [])
@@ -222,13 +247,15 @@ export default function PackDetailsPage() {
 
                       return imagesToShow.map((imgUrl, idx) => (
                         <CarouselItem key={`pack-image-${idx}-${imgUrl}`}>
-                          <div className="relative h-96 lg:h-[500px]">
+                          <div className="relative w-full aspect-square max-w-full overflow-hidden rounded-lg bg-white shadow-sm">
                             <Image
                               src={imgUrl || "/placeholder.svg"}
                               alt={`${pack.name} - Image ${idx + 1}`}
                               fill
-                              className="object-cover"
+                              className="object-contain p-4"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 600px"
                               priority={idx === 0}
+                              quality={90}
                               onError={(e) => {
                                 const target = e.target as HTMLImageElement
                                 target.src = "/placeholder.svg"
@@ -241,13 +268,15 @@ export default function PackDetailsPage() {
                       console.error("Error loading pack images:", error)
                       return (
                         <CarouselItem key="pack-image-fallback">
-                          <div className="relative h-96 lg:h-[500px]">
+                          <div className="relative w-full aspect-square max-w-full overflow-hidden rounded-lg bg-white shadow-sm">
                             <Image
                               src={pack.image || "/placeholder.svg"}
                               alt={pack.name}
                               fill
-                              className="object-cover"
+                              className="object-contain p-4"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 600px"
                               priority
+                              quality={90}
                               onError={(e) => {
                                 const target = e.target as HTMLImageElement
                                 target.src = "/placeholder.svg"
@@ -262,113 +291,177 @@ export default function PackDetailsPage() {
                 <CarouselPrevious />
                 <CarouselNext />
               </Carousel>
+          </div>
+
+          {/* Pack Details */}
+          <div className="lg:w-1/2 p-6 lg:p-10">
+            <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-3">{pack.name}</h1>
+            
+            <p className="text-gray-700 text-lg mb-6">{pack.description}</p>
+
+            {/* Promotion Badge - Show when viewing from promotion page */}
+            {selectedPromotion && (
+              <div className="mb-4">
+                <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
+                  <Gift className="w-4 h-4 mr-2" />
+                  {selectedPromotion.type === 'PERCENTAGE' && `-${selectedPromotion.discount}% ${t("common.promotions")}`}
+                  {selectedPromotion.type === 'FIXED' && `-${selectedPromotion.discount}DA ${t("common.promotions")}`}
+                  {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
+                </Badge>
+              </div>
+            )}
+
+            <div className="flex items-baseline gap-3 mb-6">
+              {hasDiscount && (
+                <span className="text-gray-500 line-through text-xl">
+                  {hasActivePromotion && pack.packPrice 
+                    ? pack.packPrice.toLocaleString("fr-DZ") 
+                    : originalPriceForComparison > 0 
+                    ? originalPriceForComparison.toLocaleString("fr-DZ") 
+                    : pack.packPrice.toLocaleString("fr-DZ")
+                  } DA
+                </span>
+              )}
+              <span className="text-4xl font-extrabold text-yellow-600">{displayPrice.toLocaleString("fr-DZ")} DA</span>
+              {hasDiscount && (
+                <Badge variant="destructive" className="text-lg px-3 py-1">
+                  {selectedPromotion && selectedPromotion.type === 'PERCENTAGE'
+                    ? `${selectedPromotion.discount}% ${t("common.off")}`
+                    : pack.promotionType === 'PERCENTAGE' && pack.promotionDiscount
+                    ? `${pack.promotionDiscount}% ${t("common.off")}`
+                    : `${t("common.youSave")} ${hasActivePromotion && pack.packPrice && pack.promotionalPrice
+                      ? Math.round(((pack.packPrice - pack.promotionalPrice) / pack.packPrice) * 100)
+                      : originalPriceForComparison > 0
+                      ? ((1 - displayPrice / originalPriceForComparison) * 100).toFixed(0)
+                      : 0}%`
+                  }
+                </Badge>
+              )}
             </div>
-
-            {/* Pack Details */}
-            <div className="lg:w-1/2 p-6 lg:p-10">
-              <h1 className={`text-3xl lg:text-4xl font-bold ${PACKS_TW_CLASSES.textHeading} mb-3`}>{pack.name}</h1>
-              
-              <p className={`${PACKS_TW_CLASSES.textNeutral} text-lg mb-6`}>{pack.description}</p>
-
-              <div className="flex items-baseline gap-3 mb-6">
-                {hasDiscount && pack.originalPrice > 0 && (
-                  <span className={`${PACKS_TW_CLASSES.textMuted} line-through text-xl`}>{pack.originalPrice.toLocaleString("fr-DZ")} DA</span>
-                )}
-                <span className={`text-4xl font-extrabold ${PACKS_TW_CLASSES.textPrimary}`}>{displayPrice.toLocaleString("fr-DZ")} DA</span>
-                {hasDiscount && pack.originalPrice > 0 && (
-                  <Badge variant="destructive" className={`${PACKS_TW_CLASSES.badgeDiscount} text-lg px-3 py-1`}>
-                    {t("common.youSave")} {((1 - displayPrice / pack.originalPrice) * 100).toFixed(0)}%
+            
+            {/* Display promotion info if active */}
+            {hasActivePromotion && (
+              <div className="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-lg p-4 mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant="destructive" className="text-sm">
+                    {t("common.activePromotion")}
                   </Badge>
-                )}
+                </div>
+                <div className="text-sm text-gray-700">
+                  {selectedPromotion && selectedPromotion.type === 'PERCENTAGE' && (
+                    <p className="font-semibold">
+                      {selectedPromotion.discount}% {t("common.reduction")} - 
+                      {t("common.youSave")} {pack.packPrice && pack.promotionalPrice ? (pack.packPrice - pack.promotionalPrice).toLocaleString("fr-DZ") : '0'} DA
+                    </p>
+                  )}
+                  {selectedPromotion && selectedPromotion.type === 'FIXED' && (
+                    <p className="font-semibold">
+                      {t("common.youSave")} {selectedPromotion.discount.toLocaleString("fr-DZ")} DA
+                    </p>
+                  )}
+                  {selectedPromotion && selectedPromotion.type === 'SHIPPING' && (
+                    <p className="font-semibold">
+                      {t("common.freeShipping")}
+                    </p>
+                  )}
+                  {!selectedPromotion && pack.promotionType === 'PERCENTAGE' && (
+                    <p className="font-semibold">
+                      {pack.promotionDiscount}% {t("common.reduction")} - 
+                      {t("common.youSave")} {pack.promotionAmount?.toLocaleString("fr-DZ") || '0'} DA
+                    </p>
+                  )}
+                  {!selectedPromotion && pack.promotionType === 'FIXED' && (
+                    <p className="font-semibold">
+                      {t("common.youSave")} {pack.promotionAmount?.toLocaleString("fr-DZ") || '0'} DA
+                    </p>
+                  )}
+                </div>
               </div>
+            )}
 
-              <div className="mb-6">
-                <p className={`${PACKS_TW_CLASSES.textSecondary} font-semibold flex items-center gap-2`}>
-                  <Package className="w-5 h-5" />
-                  {pack.isAvailable ? t("common.availableInStock") : t("common.outOfStock")}
-                </p>
-                <p className={`${PACKS_TW_CLASSES.textNeutral} flex items-center gap-2 mt-2`}>
-                  <ShieldCheck className="w-5 h-5" />
-                  {t("common.guarantee")}
-                </p>
-                {pack.validUntil && (
-                  <p className={`${PACKS_TW_CLASSES.textNeutral} flex items-center gap-2 mt-2`}>
-                    <Clock className="w-5 h-5" />
-                    {t("common.validUntil")}: {new Date(pack.validUntil).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
-                  </p>
-                )}
-              </div>
-
+            <div className="mb-6">
               {/* Delivery Company Information */}
-              <div className="mb-6">
+              <div className="mt-6 w-full mb-4">
                 <DeliveryCompanyDisplay 
                   deliveryCompany={pack.deliveryCompany}
+                  className="w-full"
                 />
               </div>
-
-              <div className="flex items-center gap-4 mb-8">
-                <label htmlFor="quantity" className={`text-lg font-semibold ${PACKS_TW_CLASSES.textHeading}`}>
-                  {t("common.quantity")}:
-                </label>
-                <input
-                  type="number"
-                  id="quantity"
-                  min="1"
-                  value={quantity}
-                  onChange={(e) => setQuantity(Math.max(1, Number.parseInt(e.target.value) || 1))}
-                  className={`w-20 p-2 ${PACKS_TW_CLASSES.borderNeutral} rounded-md text-center`}
-                />
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-4 mb-8">
-                <Button
-                  className={`${PACKS_TW_CLASSES.btnPrimary} flex-1 py-3 text-lg font-semibold rounded-lg shadow-md transition-all duration-300 transform hover:scale-105`}
-                  onClick={handleAddToCart}
-                  disabled={!pack.isAvailable}
-                >
-                  <ShoppingCart className="w-5 h-5 mr-2" />
-                  {t("common.addToCart")}
-                </Button>
-                <Button
-                  variant="order"
-                  className={`${PACKS_TW_CLASSES.btnOrder} flex-1`}
-                  onClick={handleOrderNow}
-                  disabled={!pack.isAvailable}
-                >
-                  {t("common.orderNow")}
-                </Button>
-              </div>
-
-              <Separator className="my-8" />
-
-              {/* Features */}
-              {pack.features && pack.features.length > 0 && (
-                <div className="mb-8">
-                  <h3 className={`text-xl font-bold ${PACKS_TW_CLASSES.textHeading} mb-4`}>{t("common.features")}</h3>
-                  <ul className="space-y-2">
-                    {pack.features.map((feature, index) => (
-                      <li key={`pack-feature-${feature}-${index}`} className={`flex items-center ${PACKS_TW_CLASSES.textNeutral}`}>
-                        <Star className={`w-4 h-4 mr-2 ${PACKS_TW_CLASSES.textPrimary} fill-current flex-shrink-0`} />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Savings Information */}
-              {pack.savings && pack.originalPrice > 0 && (
-                <div className={`${PACKS_TW_CLASSES.bgSecondaryLight} p-4 rounded-lg ${PACKS_TW_CLASSES.borderSecondary}`}>
-                  <h3 className={`text-lg font-semibold ${PACKS_TW_CLASSES.textSecondary} mb-2`}>{t("common.savings")}</h3>
-                  <p className={`${PACKS_TW_CLASSES.textSecondary} font-medium`}>
-                    {t("common.youSave")} {(pack.savings || 0).toLocaleString("fr-DZ")} DA ({Math.round(((pack.savings || 0) / pack.originalPrice) * 100)}%)
-                  </p>
-                  <p className={`${PACKS_TW_CLASSES.textSecondary} text-sm mt-1`}>
-                    {t("common.packValue")}: {pack.originalPrice.toLocaleString("fr-DZ")} DA
-                  </p>
-                </div>
+              <p className="text-green-600 font-semibold flex items-center gap-2">
+                <Package className="w-5 h-5" />
+                {pack.isAvailable ? t("common.availableInStock") : t("common.outOfStock")}
+              </p>
+              <p className="text-gray-600 flex items-center gap-2 mt-2">
+                <ShieldCheck className="w-5 h-5" />
+                {t("common.guarantee")}
+              </p>
+              {pack.validUntil && (
+                <p className="text-gray-600 flex items-center gap-2 mt-2">
+                  <Clock className="w-5 h-5" />
+                  {t("common.validUntil")}: {new Date(pack.validUntil).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
+                </p>
               )}
             </div>
+
+            <div className="flex items-center gap-4 mb-8">
+              <label htmlFor="quantity" className="text-lg font-semibold text-gray-800">
+                {t("common.quantity")}:
+              </label>
+              <input
+                type="number"
+                id="quantity"
+                min="1"
+                value={quantity}
+                onChange={(e) => setQuantity(Math.max(1, Number.parseInt(e.target.value) || 1))}
+                className="w-20 p-2 border border-gray-300 rounded-md text-center"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              <Button
+                className="flex-1"
+                onClick={handleAddToCart}
+                disabled={!pack.isAvailable}
+              >
+                <ShoppingCart className="w-5 h-5 mr-2" />
+                {t("common.addToCart")}
+              </Button>
+              <Button
+                variant="order"
+                className="flex-1"
+                onClick={handleOrderNow}
+                disabled={!pack.isAvailable}
+              >
+                {t("common.orderNow")}
+              </Button>
+            </div>
+
+            <Separator className="my-8" />
+
+            {/* Features */}
+            {pack.features && pack.features.length > 0 && (
+              <div className="mb-8">
+                <h3 className="text-xl font-bold text-gray-900 mb-4">{t("common.features")}</h3>
+                <ul className="list-disc list-inside space-y-2 text-gray-700">
+                  {pack.features.map((feature, index) => (
+                    <li key={`pack-feature-${feature}-${index}`}>{feature}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Savings Information */}
+            {pack.savings && pack.originalPrice > 0 && !hasActivePromotion && (
+              <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                <h3 className="text-lg font-semibold text-yellow-600 mb-2">{t("common.savings")}</h3>
+                <p className="text-yellow-700 font-medium">
+                  {t("common.youSave")} {(pack.savings || 0).toLocaleString("fr-DZ")} DA ({Math.round(((pack.savings || 0) / pack.originalPrice) * 100)}%)
+                </p>
+                <p className="text-yellow-700 text-sm mt-1">
+                  {t("common.packValue")}: {pack.originalPrice.toLocaleString("fr-DZ")} DA
+                </p>
+              </div>
+            )}
           </div>
         </motion.div>
 

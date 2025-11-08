@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import { useSearchParams } from "next/navigation"
+import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Search, Package, X, SlidersHorizontal, Gift } from "lucide-react"
+import { Package, X, SlidersHorizontal, Gift } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import ModernSearch from "@/components/layout/ModernSearch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
@@ -34,6 +34,7 @@ export default function ProductsPage() {
   const dispatch = useDispatch<AppDispatch>()
   const { t, i18n } = useTranslation()
   const searchParams = useSearchParams()
+  const router = useRouter()
   const { 
     items: products, 
     loading, 
@@ -49,12 +50,13 @@ export default function ProductsPage() {
   const { items: categories } = useSelector((state: RootState) => state.categories)
   const { items: promotions } = useSelector((state: RootState) => state.promotions)
 
-  const [searchTerm, setSearchTerm] = useState(filters.search)
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [isQuickPreviewOpen, setIsQuickPreviewOpen] = useState(false)
-  const [isSearching, setIsSearching] = useState(false)
   const [localCurrentPage, setLocalCurrentPage] = useState(1)
+  
+  // Get search term from Redux filters (synced by ModernSearch)
+  const searchTerm = filters.search
 
   const isRTL = i18n.language === "ar"
   
@@ -114,7 +116,12 @@ export default function ProductsPage() {
       dispatch(setFilters({ category: categoryParam }))
       setLocalCurrentPage(1)
     }
-  }, [searchParams, dispatch])
+  }, [searchParams, dispatch, filters.category])
+
+  // Reset page when search changes
+  useEffect(() => {
+    setLocalCurrentPage(1)
+  }, [searchTerm])
 
   // Filter and sort products
   const filteredAndSortedProducts = useMemo(() => {
@@ -181,18 +188,6 @@ export default function ProductsPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleSearch = (value: string) => {
-    setSearchTerm(value)
-    setIsSearching(true)
-    dispatch(setFilters({ search: value }))
-    setLocalCurrentPage(1) // Reset to first page
-    
-    // Simulate search delay for better UX
-    setTimeout(() => {
-      setIsSearching(false)
-    }, 300)
-  }
-
   const handleFilterChange = (key: string, value: any) => {
     dispatch(setFilters({ [key]: value }))
     setLocalCurrentPage(1) // Reset to first page
@@ -206,7 +201,6 @@ export default function ProductsPage() {
 
   const handleClearFilters = () => {
     dispatch(clearFilters())
-    setSearchTerm("")
     setLocalCurrentPage(1) // Reset to first page
     toast.success(t("common.success"))
   }
@@ -491,22 +485,9 @@ export default function ProductsPage() {
       <Card className="mb-8">
         <CardContent className="p-6">
           <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search */}
-            <div className="flex-1 relative">
-              {isSearching ? (
-                <LoadingSpinner size="sm" className={`absolute top-1/2 transform -translate-y-1/2 ${isRTL ? "right-3" : "left-3"}`} />
-              ) : (
-                <Search
-                  className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? "right-3" : "left-3"}`}
-                />
-              )}
-              <Input
-                placeholder={t("products.searchPlaceholder")}
-                value={searchTerm}
-                onChange={(e) => handleSearch(e.target.value)}
-                className={isRTL ? "pr-10" : "pl-10"}
-                disabled={isSearching}
-              />
+            {/* Modern Search */}
+            <div className="flex-1">
+              <ModernSearch isMobile={false} />
             </div>
 
             {/* Sort */}
@@ -556,7 +537,16 @@ export default function ProductsPage() {
               {searchTerm && (
                 <Badge variant="secondary" className="flex items-center gap-1">
                   "{searchTerm}"
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => handleSearch("")} />
+                  <X 
+                    className="h-3 w-3 cursor-pointer" 
+                    onClick={() => {
+                      dispatch(setFilters({ search: "" }))
+                      const currentParams = new URLSearchParams(searchParams.toString())
+                      currentParams.delete('search')
+                      const newParams = currentParams.toString()
+                      router.replace(newParams ? `/produits?${newParams}` : '/produits')
+                    }} 
+                  />
                 </Badge>
               )}
               {filters.inStock && (
@@ -584,14 +574,7 @@ export default function ProductsPage() {
 
         {/* Products Grid */}
         <div className="flex-1">
-          {isSearching ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="flex flex-col items-center space-y-4">
-                <LoadingSpinner size="lg" />
-                <p className="text-gray-600">{t("common.searching")}...</p>
-              </div>
-            </div>
-          ) : filteredAndSortedProducts.length === 0 ? (
+          {filteredAndSortedProducts.length === 0 ? (
             <EmptyState />
           ) : (
             <>

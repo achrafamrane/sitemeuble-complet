@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useSelector } from "react-redux"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import Link from "next/link"
 import Image from "next/image"
 import { useTranslation } from "react-i18next"
@@ -67,7 +67,6 @@ interface PromotionCardProps {
 }
 
 function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCardProps) {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const timeLeft = useCountdown(promotion.validUntil)
   // Filter out placeholder.svg and empty/null images
   const rawImages = promotion.productImages || (promotion.image ? [promotion.image] : [])
@@ -78,44 +77,19 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
     new Date() >= new Date(promotion.validFrom) && 
     new Date() <= new Date(promotion.validUntil)
 
-  // Auto-slide images
-  useEffect(() => {
-    if (images.length <= 1) return
-    
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prev) => (prev + 1) % images.length)
-    }, 4000) // Change image every 4 seconds
-
-    return () => clearInterval(interval)
-  }, [images.length])
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
-      whileHover={{ y: -8, scale: 1.02 }}
-      className="h-full"
-    >
+    <div className="h-full">
       <Link href={promotion.scope === "ALL_PACKS" ? `/packs?promotionId=${promotion.id}` : `/produits?promotionId=${promotion.id}`}>
-        <Card className="group cursor-pointer overflow-hidden border-0 shadow-lg hover:shadow-2xl transition-all duration-500 h-full flex flex-col bg-white">
+        <Card className="group cursor-pointer overflow-hidden border-0 shadow-lg hover:shadow-2xl transition-all duration-300 h-full flex flex-col bg-white">
           <div className="relative overflow-hidden bg-gradient-to-br from-yellow-50 via-orange-50 to-red-50">
-            {/* Large Discount Badge - Top Left with Animation */}
+            {/* Large Discount Badge - Top Left (no animation) */}
             {promotion.type === "PERCENTAGE" && (
-              <motion.div
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: index * 0.1 + 0.2, type: "spring", stiffness: 200 }}
-                className="absolute top-3 left-3 z-20"
-              >
-                <div className="relative">
-                  <div className="absolute inset-0 bg-red-500 blur-lg opacity-50 animate-pulse" />
-                  <Badge className="relative bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
-                    <Percent className="w-4 h-4 mr-1" />
-                    -{promotion.discount}%
-                  </Badge>
-                </div>
-              </motion.div>
+              <div className="absolute top-3 left-3 z-20">
+                <Badge className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
+                  <Percent className="w-4 h-4 mr-1" />
+                  -{promotion.discount}%
+                </Badge>
+              </div>
             )}
             {promotion.type === "FIXED" && (
               <Badge className="absolute top-3 left-3 z-20 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
@@ -128,21 +102,16 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
               </Badge>
             )}
 
-            {/* Status Badge - Top Right */}
+            {/* Status Badge - Top Right (no animation) */}
             <div className="absolute top-3 right-3 z-20">
               {isPromotionExpired ? (
                 <Badge variant="secondary" className="bg-gray-500 text-white">
                   {t("promotions.expired")}
                 </Badge>
               ) : isPromotionActive ? (
-                <motion.div
-                  animate={{ scale: [1, 1.1, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
-                  <Badge className="bg-green-500 text-white">
-                    {t("promotions.active")}
-                  </Badge>
-                </motion.div>
+                <Badge className="bg-green-500 text-white">
+                  {t("promotions.active")}
+                </Badge>
               ) : (
                 <Badge variant="secondary">
                   {t("promotions.comingSoon")}
@@ -150,51 +119,89 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
               )}
             </div>
 
-            {/* Image Slider */}
+            {/* Images Grid - Display all images without animation */}
             <div className="relative aspect-square overflow-hidden">
               {images.length > 0 ? (
                 <>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={currentImageIndex}
-                      initial={{ opacity: 0, x: 100 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -100 }}
-                      transition={{ duration: 0.5, ease: "easeInOut" }}
-                      className="absolute inset-0"
-                    >
-                      <Image
-                        src={images[currentImageIndex]}
-                        alt={promotion.name}
-                        fill
-                        className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                      />
-                    </motion.div>
-                  </AnimatePresence>
-                  
-                  {/* Image Indicators */}
-                  {images.length > 1 && (
-                    <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 z-10 flex gap-1.5">
-                      {images.map((_img: string, idx: number) => (
-                        <button
-                          key={idx}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            setCurrentImageIndex(idx)
-                          }}
-                          className={`h-1.5 rounded-full transition-all duration-300 ${
-                            idx === currentImageIndex
-                              ? "w-6 bg-white"
-                              : "w-1.5 bg-white/50 hover:bg-white/75"
-                          }`}
+                  {images.length === 1 ? (
+                    // Single image
+                    <Image
+                      src={images[0]}
+                      alt={promotion.name}
+                      fill
+                      className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                    />
+                  ) : images.length === 2 ? (
+                    // Two images - side by side
+                    <div className="grid grid-cols-2 h-full gap-0.5">
+                      {images.slice(0, 2).map((url, idx) => (
+                        <div key={idx} className="relative w-full h-full">
+                          <Image
+                            src={url}
+                            alt={`${promotion.name} - Image ${idx + 1}`}
+                            fill
+                            className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : images.length === 3 ? (
+                    // Three images - one large, two small
+                    <div className="grid grid-cols-2 h-full gap-0.5">
+                      <div className="relative row-span-2">
+                        <Image
+                          src={images[0]}
+                          alt={`${promotion.name} - Image 1`}
+                          fill
+                          className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
                         />
+                      </div>
+                      <div className="relative">
+                        <Image
+                          src={images[1]}
+                          alt={`${promotion.name} - Image 2`}
+                          fill
+                          className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                        />
+                      </div>
+                      <div className="relative">
+                        <Image
+                          src={images[2]}
+                          alt={`${promotion.name} - Image 3`}
+                          fill
+                          className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    // Four or more images - 2x2 grid (show first 4)
+                    <div className="grid grid-cols-2 h-full gap-0.5">
+                      {images.slice(0, 4).map((url, idx) => (
+                        <div key={idx} className="relative w-full h-full">
+                          {idx === 3 && images.length > 4 && (
+                            <div className="absolute inset-0 bg-black/50 z-10 flex items-center justify-center">
+                              <span className="text-white font-bold text-sm">+{images.length - 4}</span>
+                            </div>
+                          )}
+                          <Image
+                            src={url}
+                            alt={`${promotion.name} - Image ${idx + 1}`}
+                            fill
+                            className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                          />
+                        </div>
                       ))}
                     </div>
                   )}
 
                   {/* Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </>
               ) : (
                 /* Placeholder when no images available */
@@ -207,65 +214,37 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
               )}
             </div>
 
-            {/* Countdown Timer Overlay */}
+            {/* Countdown Timer Overlay (no animation) */}
             {!isPromotionExpired && isPromotionActive && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 + 0.3 }}
-                className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 z-10"
-              >
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 z-10">
                 <div className="flex items-center justify-center gap-2 text-white">
-                  <Clock className="w-4 h-4 animate-pulse" />
+                  <Clock className="w-4 h-4" />
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
                     {timeLeft.days > 0 && (
-                      <motion.span
-                        key={timeLeft.days}
-                        initial={{ scale: 1.2 }}
-                        animate={{ scale: 1 }}
-                        className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm"
-                      >
+                      <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
                         {timeLeft.days}j
-                      </motion.span>
+                      </span>
                     )}
-                    <motion.span
-                      key={`${timeLeft.hours}-${timeLeft.minutes}-${timeLeft.seconds}`}
-                      initial={{ scale: 1.2 }}
-                      animate={{ scale: 1 }}
-                      className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm"
-                    >
+                    <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
                       {String(timeLeft.hours).padStart(2, '0')}h
-                    </motion.span>
-                    <motion.span
-                      key={`${timeLeft.minutes}-${timeLeft.seconds}`}
-                      initial={{ scale: 1.2 }}
-                      animate={{ scale: 1 }}
-                      className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm"
-                    >
+                    </span>
+                    <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
                       {String(timeLeft.minutes).padStart(2, '0')}m
-                    </motion.span>
-                    <motion.span
-                      key={timeLeft.seconds}
-                      initial={{ scale: 1.3 }}
-                      animate={{ scale: 1 }}
-                      className="bg-red-500/90 px-2 py-1 rounded backdrop-blur-sm font-bold"
-                    >
+                    </span>
+                    <span className="bg-red-500/90 px-2 py-1 rounded backdrop-blur-sm font-bold">
                       {String(timeLeft.seconds).padStart(2, '0')}s
-                    </motion.span>
+                    </span>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             )}
           </div>
 
           <CardContent className="p-4 flex-1 flex flex-col">
             {/* Promotion Title */}
-            <motion.h3
-              whileHover={{ x: isRTL ? -2 : 2 }}
-              className="text-lg font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-yellow-600 transition-colors duration-200"
-            >
+            <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-yellow-600 transition-colors duration-200">
               {promotion.name}
-            </motion.h3>
+            </h3>
 
             {/* Description */}
             <p className="text-sm text-gray-600 mb-3 line-clamp-2 flex-1">
@@ -283,22 +262,17 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
             </div>
 
             {/* Action Button */}
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <Button 
+              size="sm" 
+              className="w-full bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-500 hover:to-orange-500 text-gray-900 font-bold shadow-md hover:shadow-lg transition-all duration-300"
             >
-              <Button 
-                size="sm" 
-                className="w-full bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-500 hover:to-orange-500 text-gray-900 font-bold shadow-md hover:shadow-lg transition-all duration-300"
-              >
-                <Gift className="w-4 h-4 mr-2" />
-                {promotion.scope === "ALL_PACKS" ? t("promotions.viewPacks") : t("promotions.viewProducts")}
-              </Button>
-            </motion.div>
+              <Gift className="w-4 h-4 mr-2" />
+              {promotion.scope === "ALL_PACKS" ? t("promotions.viewPacks") : t("promotions.viewProducts")}
+            </Button>
           </CardContent>
         </Card>
       </Link>
-    </motion.div>
+    </div>
   )
 }
 
