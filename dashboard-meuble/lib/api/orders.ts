@@ -289,4 +289,78 @@ export async function getConfirmedOrdersByWilaya(): Promise<Array<{
   }>>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/confirmed-by-wilaya`)
 }
 
+/**
+ * Download orders PDF by email
+ * Returns a blob that can be used to open in a new tab or download
+ */
+export async function downloadOrdersPdfByEmail(email: string): Promise<Blob> {
+  const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ORDERS}/pdf/email/${encodeURIComponent(email)}`
+  
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/pdf',
+    },
+  })
+
+  if (!response.ok) {
+    // Try to get error message from JSON, but PDF endpoints might return text/html
+    let errorMessage = `HTTP error ${response.status}`
+    try {
+      const contentType = response.headers.get('content-type')
+      if (contentType && contentType.includes('application/json')) {
+        const errorData = await response.json()
+        errorMessage = errorData.message || errorMessage
+      } else {
+        const errorText = await response.text()
+        if (errorText) {
+          errorMessage = errorText.substring(0, 200) // Limit error message length
+        }
+      }
+    } catch {
+      // If we can't parse the error, use the default message
+    }
+    throw new Error(errorMessage)
+  }
+
+  return await response.blob()
+}
+
+/**
+ * Download orders PDF by phone
+ * Returns a blob that can be used to open in a new tab or download
+ */
+export async function downloadOrdersPdfByPhone(phone: string): Promise<Blob> {
+  const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ORDERS}/pdf/phone/${encodeURIComponent(phone)}`
+  
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/pdf',
+    },
+  })
+
+  if (!response.ok) {
+    // Try to get error message from JSON, but PDF endpoints might return text/html
+    let errorMessage = `HTTP error ${response.status}`
+    try {
+      const contentType = response.headers.get('content-type')
+      if (contentType && contentType.includes('application/json')) {
+        const errorData = await response.json()
+        errorMessage = errorData.message || errorMessage
+      } else {
+        const errorText = await response.text()
+        if (errorText) {
+          errorMessage = errorText.substring(0, 200) // Limit error message length
+        }
+      }
+    } catch {
+      // If we can't parse the error, use the default message
+    }
+    throw new Error(errorMessage)
+  }
+
+  return await response.blob()
+}
+
 

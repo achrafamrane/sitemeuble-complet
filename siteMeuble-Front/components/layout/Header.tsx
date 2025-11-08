@@ -49,6 +49,7 @@ export default function Header() {
     { name: t("navigation.promotions"), href: "/promotions" },
     { name: t("navigation.packs"), href: "/packs" },
     { name: t("navigation.orders"), href: "/commandes" },
+    { name: t("navigation.contact"), href: "/contact" },
   ]
 
   return (

@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { downloadOrdersPdfByEmail, downloadOrdersPdfByPhone } from "@/lib/api/orders"
 
 export default function OrdersPage() {
   const dispatch = useAppDispatch()
@@ -55,6 +56,7 @@ export default function OrdersPage() {
   const [orderToDelete, setOrderToDelete] = useState<string | null>(null)
   const [today, setToday] = useState("")
   const [thisMonth, setThisMonth] = useState("")
+  const [loadingPdf, setLoadingPdf] = useState<{ type: 'email' | 'phone'; value: string } | null>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -207,6 +209,78 @@ export default function OrdersPage() {
       title: "Export réussi",
       description: "Les commandes ont été exportées en CSV.",
     })
+  }
+
+  const handleDownloadPdfByEmail = async (email: string) => {
+    if (!email) {
+      toast({
+        title: "Erreur",
+        description: "Email non disponible pour cette commande.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setLoadingPdf({ type: 'email', value: email })
+    try {
+      const blob = await downloadOrdersPdfByEmail(email)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `commandes_${email}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast({
+        title: "PDF téléchargé",
+        description: "Le PDF des commandes a été téléchargé.",
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error?.message || "Impossible de générer le PDF.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingPdf(null)
+    }
+  }
+
+  const handleDownloadPdfByPhone = async (phone: string) => {
+    if (!phone) {
+      toast({
+        title: "Erreur",
+        description: "Téléphone non disponible pour cette commande.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setLoadingPdf({ type: 'phone', value: phone })
+    try {
+      const blob = await downloadOrdersPdfByPhone(phone)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `commandes_${phone}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast({
+        title: "PDF téléchargé",
+        description: "Le PDF des commandes a été téléchargé.",
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error?.message || "Impossible de générer le PDF.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingPdf(null)
+    }
   }
 
   const getStatusBadge = (status: Order["status"]) => {
@@ -465,9 +539,42 @@ export default function OrdersPage() {
                             size="icon" 
                             onClick={() => setSelectedOrder(String(order.id))}
                             className="h-9 w-9 rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:text-blue-400 transition-all"
+                            title="Voir les détails"
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
+                          {order.deliveryEmail && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDownloadPdfByEmail(order.deliveryEmail)}
+                              disabled={loadingPdf?.type === 'email' && loadingPdf?.value === order.deliveryEmail}
+                              className="h-9 w-9 rounded-lg hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-950 dark:hover:text-green-400 transition-all"
+                              title={`Télécharger PDF de toutes les commandes pour ${order.deliveryEmail}`}
+                            >
+                              {loadingPdf?.type === 'email' && loadingPdf?.value === order.deliveryEmail ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Download className="h-4 w-4" />
+                              )}
+                            </Button>
+                          )}
+                          {order.deliveryTelephone && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDownloadPdfByPhone(order.deliveryTelephone)}
+                              disabled={loadingPdf?.type === 'phone' && loadingPdf?.value === order.deliveryTelephone}
+                              className="h-9 w-9 rounded-lg hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-950 dark:hover:text-green-400 transition-all"
+                              title={`Télécharger PDF de toutes les commandes pour ${order.deliveryTelephone}`}
+                            >
+                              {loadingPdf?.type === 'phone' && loadingPdf?.value === order.deliveryTelephone ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Download className="h-4 w-4" />
+                              )}
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -476,6 +583,7 @@ export default function OrdersPage() {
                               setIsDeleteDialogOpen(true)
                             }}
                             className="h-9 w-9 rounded-lg hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition-all"
+                            title="Supprimer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

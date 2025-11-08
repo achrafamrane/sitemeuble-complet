@@ -23,6 +23,7 @@ export default function Footer() {
     { name: t("navigation.promotions"), href: "/promotions" },
     { name: t("navigation.packs"), href: "/packs" },
     { name: t("navigation.orders"), href: "/commandes" },
+    { name: t("navigation.contact"), href: "/contact" },
   ]
 
   return (
@@ -92,7 +93,7 @@ export default function Footer() {
           {/* Contact Information */}
           <div>
             <h3 className="text-lg font-semibold mb-6 text-yellow-400">
-              {isRTL ? "معلومات الاتصال" : "Contact"}
+              {t("contact.contactInfo")}
             </h3>
             {loading ? (
               <div className="space-y-4">
