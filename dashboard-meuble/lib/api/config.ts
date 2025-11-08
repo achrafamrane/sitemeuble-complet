@@ -40,31 +40,51 @@ export class ApiError extends Error {
 }
 
 /**
- * Generic fetch wrapper with error handling
+ * Generic fetch wrapper with error handling and timeout support
  */
 export async function apiFetch<T>(
   endpoint: string,
-  options?: RequestInit
+  options?: RequestInit & { timeout?: number }
 ): Promise<T> {
   const url = `${API_CONFIG.BASE_URL}${endpoint}`
+  const timeout = options?.timeout ?? API_CONFIG.TIMEOUT
   
   const defaultHeaders = {
     'Content-Type': 'application/json',
   }
 
+  // Create AbortController for timeout
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeout)
+
   try {
     const response = await fetch(url, {
       ...options,
+      signal: controller.signal,
       headers: {
         ...defaultHeaders,
         ...options?.headers,
       },
     })
 
+    clearTimeout(timeoutId)
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
+      let errorData: any = {}
+      try {
+        const contentType = response.headers.get('content-type')
+        if (contentType && contentType.includes('application/json')) {
+          errorData = await response.json()
+        } else {
+          const text = await response.text()
+          errorData = { message: text || `HTTP error ${response.status}` }
+        }
+      } catch {
+        errorData = { message: `HTTP error ${response.status}` }
+      }
+      
       throw new ApiError(
-        errorData.message || `HTTP error ${response.status}`,
+        errorData.message || errorData.error || `HTTP error ${response.status}`,
         response.status,
         errorData
       )
@@ -77,11 +97,33 @@ export async function apiFetch<T>(
 
     return await response.json()
   } catch (error) {
+    clearTimeout(timeoutId)
+    
     if (error instanceof ApiError) {
       throw error
     }
+    
+    // Handle AbortError (timeout)
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new ApiError(
+        `Request timeout after ${timeout}ms`,
+        408,
+        { timeout: true }
+      )
+    }
+    
+    // Handle network errors
+    if (error instanceof TypeError && error.message === 'Failed to fetch') {
+      throw new ApiError(
+        'Network error: Unable to connect to server. Please check your connection.',
+        0,
+        { networkError: true }
+      )
+    }
+    
     throw new ApiError(
-      error instanceof Error ? error.message : 'Network error occurred'
+      error instanceof Error ? error.message : 'Unknown error occurred',
+      0
     )
   }
 }

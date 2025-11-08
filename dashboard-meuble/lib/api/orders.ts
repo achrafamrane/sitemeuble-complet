@@ -77,12 +77,18 @@ export interface OrdersQueryParams {
 export async function getAllOrders(params: OrdersQueryParams = {}): Promise<OrdersPageResponse> {
   const queryParams = new URLSearchParams()
   
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
-  if (params.search !== undefined && params.search.trim() !== '') queryParams.append('search', params.search.trim())
-  if (params.status !== undefined && params.status !== 'all') queryParams.append('status', params.status)
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 10).toString())
+  
+  if (params.search !== undefined && params.search.trim() !== '') {
+    queryParams.append('search', params.search.trim())
+  }
+  if (params.status !== undefined && params.status !== 'all') {
+    queryParams.append('status', params.status)
+  }
 
-  const endpoint = `${API_CONFIG.ENDPOINTS.ORDERS}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
+  const endpoint = `${API_CONFIG.ENDPOINTS.ORDERS}?${queryParams.toString()}`
   return apiFetch<OrdersPageResponse>(endpoint)
 }
 
@@ -98,8 +104,9 @@ export async function getOrderById(id: number): Promise<OrderDTO> {
  */
 export async function getOrdersByEmail(email: string, params: { page?: number; size?: number } = {}): Promise<OrdersPageResponse> {
   const queryParams = new URLSearchParams()
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 5).toString())
   
   return apiFetch<OrdersPageResponse>(`${API_CONFIG.ENDPOINTS.ORDERS}/email/${encodeURIComponent(email)}?${queryParams.toString()}`)
 }
@@ -109,8 +116,9 @@ export async function getOrdersByEmail(email: string, params: { page?: number; s
  */
 export async function getOrdersByPhone(phone: string, params: { page?: number; size?: number } = {}): Promise<OrdersPageResponse> {
   const queryParams = new URLSearchParams()
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 5).toString())
   
   return apiFetch<OrdersPageResponse>(`${API_CONFIG.ENDPOINTS.ORDERS}/phone/${encodeURIComponent(phone)}?${queryParams.toString()}`)
 }
@@ -120,8 +128,9 @@ export async function getOrdersByPhone(phone: string, params: { page?: number; s
  */
 export async function getOrdersByStatus(status: string, params: { page?: number; size?: number } = {}): Promise<OrdersPageResponse> {
   const queryParams = new URLSearchParams()
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 10).toString())
   
   return apiFetch<OrdersPageResponse>(`${API_CONFIG.ENDPOINTS.ORDERS}/status/${status}?${queryParams.toString()}`)
 }

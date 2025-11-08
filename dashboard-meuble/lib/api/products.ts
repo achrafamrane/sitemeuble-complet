@@ -70,8 +70,10 @@ export interface ProductsQueryParams {
 export async function getAllProducts(params: ProductsQueryParams = {}): Promise<ProductsPageResponse> {
   const queryParams = new URLSearchParams()
   
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 10).toString())
+  
   if (params.sortBy) queryParams.append('sortBy', params.sortBy)
   if (params.sortDir) queryParams.append('sortDir', params.sortDir)
   if (params.search) queryParams.append('search', params.search)
@@ -80,7 +82,7 @@ export async function getAllProducts(params: ProductsQueryParams = {}): Promise<
   if (params.maxPrice !== undefined) queryParams.append('maxPrice', params.maxPrice.toString())
   if (params.inStock !== undefined) queryParams.append('inStock', params.inStock.toString())
 
-  const endpoint = `${API_CONFIG.ENDPOINTS.PRODUCTS}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
+  const endpoint = `${API_CONFIG.ENDPOINTS.PRODUCTS}?${queryParams.toString()}`
   return apiFetch<ProductsPageResponse>(endpoint)
 }
 
@@ -90,12 +92,14 @@ export async function getAllProducts(params: ProductsQueryParams = {}): Promise<
 export async function getActiveProducts(params: ProductsQueryParams = {}): Promise<ProductsPageResponse> {
   const queryParams = new URLSearchParams()
   
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 10).toString())
+  
   if (params.sortBy) queryParams.append('sortBy', params.sortBy)
   if (params.sortDir) queryParams.append('sortDir', params.sortDir)
 
-  const endpoint = `${API_CONFIG.ENDPOINTS.PRODUCTS}/active${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
+  const endpoint = `${API_CONFIG.ENDPOINTS.PRODUCTS}/active?${queryParams.toString()}`
   return apiFetch<ProductsPageResponse>(endpoint)
 }
 
@@ -150,8 +154,10 @@ export async function toggleProductStatus(id: number): Promise<ProductDTO> {
 export async function searchProducts(params: ProductsQueryParams = {}): Promise<ProductsPageResponse> {
   const queryParams = new URLSearchParams()
   
-  if (params.page !== undefined) queryParams.append('page', params.page.toString())
-  if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  // Always include page and size with defaults if not provided
+  queryParams.append('page', (params.page ?? 0).toString())
+  queryParams.append('size', (params.size ?? 10).toString())
+  
   if (params.search) queryParams.append('search', params.search)
   if (params.category) queryParams.append('category', params.category)
   if (params.minPrice !== undefined) queryParams.append('minPrice', params.minPrice.toString())
