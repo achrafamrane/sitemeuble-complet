@@ -427,115 +427,83 @@ export default function DashboardPage() {
         </StatCard>
       </div>
 
-      {/* Confirmed Orders by Wilaya */}
-      {ordersByWilayaData.length > 0 && (
-        <StatCard
-          title="Commandes Confirmées par Wilaya"
-          value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
-          icon={ShoppingCart}
-          description={`Top ${ordersByWilayaData.length} wilayas`}
-          gradient="from-emerald-500 via-teal-600 to-cyan-600"
-        >
-          <div className="h-[320px] mt-4">
-            <ChartContainer
-              config={{
-                count: {
-                  label: "Commandes",
-                  color: "hsl(160, 84%, 39%)",
-                },
-              }}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart 
-                  data={ordersByWilayaData} 
-                  layout="vertical"
-                  margin={{ top: 5, right: 15, left: 100, bottom: 45 }}
-                >
-                  <defs>
-                    <linearGradient id="wilayaGradient" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="hsl(160, 84%, 39%)" stopOpacity={0.95}/>
-                      <stop offset="50%" stopColor="hsl(173, 80%, 40%)" stopOpacity={0.85}/>
-                      <stop offset="100%" stopColor="hsl(188, 94%, 43%)" stopOpacity={0.75}/>
-                    </linearGradient>
-                    <filter id="wilayaShadow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
-                      <feOffset dx="2" dy="0" result="offsetblur"/>
-                      <feComponentTransfer>
-                        <feFuncA type="linear" slope="0.3"/>
-                      </feComponentTransfer>
-                      <feMerge>
-                        <feMergeNode/>
-                        <feMergeNode in="SourceGraphic"/>
-                      </feMerge>
-                    </filter>
-                  </defs>
-                  <XAxis 
-                    type="number"
-                    tick={{ 
-                      fill: 'hsl(215, 16%, 47%)', 
-                      fontSize: 11, 
-                      fontWeight: 500 
-                    }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={60}
-                  />
-                  <YAxis 
-                    type="category"
-                    dataKey="wilaya"
-                    tick={{ 
-                      fill: 'hsl(222, 47%, 11%)', 
-                      fontSize: 11, 
-                      fontWeight: 600,
-                      fontFamily: 'system-ui, sans-serif'
-                    }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={95}
-                    interval={0}
-                  />
-                  <ChartTooltip 
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const value = Number(payload[0].value) || 0
-                        return (
-                          <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
-                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                              {payload[0].payload.wilaya}
-                            </p>
-                            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                              {value.toLocaleString('fr-FR')} commande{value > 1 ? 's' : ''} confirmée{value > 1 ? 's' : ''}
-                            </p>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar 
-                    dataKey="count" 
-                    fill="url(#wilayaGradient)" 
-                    radius={[0, 10, 10, 0]}
-                    stroke="hsl(160, 84%, 39%)"
-                    strokeWidth={1.5}
-                    filter="url(#wilayaShadow)"
-                  >
-                    {ordersByWilayaData.map((entry, index) => (
-                      <Cell 
-                        key={`wilaya-cell-${index}`} 
-                        fill="url(#wilayaGradient)"
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </div>
-        </StatCard>
-      )}
-
-      {/* Regional Stats */}
+      {/* Confirmed Orders by Wilaya - In grid with Regional Stats */}
       <div className="grid gap-6 md:grid-cols-2">
+        {ordersByWilayaData.length > 0 && (
+          <StatCard
+            title="Commandes Confirmées par Wilaya"
+            value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
+            icon={ShoppingCart}
+            description={`Top ${ordersByWilayaData.length} wilayas`}
+            gradient="from-blue-500 via-indigo-600 to-purple-600"
+          >
+            <div className="h-[280px] mt-4 relative">
+              <ChartContainer
+                config={{
+                  count: {
+                    label: "Commandes",
+                    color: "hsl(262, 83%, 58%)",
+                  },
+                }}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart 
+                    data={ordersByWilayaData} 
+                    layout="vertical"
+                    margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
+                  >
+                    <defs>
+                      <linearGradient id="wilayaGradient" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="hsl(262, 83%, 58%)" stopOpacity={0.9}/>
+                        <stop offset="100%" stopColor="hsl(271, 91%, 65%)" stopOpacity={0.9}/>
+                      </linearGradient>
+                    </defs>
+                    <XAxis 
+                      type="number"
+                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis 
+                      dataKey="wilaya" 
+                      type="category" 
+                      width={150}
+                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                      axisLine={false}
+                      tickLine={false}
+                      interval={0}
+                    />
+                    <ChartTooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          return (
+                            <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
+                              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                {payload[0].payload.wilaya}
+                              </p>
+                              <p className="text-sm font-bold text-violet-600 dark:text-violet-400">
+                                {Number(payload[0].value).toLocaleString('fr-FR')} commandes
+                              </p>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Bar 
+                      dataKey="count" 
+                      fill="url(#wilayaGradient)" 
+                      radius={[0, 8, 8, 0]}
+                      stroke="hsl(262, 83%, 58%)"
+                      strokeWidth={1}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartContainer>
+            </div>
+          </StatCard>
+        )}
+
         <StatCard
           title="Livraisons par Région"
           value={deliveriesByRegionData.reduce((sum, d) => sum + d.total, 0)}
@@ -655,8 +623,8 @@ export default function DashboardPage() {
         </StatCard>
       </div>
 
-      {/* Top Selling Packs - Separate Row */}
-      <div className="grid gap-6">
+      {/* Top Selling Packs and Top Wilayas - Same Row */}
+      <div className="grid gap-6 md:grid-cols-2">
         <StatCard
           title="Packs les Plus Vendus"
           value={topPacks[0]?.sales || 0}
@@ -729,6 +697,89 @@ export default function DashboardPage() {
             </ChartContainer>
           </div>
         </StatCard>
+
+        {ordersByWilayaData.length > 0 && (
+          <StatCard
+            title="Wilayas les Plus Commandées"
+            value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
+            icon={Truck}
+            description={`Top ${ordersByWilayaData.length} wilayas`}
+            gradient="from-orange-500 via-red-600 to-rose-600"
+          >
+            <div className="h-[280px] mt-4 relative">
+              <ChartContainer
+                config={{
+                  count: {
+                    label: "Commandes",
+                    color: "hsl(0, 84%, 60%)",
+                  },
+                }}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart 
+                    data={ordersByWilayaData}
+                    margin={{ top: 10, right: 15, left: 5, bottom: 50 }}
+                  >
+                    <defs>
+                      <linearGradient id="wilayaLineGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(0, 84%, 60%)" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(0, 84%, 60%)" stopOpacity={0.05}/>
+                      </linearGradient>
+                    </defs>
+                    <XAxis 
+                      dataKey="wilaya"
+                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                      axisLine={false}
+                      tickLine={false}
+                      angle={-45}
+                      textAnchor="end"
+                      height={70}
+                      interval={0}
+                    />
+                    <YAxis 
+                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={60}
+                    />
+                    <ChartTooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          return (
+                            <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
+                              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                                {payload[0].payload.wilaya}
+                              </p>
+                              <p className="text-sm font-bold text-orange-600 dark:text-orange-400">
+                                {Number(payload[0].value).toLocaleString('fr-FR')} commandes
+                              </p>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="count" 
+                      stroke="hsl(0, 84%, 60%)" 
+                      strokeWidth={3}
+                      fill="url(#wilayaLineGradient)"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="count" 
+                      stroke="hsl(0, 84%, 60%)" 
+                      strokeWidth={3}
+                      dot={{ fill: 'hsl(0, 84%, 60%)', strokeWidth: 2, r: 5, opacity: 0.8 }}
+                      activeDot={{ r: 7, stroke: 'hsl(0, 84%, 60%)', strokeWidth: 3, fill: 'white', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </ChartContainer>
+            </div>
+          </StatCard>
+        )}
       </div>
     </div>
   )
