@@ -203,7 +203,8 @@ public class OrderService {
         long confirmedOrdersThisYear = orderRepository.countConfirmedOrdersThisYear(Order.OrderStatus.CONFIRMED, startOfThisYear, endOfThisYear);
         long confirmedOrdersLastYear = orderRepository.countConfirmedOrdersLastYear(Order.OrderStatus.CONFIRMED, startOfLastYear, endOfLastYear);
         
-        BigDecimal revenue = orderRepository.sumRevenueThisYear(startOfThisYear, endOfThisYear);
+        // Get revenue from confirmed orders only
+        BigDecimal revenue = orderRepository.sumConfirmedRevenueThisYear(Order.OrderStatus.CONFIRMED, startOfThisYear, endOfThisYear);
         
         // Calculate trend percentage comparing confirmed orders this year vs last year
         double trendPercentage = 0.0;
@@ -263,6 +264,184 @@ public class OrderService {
             "Juil", "Août", "Sep", "Oct", "Nov", "Déc"
         };
         return monthNames[month - 1];
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getDeliveriesByRegion() {
+        List<Map<String, Object>> deliveriesByRegion = new java.util.ArrayList<>();
+        
+        // Get orders count by region from repository
+        List<Object[]> results = orderRepository.countOrdersByRegion();
+        
+        // Convert results to list of maps
+        for (Object[] result : results) {
+            Region region = (Region) result[0];
+            Long count = (Long) result[1];
+            
+            Map<String, Object> regionData = new HashMap<>();
+            regionData.put("region", region.getDisplayName());
+            regionData.put("total", count != null ? count : 0L);
+            
+            deliveriesByRegion.add(regionData);
+        }
+        
+        // If no deliveries found, return empty list with all regions initialized to 0
+        if (deliveriesByRegion.isEmpty()) {
+            for (Region region : Region.values()) {
+                Map<String, Object> regionData = new HashMap<>();
+                regionData.put("region", region.getDisplayName());
+                regionData.put("total", 0L);
+                deliveriesByRegion.add(regionData);
+            }
+        }
+        
+        return deliveriesByRegion;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getWeeklyOrdersStatistics() {
+        List<Map<String, Object>> weeklyOrders = new java.util.ArrayList<>();
+        
+        LocalDateTime now = LocalDateTime.now();
+        java.time.LocalDate today = now.toLocalDate();
+        java.time.LocalDate startDate = today.minusDays(6); // Last 7 days including today
+        
+        System.out.println("📊 Weekly Orders Statistics - Start Date: " + startDate + ", Today: " + today);
+        
+        // Get orders count by day from repository (using start of day at 00:00:00)
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        System.out.println("📊 Query startDateTime: " + startDateTime);
+        
+        List<Object[]> results = orderRepository.countOrdersByDay(startDateTime);
+        
+        System.out.println("📊 Found " + results.size() + " days with orders in database");
+        
+        // Create a map of date to count for quick lookup
+        Map<java.time.LocalDate, Long> ordersByDate = new HashMap<>();
+        for (Object[] result : results) {
+            try {
+                java.time.LocalDate date = null;
+                Object dateObj = result[0];
+                
+                // Handle different date types from PostgreSQL
+                if (dateObj instanceof java.sql.Date) {
+                    date = ((java.sql.Date) dateObj).toLocalDate();
+                } else if (dateObj instanceof java.sql.Timestamp) {
+                    date = ((java.sql.Timestamp) dateObj).toLocalDateTime().toLocalDate();
+                } else if (dateObj instanceof java.util.Date) {
+                    date = ((java.util.Date) dateObj).toInstant()
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDate();
+                } else if (dateObj instanceof java.time.LocalDate) {
+                    date = (java.time.LocalDate) dateObj;
+                } else if (dateObj instanceof String) {
+                    // PostgreSQL might return date as string
+                    date = java.time.LocalDate.parse((String) dateObj);
+                } else {
+                    // Try to parse as string as last resort
+                    String dateStr = dateObj.toString();
+                    // Handle format like "2024-01-15" or "2024-01-15 00:00:00"
+                    if (dateStr.contains(" ")) {
+                        dateStr = dateStr.split(" ")[0];
+                    }
+                    date = java.time.LocalDate.parse(dateStr);
+                }
+                
+                Long count = null;
+                if (result[1] instanceof Number) {
+                    count = ((Number) result[1]).longValue();
+                } else {
+                    count = Long.parseLong(result[1].toString());
+                }
+                
+                ordersByDate.put(date, count != null ? count : 0L);
+                System.out.println("📅 Date: " + date + " - Orders: " + count);
+            } catch (Exception e) {
+                // Skip invalid entries but log the error
+                System.err.println("❌ Error parsing date/count - Row: [" + result[0] + ", " + result[1] + "]");
+                System.err.println("   Error: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+        
+        // Also get total orders count for debugging
+        long totalOrdersInRange = orderRepository.findAll().stream()
+            .filter(order -> {
+                if (order.getCreatedAt() == null) return false;
+                java.time.LocalDate orderDate = order.getCreatedAt().toLocalDate();
+                return !orderDate.isBefore(startDate) && !orderDate.isAfter(today);
+            })
+            .count();
+        System.out.println("📊 Total orders in date range (all statuses): " + totalOrdersInRange);
+        
+        // Generate data for last 7 days (from 6 days ago to today)
+        String[] dayNames = {"Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"};
+        for (int i = 6; i >= 0; i--) {
+            java.time.LocalDate date = today.minusDays(i);
+            Long count = ordersByDate.getOrDefault(date, 0L);
+            // Get day of week (1=Monday, 7=Sunday)
+            int dayOfWeekValue = date.getDayOfWeek().getValue();
+            // Convert to array index (0=Sunday, 1=Monday, ..., 6=Saturday)
+            // getValue() returns 1-7 (Monday-Sunday), we need 0-6 (Sunday-Saturday)
+            int dayIndex = (dayOfWeekValue == 7) ? 0 : dayOfWeekValue;
+            String dayName = dayNames[dayIndex];
+            
+            Map<String, Object> dayData = new HashMap<>();
+            dayData.put("day", dayName);
+            dayData.put("orders", count);
+            dayData.put("date", date.toString());
+            
+            weeklyOrders.add(dayData);
+            System.out.println("✅ Added: " + dayName + " (" + date + ") - " + count + " orders");
+        }
+        
+        long totalWeeklyOrders = weeklyOrders.stream()
+            .mapToLong(d -> ((Number) d.get("orders")).longValue())
+            .sum();
+        System.out.println("📊 Total weekly orders returned: " + totalWeeklyOrders);
+        
+        return weeklyOrders;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getConfirmedOrdersByWilaya() {
+        List<Map<String, Object>> ordersByWilaya = new java.util.ArrayList<>();
+        
+        System.out.println("📊 Getting confirmed orders by wilaya...");
+        
+        // Get confirmed orders count by wilaya from repository
+        List<Object[]> results = orderRepository.countConfirmedOrdersByWilaya(Order.OrderStatus.CONFIRMED);
+        
+        System.out.println("📊 Found " + results.size() + " wilayas with confirmed orders");
+        
+        // Convert results to map
+        for (Object[] result : results) {
+            try {
+                String wilayaName = (String) result[0];
+                Long count = ((Number) result[1]).longValue();
+                
+                Map<String, Object> wilayaData = new HashMap<>();
+                wilayaData.put("wilaya", wilayaName != null ? wilayaName : "Inconnu");
+                wilayaData.put("count", count != null ? count : 0L);
+                
+                ordersByWilaya.add(wilayaData);
+                System.out.println("📅 Wilaya: " + wilayaName + " - Confirmed Orders: " + count);
+            } catch (Exception e) {
+                System.err.println("❌ Error parsing wilaya data: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+        
+        // Sort by count descending
+        ordersByWilaya.sort((a, b) -> {
+            Long countA = ((Number) a.get("count")).longValue();
+            Long countB = ((Number) b.get("count")).longValue();
+            return countB.compareTo(countA);
+        });
+        
+        System.out.println("📊 Total wilayas with confirmed orders: " + ordersByWilaya.size());
+        
+        return ordersByWilaya;
     }
     
     public Order createOrder(Order order) {

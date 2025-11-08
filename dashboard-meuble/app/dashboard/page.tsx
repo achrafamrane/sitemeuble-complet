@@ -1,12 +1,13 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { fetchActivePromotionsCount } from "@/lib/features/promotions/promotionsSlice"
 import { fetchProductsStatistics, fetchTopSellingProducts } from "@/lib/features/products/productsSlice"
-import { fetchTodayOrdersStatistics, fetchMonthOrdersStatistics, fetchYearOrdersStatistics, fetchMonthlySales } from "@/lib/features/orders/ordersSlice"
+import { fetchTodayOrdersStatistics, fetchMonthOrdersStatistics, fetchYearOrdersStatistics, fetchMonthlySales, fetchDeliveriesByRegion, fetchWeeklyOrdersStatistics, fetchConfirmedOrdersByWilaya } from "@/lib/features/orders/ordersSlice"
+import { fetchTopSellingPacks } from "@/lib/features/packs/packsSlice"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModernCard, StatCard, ModuleHeader } from "@/components/ui/modern-card"
-import { Package, FolderTree, ShoppingCart, Truck, Tag, TrendingUp, Loader2, LayoutDashboard, DollarSign, Calendar, Award, Crown } from "lucide-react"
+import { Package, FolderTree, ShoppingCart, Truck, Tag, TrendingUp, Loader2, LayoutDashboard, DollarSign, Calendar, Award, Crown, Box } from "lucide-react"
 import { moduleColors } from "@/lib/moduleColors"
 import {
   Bar,
@@ -28,7 +29,6 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 export default function DashboardPage() {
   const dispatch = useAppDispatch()
   const categories = useAppSelector((state) => state.categories.items)
-  const deliveries = useAppSelector((state) => state.deliveries.items)
   const activePromotionsCount = useAppSelector((state) => state.promotions.activeCount)
   const productsStatistics = useAppSelector((state) => state.products.statistics)
   const topSellingProducts = useAppSelector((state) => state.products.topSelling)
@@ -36,6 +36,10 @@ export default function DashboardPage() {
   const monthOrdersStatistics = useAppSelector((state) => state.orders.monthStatistics)
   const yearOrdersStatistics = useAppSelector((state) => state.orders.yearStatistics)
   const monthlySales = useAppSelector((state) => state.orders.monthlySales)
+  const deliveriesByRegion = useAppSelector((state) => state.orders.deliveriesByRegion)
+  const weeklyOrders = useAppSelector((state) => state.orders.weeklyOrders)
+  const confirmedOrdersByWilaya = useAppSelector((state) => state.orders.confirmedOrdersByWilaya)
+  const topSellingPacks = useAppSelector((state) => state.packs.topSelling)
 
   // Format exact amount for display
   const formatExactAmount = (amount: number): string => {
@@ -65,6 +69,10 @@ export default function DashboardPage() {
     dispatch(fetchMonthOrdersStatistics())
     dispatch(fetchYearOrdersStatistics())
     dispatch(fetchMonthlySales(10))
+    dispatch(fetchDeliveriesByRegion())
+    dispatch(fetchWeeklyOrdersStatistics())
+    dispatch(fetchConfirmedOrdersByWilaya())
+    dispatch(fetchTopSellingPacks(4))
   }, [dispatch])
 
   // Calculate stats
@@ -103,27 +111,65 @@ export default function DashboardPage() {
     sales: item.sales,
   })) || []
 
-  // Orders by day (last 7 days)
-  const ordersByDay = [
-    { day: "Lun", orders: 5 },
-    { day: "Mar", orders: 8 },
-    { day: "Mer", orders: 6 },
-    { day: "Jeu", orders: 10 },
-    { day: "Ven", orders: 7 },
-    { day: "Sam", orders: 12 },
-    { day: "Dim", orders: totalOrdersToday },
-  ]
+  // Orders by day (last 7 days) from backend
+  const ordersByDay = useMemo(() => {
+    if (weeklyOrders && weeklyOrders.length > 0) {
+      console.log('📊 Weekly orders from backend:', weeklyOrders)
+      const mapped = weeklyOrders.map((item) => ({
+        day: item.day,
+        orders: Number(item.orders) || 0,
+      }))
+      console.log('📊 Mapped orders by day:', mapped)
+      const total = mapped.reduce((sum, d) => sum + d.orders, 0)
+      console.log('📊 Total orders in week:', total)
+      return mapped
+    } else {
+      console.log('⚠️ No weekly orders data, using default empty array')
+      return [
+        { day: "Dim", orders: 0 },
+        { day: "Lun", orders: 0 },
+        { day: "Mar", orders: 0 },
+        { day: "Mer", orders: 0 },
+        { day: "Jeu", orders: 0 },
+        { day: "Ven", orders: 0 },
+        { day: "Sam", orders: 0 },
+      ]
+    }
+  }, [weeklyOrders])
 
-  // Deliveries by region
-  const deliveriesByRegion = deliveries.map((d) => ({
+  // Deliveries by region from backend
+  const deliveriesByRegionData = deliveriesByRegion?.map((d) => ({
     region: d.region,
     total: d.total,
-  }))
+  })) || []
+
+  // Confirmed orders by wilaya from backend
+  const ordersByWilayaData = useMemo(() => {
+    if (confirmedOrdersByWilaya && confirmedOrdersByWilaya.length > 0) {
+      console.log('📊 Confirmed orders by wilaya from backend:', confirmedOrdersByWilaya)
+      // Limit to top 10 wilayas for better visualization
+      const topWilayas = confirmedOrdersByWilaya.slice(0, 10).map((item) => ({
+        wilaya: item.wilaya,
+        count: Number(item.count) || 0,
+      }))
+      console.log('📊 Top wilayas with confirmed orders:', topWilayas)
+      return topWilayas
+    } else {
+      console.log('⚠️ No confirmed orders by wilaya data')
+      return []
+    }
+  }, [confirmedOrdersByWilaya])
 
   // Top products from backend
   const topProducts = topSellingProducts?.map((product) => ({
     name: product.name,
     sales: product.sales,
+  })) || []
+
+  // Top packs from backend
+  const topPacks = topSellingPacks?.map((pack) => ({
+    name: pack.name,
+    sales: pack.sales,
   })) || []
 
   const COLORS = ["hsl(var(--primary))", "hsl(var(--secondary))", "hsl(var(--accent))", "hsl(var(--muted))"]
@@ -201,7 +247,7 @@ export default function DashboardPage() {
           description={`Évolution sur les ${monthlySales?.length || 10} derniers mois`}
           gradient={moduleColors.dashboard.bg}
         >
-          <div className="h-[220px] mt-4 relative">
+          <div className="h-[280px] mt-4 relative">
             <ChartContainer
               config={{
                 sales: {
@@ -213,7 +259,7 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart 
                   data={salesByMonth}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 5 }}
+                  margin={{ top: 10, right: 15, left: 5, bottom: 40 }}
                 >
                   <defs>
                     <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
@@ -223,16 +269,20 @@ export default function DashboardPage() {
                   </defs>
                   <XAxis 
                     dataKey="month" 
-                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 11, fontWeight: 500 }}
-                    axisLine={{ stroke: 'hsl(215, 16%, 90%)', strokeWidth: 1 }}
-                    tickLine={{ stroke: 'hsl(215, 16%, 90%)' }}
+                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                    angle={-45}
+                    textAnchor="end"
+                    height={60}
+                    interval={0}
                   />
                   <YAxis 
-                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 11, fontWeight: 500 }}
+                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
-                    width={50}
+                    width={60}
                   />
                   <ChartTooltip 
                     content={({ active, payload }) => {
@@ -273,26 +323,103 @@ export default function DashboardPage() {
 
         <StatCard
           title="Commandes Hebdomadaires"
-          value={totalOrdersToday}
+          value={ordersByDay.reduce((sum, d) => sum + (Number(d.orders) || 0), 0)}
           icon={ShoppingCart}
-          description="7 derniers jours"
+          description={`${ordersByDay.length} derniers jours`}
           gradient={moduleColors.orders.bg}
         >
-          <div className="h-[200px] mt-4">
+          <div className="h-[300px] mt-4">
             <ChartContainer
               config={{
                 orders: {
                   label: "Commandes",
-                  color: "hsl(45 100% 51%)",
+                  color: "hsl(45, 100%, 51%)",
                 },
               }}
             >
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={ordersByDay}>
-                  <XAxis dataKey="day" />
-                  <YAxis />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="orders" fill="hsl(45 100% 51%)" radius={[8, 8, 0, 0]} />
+                <BarChart 
+                  data={ordersByDay} 
+                  margin={{ top: 10, right: 15, left: 5, bottom: 45 }}
+                >
+                  <defs>
+                    <linearGradient id="ordersGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(45, 100%, 51%)" stopOpacity={0.95}/>
+                      <stop offset="50%" stopColor="hsl(45, 96%, 49%)" stopOpacity={0.85}/>
+                      <stop offset="100%" stopColor="hsl(45, 93%, 47%)" stopOpacity={0.75}/>
+                    </linearGradient>
+                    <filter id="ordersShadow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+                      <feOffset dx="0" dy="2" result="offsetblur"/>
+                      <feComponentTransfer>
+                        <feFuncA type="linear" slope="0.3"/>
+                      </feComponentTransfer>
+                      <feMerge>
+                        <feMergeNode/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <XAxis 
+                    dataKey="day" 
+                    tick={{ 
+                      fill: 'hsl(222, 47%, 11%)', 
+                      fontSize: 12, 
+                      fontWeight: 600,
+                      fontFamily: 'system-ui, sans-serif'
+                    }}
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    height={70}
+                    angle={0}
+                    textAnchor="middle"
+                    padding={{ left: 5, right: 5 }}
+                  />
+                  <YAxis 
+                    tick={{ 
+                      fill: 'hsl(215, 16%, 47%)', 
+                      fontSize: 11, 
+                      fontWeight: 500 
+                    }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={45}
+                    domain={[0, 'dataMax + 1']}
+                  />
+                  <ChartTooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const value = Number(payload[0].value) || 0
+                        return (
+                          <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
+                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                              {payload[0].payload.day}
+                            </p>
+                            <p className="text-sm font-bold text-amber-600 dark:text-amber-400">
+                              {value.toLocaleString('fr-FR')} commande{value > 1 ? 's' : ''}
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar 
+                    dataKey="orders" 
+                    fill="url(#ordersGradient)" 
+                    radius={[10, 10, 0, 0]}
+                    stroke="hsl(45, 100%, 51%)"
+                    strokeWidth={1.5}
+                    filter="url(#ordersShadow)"
+                  >
+                    {ordersByDay.map((entry, index) => (
+                      <Cell 
+                        key={`orders-cell-${index}`} 
+                        fill="url(#ordersGradient)"
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -300,16 +427,123 @@ export default function DashboardPage() {
         </StatCard>
       </div>
 
+      {/* Confirmed Orders by Wilaya */}
+      {ordersByWilayaData.length > 0 && (
+        <StatCard
+          title="Commandes Confirmées par Wilaya"
+          value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
+          icon={ShoppingCart}
+          description={`Top ${ordersByWilayaData.length} wilayas`}
+          gradient="from-emerald-500 via-teal-600 to-cyan-600"
+        >
+          <div className="h-[320px] mt-4">
+            <ChartContainer
+              config={{
+                count: {
+                  label: "Commandes",
+                  color: "hsl(160, 84%, 39%)",
+                },
+              }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart 
+                  data={ordersByWilayaData} 
+                  layout="vertical"
+                  margin={{ top: 5, right: 15, left: 100, bottom: 45 }}
+                >
+                  <defs>
+                    <linearGradient id="wilayaGradient" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="hsl(160, 84%, 39%)" stopOpacity={0.95}/>
+                      <stop offset="50%" stopColor="hsl(173, 80%, 40%)" stopOpacity={0.85}/>
+                      <stop offset="100%" stopColor="hsl(188, 94%, 43%)" stopOpacity={0.75}/>
+                    </linearGradient>
+                    <filter id="wilayaShadow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+                      <feOffset dx="2" dy="0" result="offsetblur"/>
+                      <feComponentTransfer>
+                        <feFuncA type="linear" slope="0.3"/>
+                      </feComponentTransfer>
+                      <feMerge>
+                        <feMergeNode/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <XAxis 
+                    type="number"
+                    tick={{ 
+                      fill: 'hsl(215, 16%, 47%)', 
+                      fontSize: 11, 
+                      fontWeight: 500 
+                    }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={60}
+                  />
+                  <YAxis 
+                    type="category"
+                    dataKey="wilaya"
+                    tick={{ 
+                      fill: 'hsl(222, 47%, 11%)', 
+                      fontSize: 11, 
+                      fontWeight: 600,
+                      fontFamily: 'system-ui, sans-serif'
+                    }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={95}
+                    interval={0}
+                  />
+                  <ChartTooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const value = Number(payload[0].value) || 0
+                        return (
+                          <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
+                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                              {payload[0].payload.wilaya}
+                            </p>
+                            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                              {value.toLocaleString('fr-FR')} commande{value > 1 ? 's' : ''} confirmée{value > 1 ? 's' : ''}
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar 
+                    dataKey="count" 
+                    fill="url(#wilayaGradient)" 
+                    radius={[0, 10, 10, 0]}
+                    stroke="hsl(160, 84%, 39%)"
+                    strokeWidth={1.5}
+                    filter="url(#wilayaShadow)"
+                  >
+                    {ordersByWilayaData.map((entry, index) => (
+                      <Cell 
+                        key={`wilaya-cell-${index}`} 
+                        fill="url(#wilayaGradient)"
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </div>
+        </StatCard>
+      )}
+
       {/* Regional Stats */}
       <div className="grid gap-6 md:grid-cols-2">
         <StatCard
           title="Livraisons par Région"
-          value={deliveries.length}
+          value={deliveriesByRegionData.reduce((sum, d) => sum + d.total, 0)}
           icon={Truck}
           description="Zones de livraison"
           gradient={moduleColors.deliveries.bg}
         >
-          <div className="h-[250px] mt-4">
+          <div className="h-[280px] mt-4">
             <ChartContainer
               config={{
                 total: {
@@ -321,20 +555,26 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={deliveriesByRegion}
+                    data={deliveriesByRegionData}
                     dataKey="total"
                     nameKey="region"
                     cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    label
+                    cy="45%"
+                    outerRadius={70}
+                    label={(entry) => `${entry.region}: ${entry.total}`}
+                    labelLine={false}
                   >
-                    {deliveriesByRegion.map((entry, index) => (
+                    {deliveriesByRegionData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Legend />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    height={36}
+                    wrapperStyle={{ paddingTop: '10px' }}
+                    iconType="circle"
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -348,7 +588,7 @@ export default function DashboardPage() {
           description="Top ventes"
           gradient="from-violet-500 via-purple-600 to-fuchsia-600"
         >
-          <div className="h-[250px] mt-4 relative">
+          <div className="h-[280px] mt-4 relative">
             <ChartContainer
               config={{
                 sales: {
@@ -361,7 +601,7 @@ export default function DashboardPage() {
                 <BarChart 
                   data={topProducts} 
                   layout="vertical"
-                  margin={{ top: 5, right: 10, left: -10, bottom: 5 }}
+                  margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
                 >
                   <defs>
                     <linearGradient id="productGradient" x1="0" y1="0" x2="1" y2="0">
@@ -371,17 +611,18 @@ export default function DashboardPage() {
                   </defs>
                   <XAxis 
                     type="number" 
-                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 11, fontWeight: 500 }}
+                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis 
                     dataKey="name" 
                     type="category" 
-                    width={140}
-                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 11, fontWeight: 500 }}
+                    width={150}
+                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
+                    interval={0}
                   />
                   <ChartTooltip 
                     content={({ active, payload }) => {
@@ -408,6 +649,82 @@ export default function DashboardPage() {
                     strokeWidth={1}
                   />
                 </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </div>
+        </StatCard>
+      </div>
+
+      {/* Top Selling Packs - Separate Row */}
+      <div className="grid gap-6">
+        <StatCard
+          title="Packs les Plus Vendus"
+          value={topPacks[0]?.sales || 0}
+          icon={Box}
+          description="Top ventes confirmées"
+          gradient="from-emerald-500 via-teal-600 to-cyan-600"
+        >
+          <div className="h-[280px] mt-4 relative">
+            <ChartContainer
+              config={{
+                sales: {
+                  label: "Ventes",
+                  color: "hsl(159, 64%, 52%)",
+                },
+              }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart 
+                  data={topPacks}
+                  margin={{ top: 10, right: 15, left: 5, bottom: 50 }}
+                >
+                  <defs>
+                    <linearGradient id="packGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(159, 64%, 52%)" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="hsl(159, 64%, 52%)" stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
+                  <XAxis 
+                    dataKey="name"
+                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                    angle={-45}
+                    textAnchor="end"
+                    height={70}
+                    interval={0}
+                  />
+                  <YAxis 
+                    tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={60}
+                  />
+                  <ChartTooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
+                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                              {payload[0].payload.name}
+                            </p>
+                            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                              {Number(payload[0].value).toLocaleString('fr-FR')} ventes
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Area 
+                    type="monotone" 
+                    dataKey="sales" 
+                    stroke="hsl(159, 64%, 52%)" 
+                    strokeWidth={2}
+                    fill="url(#packGradient)"
+                  />
+                </AreaChart>
               </ResponsiveContainer>
             </ChartContainer>
           </div>

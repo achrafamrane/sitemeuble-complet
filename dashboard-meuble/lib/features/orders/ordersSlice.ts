@@ -67,6 +67,19 @@ interface OrdersState {
     monthName: string
     sales: number
   }> | null
+  deliveriesByRegion: Array<{
+    region: string
+    total: number
+  }> | null
+  weeklyOrders: Array<{
+    day: string
+    orders: number
+    date: string
+  }> | null
+  confirmedOrdersByWilaya: Array<{
+    wilaya: string
+    count: number
+  }> | null
 }
 
 const initialState: OrdersState = {
@@ -82,6 +95,9 @@ const initialState: OrdersState = {
   monthStatistics: null,
   yearStatistics: null,
   monthlySales: null,
+  deliveriesByRegion: null,
+  weeklyOrders: null,
+  confirmedOrdersByWilaya: null,
 }
 
 // Async Thunks
@@ -249,6 +265,42 @@ export const fetchMonthlySales = createAsyncThunk(
       return sales
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch monthly sales')
+    }
+  }
+)
+
+export const fetchDeliveriesByRegion = createAsyncThunk(
+  'orders/fetchDeliveriesByRegion',
+  async (_, { rejectWithValue }) => {
+    try {
+      const deliveries = await ordersApi.getDeliveriesByRegion()
+      return deliveries
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch deliveries by region')
+    }
+  }
+)
+
+export const fetchWeeklyOrdersStatistics = createAsyncThunk(
+  'orders/fetchWeeklyOrdersStatistics',
+  async (_, { rejectWithValue }) => {
+    try {
+      const weeklyOrders = await ordersApi.getWeeklyOrdersStatistics()
+      return weeklyOrders
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch weekly orders statistics')
+    }
+  }
+)
+
+export const fetchConfirmedOrdersByWilaya = createAsyncThunk(
+  'orders/fetchConfirmedOrdersByWilaya',
+  async (_, { rejectWithValue }) => {
+    try {
+      const ordersByWilaya = await ordersApi.getConfirmedOrdersByWilaya()
+      return ordersByWilaya
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch confirmed orders by wilaya')
     }
   }
 )
@@ -433,6 +485,50 @@ const ordersSlice = createSlice({
     // Fetch monthly sales
     builder.addCase(fetchMonthlySales.fulfilled, (state, action) => {
       state.monthlySales = action.payload
+    })
+    builder.addCase(fetchMonthlySales.rejected, (state, action) => {
+      state.error = action.payload as string
+    })
+
+    // Fetch deliveries by region
+    builder.addCase(fetchDeliveriesByRegion.pending, (state) => {
+      state.loading = true
+      state.error = null
+    })
+    builder.addCase(fetchDeliveriesByRegion.fulfilled, (state, action) => {
+      state.loading = false
+      state.deliveriesByRegion = action.payload
+    })
+    builder.addCase(fetchDeliveriesByRegion.rejected, (state, action) => {
+      state.loading = false
+      state.error = action.payload as string
+    })
+
+    // Fetch weekly orders statistics
+    builder.addCase(fetchWeeklyOrdersStatistics.pending, (state) => {
+      state.loading = true
+      state.error = null
+    })
+    builder.addCase(fetchWeeklyOrdersStatistics.fulfilled, (state, action) => {
+      state.loading = false
+      state.weeklyOrders = action.payload
+    })
+    builder.addCase(fetchWeeklyOrdersStatistics.rejected, (state, action) => {
+      state.loading = false
+      state.error = action.payload as string
+    })
+    // Fetch confirmed orders by wilaya
+    builder.addCase(fetchConfirmedOrdersByWilaya.pending, (state) => {
+      state.loading = true
+      state.error = null
+    })
+    builder.addCase(fetchConfirmedOrdersByWilaya.fulfilled, (state, action) => {
+      state.loading = false
+      state.confirmedOrdersByWilaya = action.payload
+    })
+    builder.addCase(fetchConfirmedOrdersByWilaya.rejected, (state, action) => {
+      state.loading = false
+      state.error = action.payload as string
     })
   },
 })

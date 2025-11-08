@@ -263,6 +263,27 @@ public class OrderController {
         return ResponseEntity.ok(monthlySales);
     }
     
+    @GetMapping("/statistics/deliveries-by-region")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getDeliveriesByRegion() {
+        List<Map<String, Object>> deliveriesByRegion = orderService.getDeliveriesByRegion();
+        return ResponseEntity.ok(deliveriesByRegion);
+    }
+    
+    @GetMapping("/statistics/weekly-orders")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getWeeklyOrdersStatistics() {
+        List<Map<String, Object>> weeklyOrders = orderService.getWeeklyOrdersStatistics();
+        return ResponseEntity.ok(weeklyOrders);
+    }
+    
+    @GetMapping("/statistics/confirmed-by-wilaya")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getConfirmedOrdersByWilaya() {
+        List<Map<String, Object>> ordersByWilaya = orderService.getConfirmedOrdersByWilaya();
+        return ResponseEntity.ok(ordersByWilaya);
+    }
+    
     @PostMapping
     public ResponseEntity<?> createOrder(@Valid @RequestBody OrderDTO orderDTO) {
         try {

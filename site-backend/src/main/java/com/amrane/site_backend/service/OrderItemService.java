@@ -295,4 +295,29 @@ public class OrderItemService {
         
         return topProducts;
     }
+    
+    /**
+     * Get top selling packs
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getTopSellingPacks(int limit) {
+        List<Object[]> results = orderItemRepository.findTopSellingPacks(Order.OrderStatus.CONFIRMED);
+        List<Map<String, Object>> topPacks = new ArrayList<>();
+        
+        // Limit results and convert to map
+        int count = 0;
+        for (Object[] result : results) {
+            if (count >= limit) break;
+            
+            Map<String, Object> packData = new HashMap<>();
+            packData.put("id", result[0]);
+            packData.put("name", result[1]);
+            packData.put("sales", ((Number) result[2]).longValue());
+            
+            topPacks.add(packData);
+            count++;
+        }
+        
+        return topPacks;
+    }
 }

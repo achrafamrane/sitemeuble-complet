@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
 import * as packsApi from "@/lib/api/packs"
+import * as productsApi from "@/lib/api/products"
 import type { PackDTO, PackCreateUpdateDTO } from "@/lib/api/packs"
 
 export interface Pack {
@@ -25,6 +26,11 @@ interface PacksState {
   loading: boolean
   error: string | null
   currentPack: Pack | null
+  topSelling: Array<{
+    id: number
+    name: string
+    sales: number
+  }> | null
 }
 
 const initialState: PacksState = {
@@ -32,6 +38,7 @@ const initialState: PacksState = {
   loading: false,
   error: null,
   currentPack: null,
+  topSelling: null,
 }
 
 function packDtoToPack(dto: PackDTO): Pack {
@@ -216,6 +223,18 @@ export const searchPacks = createAsyncThunk(
   }
 )
 
+export const fetchTopSellingPacks = createAsyncThunk(
+  'packs/fetchTopSelling',
+  async (limit: number = 4, { rejectWithValue }) => {
+    try {
+      const packs = await productsApi.getTopSellingPacks(limit)
+      return packs
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch top selling packs')
+    }
+  }
+)
+
 const packsSlice = createSlice({
   name: "packs",
   initialState,
@@ -356,6 +375,11 @@ const packsSlice = createSlice({
     builder.addCase(searchPacks.rejected, (state, action) => {
       state.loading = false
       state.error = action.payload as string
+    })
+
+    // Fetch top selling packs
+    builder.addCase(fetchTopSellingPacks.fulfilled, (state, action) => {
+      state.topSelling = action.payload
     })
   },
 })

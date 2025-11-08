@@ -214,4 +214,19 @@ export async function getTopSellingProducts(limit: number = 4): Promise<Array<{
   }>>(`${API_CONFIG.ENDPOINTS.ORDER_ITEMS}/top-selling?limit=${limit}`)
 }
 
+/**
+ * Get top selling packs
+ */
+export async function getTopSellingPacks(limit: number = 4): Promise<Array<{
+  id: number
+  name: string
+  sales: number
+}>> {
+  return apiFetch<Array<{
+    id: number
+    name: string
+    sales: number
+  }>>(`${API_CONFIG.ENDPOINTS.ORDER_ITEMS}/top-selling-packs?limit=${limit}`)
+}
+
 

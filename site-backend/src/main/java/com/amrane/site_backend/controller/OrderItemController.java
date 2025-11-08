@@ -349,6 +349,15 @@ public class OrderItemController {
         return ResponseEntity.ok(topProducts);
     }
     
+    @Operation(summary = "Get top selling packs", description = "Gets the top selling packs based on quantity sold in confirmed orders")
+    @GetMapping("/top-selling-packs")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getTopSellingPacks(
+            @RequestParam(defaultValue = "4") int limit) {
+        List<Map<String, Object>> topPacks = orderItemService.getTopSellingPacks(limit);
+        return ResponseEntity.ok(topPacks);
+    }
+    
     @Operation(summary = "Get total value for product", description = "Gets the total value of a product across all orders")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Successfully retrieved total value")

@@ -237,4 +237,45 @@ export async function getMonthlySales(months: number = 10): Promise<Array<{
   }>>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/monthly-sales?months=${months}`)
 }
 
+/**
+ * Get deliveries by region
+ */
+export async function getDeliveriesByRegion(): Promise<Array<{
+  region: string
+  total: number
+}>> {
+  return apiFetch<Array<{
+    region: string
+    total: number
+  }>>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/deliveries-by-region`)
+}
+
+/**
+ * Get weekly orders statistics (last 7 days)
+ */
+export async function getWeeklyOrdersStatistics(): Promise<Array<{
+  day: string
+  orders: number
+  date: string
+}>> {
+  return apiFetch<Array<{
+    day: string
+    orders: number
+    date: string
+  }>>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/weekly-orders`)
+}
+
+/**
+ * Get confirmed orders by wilaya
+ */
+export async function getConfirmedOrdersByWilaya(): Promise<Array<{
+  wilaya: string
+  count: number
+}>> {
+  return apiFetch<Array<{
+    wilaya: string
+    count: number
+  }>>(`${API_CONFIG.ENDPOINTS.ORDERS}/statistics/confirmed-by-wilaya`)
+}
+
 

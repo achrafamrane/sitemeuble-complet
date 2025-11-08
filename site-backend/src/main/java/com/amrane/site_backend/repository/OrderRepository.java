@@ -82,6 +82,36 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.createdAt >= :startOfYear AND o.createdAt < :endOfYear")
     BigDecimal sumRevenueThisYear(@Param("startOfYear") LocalDateTime startOfYear, @Param("endOfYear") LocalDateTime endOfYear);
     
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.status = :status AND o.createdAt >= :startOfYear AND o.createdAt < :endOfYear")
+    BigDecimal sumConfirmedRevenueThisYear(@Param("status") Order.OrderStatus status, @Param("startOfYear") LocalDateTime startOfYear, @Param("endOfYear") LocalDateTime endOfYear);
+    
     @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.status = :status AND YEAR(o.createdAt) = :year AND MONTH(o.createdAt) = :month")
     BigDecimal sumRevenueByMonth(@Param("status") Order.OrderStatus status, @Param("year") int year, @Param("month") int month);
+    
+    /**
+     * Count orders by region (joining with Wilaya by name)
+     * Returns a list of Object arrays: [region name, count]
+     */
+    @Query("SELECT w.region, COUNT(o) FROM Order o JOIN Wilaya w ON UPPER(TRIM(o.deliveryWilaya)) = UPPER(TRIM(w.name)) GROUP BY w.region")
+    List<Object[]> countOrdersByRegion();
+    
+    /**
+     * Count orders by day for the last 7 days
+     * Returns a list of Object arrays: [date (as java.sql.Date), count]
+     * Counts ALL orders regardless of status
+     */
+    @Query(value = "SELECT CAST(o.created_at AS DATE) as order_date, COUNT(o.id) as order_count " +
+                   "FROM orders o " +
+                   "WHERE o.created_at >= :startDate " +
+                   "GROUP BY CAST(o.created_at AS DATE) " +
+                   "ORDER BY CAST(o.created_at AS DATE) ASC", nativeQuery = true)
+    List<Object[]> countOrdersByDay(@Param("startDate") LocalDateTime startDate);
+    
+    /**
+     * Count confirmed orders by wilaya
+     * Returns a list of Object arrays: [wilaya name, count]
+     * Only counts orders with CONFIRMED status
+     */
+    @Query("SELECT o.deliveryWilaya, COUNT(o) FROM Order o WHERE o.status = :status GROUP BY o.deliveryWilaya ORDER BY COUNT(o) DESC")
+    List<Object[]> countConfirmedOrdersByWilaya(@Param("status") Order.OrderStatus status);
 }
