@@ -29,6 +29,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { downloadOrdersPdfByEmail, downloadOrdersPdfByPhone } from "@/lib/api/orders"
+import { useOrderNotifications } from "@/hooks/useOrderNotifications"
 
 export default function OrdersPage() {
   const dispatch = useAppDispatch()
@@ -43,6 +44,9 @@ export default function OrdersPage() {
   } = useAppSelector((state) => state.orders)
   const { items: products } = useAppSelector((state) => state.products)
   const { toast } = useToast()
+  
+  // Enable WebSocket notifications for real-time order updates
+  const { isConnected } = useOrderNotifications(true)
 
   const [mounted, setMounted] = useState(false)
   const [page, setPage] = useState(0)

@@ -40,6 +40,9 @@ public class OrderService {
     @org.springframework.context.annotation.Lazy
     private PromotionService promotionService;
     
+    @Autowired
+    private NotificationService notificationService;
+    
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
     }
@@ -522,6 +525,19 @@ public class OrderService {
         
         Order savedOrder = orderRepository.save(order);
         initializeLazyCollections(savedOrder);
+        
+        // Send WebSocket notification for new order (after transaction commits)
+        // Use @Async or send after transaction to ensure it's sent properly
+        try {
+            System.out.println("🔔 Sending WebSocket notification for order: " + savedOrder.getOrderNumber());
+            notificationService.notifyNewOrder(savedOrder);
+            System.out.println("✅ WebSocket notification sent successfully for order: " + savedOrder.getOrderNumber());
+        } catch (Exception e) {
+            // Log error but don't fail the order creation
+            System.err.println("❌ Error sending order notification: " + e.getMessage());
+            e.printStackTrace();
+        }
+        
         return savedOrder;
     }
     
@@ -533,6 +549,15 @@ public class OrderService {
         
         Order savedOrder = orderRepository.save(order);
         initializeLazyCollections(savedOrder);
+        
+        // Send WebSocket notification for order status update
+        try {
+            notificationService.notifyOrderStatusUpdate(savedOrder);
+        } catch (Exception e) {
+            // Log error but don't fail the status update
+            System.err.println("Error sending order status update notification: " + e.getMessage());
+        }
+        
         return savedOrder;
     }
     

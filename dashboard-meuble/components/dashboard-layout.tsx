@@ -11,6 +11,18 @@ import { setThemeMode } from "@/lib/features/theme/themeSlice"
 import { fetchActiveClientService } from "@/lib/features/client-service/clientServiceSlice"
 import { ContactStatus } from "@/lib/api/contacts"
 import { useTheme } from "next-themes"
+import { 
+  selectAllNotifications, 
+  selectUnreadCount, 
+  markAsRead, 
+  markAllAsRead, 
+  removeNotification, 
+  fetchNotifications,
+  markNotificationAsReadAsync, 
+  markAllNotificationsAsReadAsync, 
+  deleteNotificationAsync 
+} from "@/lib/features/notifications/notificationsSlice"
+import { useOrderNotifications } from "@/hooks/useOrderNotifications"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -48,6 +60,10 @@ import {
   DollarSign,
   Palette,
   Star,
+  Check,
+  X,
+  Trash2,
+  Clock,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
@@ -82,12 +98,23 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { theme, setTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
-
+  
+  // Enable WebSocket notifications
+  useOrderNotifications(true)
+  
+  // Get notifications from Redux store
+  const notifications = useAppSelector(selectAllNotifications)
+  const unreadNotificationsCount = useAppSelector(selectUnreadCount)
   const unreadContacts = useMemo(() => contacts.filter((c) => c.status === ContactStatus.UNREAD).length, [contacts])
+  
+  // Total unread count (notifications + contacts)
+  const totalUnreadCount = unreadNotificationsCount + unreadContacts
 
   useEffect(() => {
     setMounted(true)
-  }, [])
+    // Fetch notifications from database on mount
+    dispatch(fetchNotifications())
+  }, [dispatch])
 
   useEffect(() => {
     dispatch(fetchActiveClientService())
@@ -313,35 +340,157 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Button variant="ghost" size="icon" className="relative transition-smooth">
                     <Bell className="h-5 w-5" />
                     <AnimatePresence>
-                      {unreadContacts > 0 && (
+                      {totalUnreadCount > 0 && (
                         <motion.span
                           initial={{ scale: 0 }}
                           animate={{ scale: 1 }}
                           exit={{ scale: 0 }}
-                          className="absolute top-1 right-1 h-2 w-2 rounded-full bg-destructive animate-pulse"
-                        />
+                          className="absolute top-1 right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center font-bold animate-pulse"
+                        >
+                          {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
+                        </motion.span>
                       )}
                     </AnimatePresence>
                   </Button>
                 </motion.div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 glass-card">
-                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {unreadContacts > 0 ? (
-                  <DropdownMenuItem>
-                    <div className="flex flex-col gap-1">
-                      <p className="text-sm font-medium">Nouveaux messages</p>
-                      <p className="text-xs text-muted-foreground">
-                        Vous avez {unreadContacts} message{unreadContacts > 1 ? "s" : ""} non lu
-                        {unreadContacts > 1 ? "s" : ""}
-                      </p>
+              <DropdownMenuContent align="end" className="w-96 max-h-[600px] glass-card overflow-hidden flex flex-col p-0">
+                <div className="flex items-center justify-between px-4 py-3 border-b">
+                  <DropdownMenuLabel className="p-0 font-semibold">Notifications</DropdownMenuLabel>
+                  {totalUnreadCount > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        dispatch(markAllNotificationsAsReadAsync())
+                      }}
+                    >
+                      Tout marquer comme lu
+                    </Button>
+                  )}
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {notifications.length === 0 && unreadContacts === 0 ? (
+                    <div className="p-4 text-center text-sm text-muted-foreground">
+                      Aucune notification
                     </div>
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem>
-                    <p className="text-sm text-muted-foreground">Aucune notification</p>
-                  </DropdownMenuItem>
+                  ) : (
+                    <div className="py-2">
+                      {/* Contact notifications */}
+                      {unreadContacts > 0 && (
+                        <div
+                          className="px-4 py-3 hover:bg-accent cursor-pointer border-b transition-colors"
+                          onClick={() => {
+                            window.location.href = "/dashboard/contacts"
+                          }}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="mt-1 p-2 rounded-full bg-blue-500/10">
+                              <Mail className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium">Nouveaux messages</p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Vous avez {unreadContacts} message{unreadContacts > 1 ? "s" : ""} non lu{unreadContacts > 1 ? "s" : ""}
+                              </p>
+                            </div>
+                            <Badge variant="destructive" className="ml-2">
+                              {unreadContacts}
+                            </Badge>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Order notifications */}
+                      {notifications.map((notification) => (
+                        <div
+                          key={notification.id}
+                          className={`px-4 py-3 hover:bg-accent cursor-pointer border-b transition-colors group ${
+                            !notification.read ? "bg-primary/5" : ""
+                          }`}
+                          onClick={() => {
+                            if (!notification.read && typeof notification.id === 'number') {
+                              dispatch(markNotificationAsReadAsync(notification.id))
+                            } else if (!notification.read) {
+                              dispatch(markAsRead(notification.id))
+                            }
+                            if (notification.orderId) {
+                              window.location.href = `/dashboard/orders?orderId=${notification.orderId}`
+                            }
+                          }}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className={`mt-1 p-2 rounded-full shrink-0 ${
+                              notification.type === "NEW_ORDER" 
+                                ? "bg-green-500/10" 
+                                : "bg-yellow-500/10"
+                            }`}>
+                              {notification.type === "NEW_ORDER" ? (
+                                <ShoppingCart className="h-4 w-4 text-green-600 dark:text-green-400" />
+                              ) : (
+                                <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-sm font-medium">{notification.title}</p>
+                                {!notification.read && (
+                                  <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                                {notification.message}
+                              </p>
+                              {notification.orderNumber && (
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  Commande: {notification.orderNumber}
+                                </p>
+                              )}
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {new Date(notification.createdAt).toLocaleString("fr-FR", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </p>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100 hover:bg-destructive/10"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (typeof notification.id === 'number') {
+                                  dispatch(deleteNotificationAsync(notification.id))
+                                } else {
+                                  dispatch(removeNotification(notification.id))
+                                }
+                              }}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {notifications.length > 0 && (
+                  <div className="border-t p-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full text-xs"
+                      onClick={() => {
+                        window.location.href = "/dashboard/orders"
+                      }}
+                    >
+                      Voir toutes les commandes
+                    </Button>
+                  </div>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>

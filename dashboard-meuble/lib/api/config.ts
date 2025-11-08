@@ -20,6 +20,7 @@ export const API_CONFIG = {
     REVIEWS: '/api/reviews',
     CLIENT_SERVICE: '/api/client-service',
     CONTACTS: '/api/contacts',
+    NOTIFICATIONS: '/api/notifications',
     UPLOAD: '/api/upload',
   },
   TIMEOUT: 10000, // 10 seconds - optimized timeout for better UX

@@ -17,6 +17,7 @@ import themeReducer from "./features/theme/themeSlice"
 import clientServiceReducer from "./features/client-service/clientServiceSlice"
 import reviewsReducer from "./features/reviews/reviewsSlice"
 import dashboardReducer from "./features/dashboard/dashboardSlice"
+import notificationsReducer from "./features/notifications/notificationsSlice"
 
 export const store = configureStore({
   reducer: {
@@ -38,6 +39,7 @@ export const store = configureStore({
     clientService: clientServiceReducer,
     reviews: reviewsReducer,
     dashboard: dashboardReducer,
+    notifications: notificationsReducer,
   },
 })
 

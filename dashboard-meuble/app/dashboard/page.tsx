@@ -21,12 +21,16 @@ import {
 } from "recharts"
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useOrderNotifications } from "@/hooks/useOrderNotifications"
 
 
 export default function DashboardPage() {
   const dispatch = useAppDispatch()
   const categories = useAppSelector((state) => state.categories.items)
   const { statistics, loading, error } = useAppSelector((state) => state.dashboard)
+  
+  // Enable WebSocket notifications for real-time dashboard updates
+  const { isConnected } = useOrderNotifications(true)
 
   // Format exact amount for display - memoized
   const formatExactAmount = useCallback((amount: number): string => {
