@@ -6,6 +6,7 @@ import { useAppDispatch } from "@/lib/hooks"
 import { fetchOrders } from "@/lib/features/orders/ordersSlice"
 import { fetchDashboardStatistics } from "@/lib/features/dashboard/dashboardSlice"
 import { addNotification, fetchNotifications } from "@/lib/features/notifications/notificationsSlice"
+import { useBrowserNotifications } from "@/hooks/useBrowserNotifications"
 import { API_CONFIG } from "@/lib/api/config"
 
 interface OrderNotification {
@@ -33,6 +34,7 @@ export function useOrderNotifications(enabled: boolean = true) {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const { toast } = useToast()
   const dispatch = useAppDispatch()
+  const { showNotification, requestPermission, canShowNotifications } = useBrowserNotifications()
 
   const connect = useCallback(() => {
     if (!enabled) return
@@ -126,6 +128,21 @@ export function useOrderNotifications(enabled: boolean = true) {
                     variant: "default",
                   })
 
+                  // Show browser notification if permission granted (works even when tab is in background)
+                  if (canShowNotifications) {
+                    showNotification({
+                      title: notification.type === "NEW_ORDER" ? "🔔 Nouvelle commande" : "📦 Commande mise à jour",
+                      body: notification.message,
+                      icon: "/amrane-meuble-logo.jpg",
+                      tag: `order-${notification.id}-${notification.type}`,
+                      data: {
+                        url: "/dashboard/orders",
+                        orderId: notification.id,
+                      },
+                      requireInteraction: notification.type === "NEW_ORDER", // New orders require user interaction
+                    })
+                  }
+
                   // Refresh orders list and dashboard statistics
                   if (notification.type === "NEW_ORDER") {
                     console.log("🔄 Refreshing orders list and statistics for new order")
@@ -191,7 +208,7 @@ export function useOrderNotifications(enabled: boolean = true) {
       console.error("Please ensure @stomp/stompjs and sockjs-client are installed: npm install @stomp/stompjs sockjs-client")
       setIsConnected(false)
     })
-  }, [enabled, toast, dispatch])
+  }, [enabled, toast, dispatch, showNotification, canShowNotifications])
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
@@ -213,13 +230,15 @@ export function useOrderNotifications(enabled: boolean = true) {
 
   useEffect(() => {
     if (enabled) {
+      // Request notification permission on mount
+      requestPermission()
       connect()
     }
 
     return () => {
       disconnect()
     }
-  }, [enabled, connect, disconnect])
+  }, [enabled, connect, disconnect, requestPermission])
 
   return {
     isConnected,

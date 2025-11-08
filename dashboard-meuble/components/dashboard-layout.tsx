@@ -23,6 +23,7 @@ import {
   deleteNotificationAsync 
 } from "@/lib/features/notifications/notificationsSlice"
 import { useOrderNotifications } from "@/hooks/useOrderNotifications"
+import { useBrowserNotifications } from "@/hooks/useBrowserNotifications"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -102,6 +103,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Enable WebSocket notifications
   useOrderNotifications(true)
   
+  // Request browser notification permission on mount
+  const { requestPermission, permission } = useBrowserNotifications()
+  
   // Get notifications from Redux store
   const notifications = useAppSelector(selectAllNotifications)
   const unreadNotificationsCount = useAppSelector(selectUnreadCount)
@@ -115,6 +119,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // Fetch notifications from database on mount
     dispatch(fetchNotifications())
   }, [dispatch])
+
+  useEffect(() => {
+    // Request browser notification permission when component mounts
+    // This allows desktop notifications even when tab is in background
+    if (mounted && permission === "default") {
+      requestPermission()
+    }
+  }, [mounted, permission, requestPermission])
 
   useEffect(() => {
     dispatch(fetchActiveClientService())
