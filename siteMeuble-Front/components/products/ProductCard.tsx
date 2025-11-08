@@ -13,28 +13,52 @@ import { Card, CardContent } from "@/components/ui/card"
 import { useTranslation } from "react-i18next"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import type { Product } from "@/store/slices/productsSlice"
+import type { Promotion } from "@/store/slices/promotionsSlice"
 
 interface ProductCardProps {
   product: Product
   onAddToCart?: (product: Product) => void
   onQuickPreview?: (product: Product) => void
   viewMode?: "grid" | "list"
+  promotion?: Promotion | null
 }
 
-function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }: ProductCardProps) {
+function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid", promotion }: ProductCardProps) {
   const { t } = useTranslation()
   const router = useRouter()
   const [isHovered, setIsHovered] = useState(false)
   const [isOrdering, setIsOrdering] = useState(false)
 
   // Check for active promotion first, then fallback to static discount price
-  const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
+  // If a promotion is passed as prop (when viewing products by promotion), use it
+  const hasActivePromotion = promotion 
+    ? true 
+    : (product.hasPromotion && product.promotionalPrice !== undefined)
+  
+  // Calculate promotional price if promotion is provided
+  let calculatedPromotionalPrice: number | undefined
+  if (promotion && !product.promotionalPrice) {
+    if (promotion.type === 'PERCENTAGE') {
+      calculatedPromotionalPrice = product.price * (1 - promotion.discount / 100)
+    } else if (promotion.type === 'FIXED') {
+      calculatedPromotionalPrice = Math.max(0, product.price - promotion.discount)
+    } else {
+      calculatedPromotionalPrice = product.price
+    }
+  }
+  
   const displayPrice = hasActivePromotion 
-    ? product.promotionalPrice 
+    ? (product.promotionalPrice || calculatedPromotionalPrice || product.price)
     : (product.discountPrice || product.price || 0)
   const hasDiscount = hasActivePromotion 
     ? true 
     : (product.discountPrice && product.discountPrice < (product.price || 0))
+  
+  // Get promotion info for display - use passed promotion or product's promotion data
+  const displayPromotion = promotion || (product.hasPromotion && product.promotionType ? {
+    type: product.promotionType as "PERCENTAGE" | "FIXED" | "SHIPPING",
+    discount: product.promotionDiscount || product.promotionAmount || 0
+  } : null)
 
   // Debug log for promotion data (only when promotion exists)
   if (hasActivePromotion && process.env.NODE_ENV === 'development') {
@@ -87,7 +111,7 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
         transition={{ duration: 0.3 }}
         className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300 group"
       >
-        <Link href={`/produits/${product.id}`}>
+        <Link href={promotion ? `/produits/${product.id}?promotionId=${promotion.id}` : `/produits/${product.id}`}>
           <Card className="group cursor-pointer overflow-hidden border-0 shadow-none hover:shadow-none transition-all duration-300">
             <div className="flex">
               {/* Image */}
@@ -101,10 +125,20 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                 />
                 {hasDiscount && (
                   <Badge className="absolute top-1 left-1 z-10 bg-red-500 text-xs">
-                    {hasActivePromotion && product.promotionType === 'PERCENTAGE'
-                      ? `-${product.promotionDiscount}%`
+                    {displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'PERCENTAGE'
+                      ? `-${displayPromotion.discount}%`
+                      : displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'FIXED'
+                      ? `-${displayPromotion.discount}DA`
                       : `-${Math.round(((product.price - displayPrice) / product.price) * 100)}%`
                     }
+                  </Badge>
+                )}
+                {/* Promotion Badge for list view when viewing by promotion */}
+                {promotion && (
+                  <Badge className="absolute top-1 right-1 z-10 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 text-xs font-bold border border-yellow-600">
+                    {promotion.type === 'PERCENTAGE' && `-${promotion.discount}%`}
+                    {promotion.type === 'FIXED' && `-${promotion.discount}DA`}
+                    {promotion.type === 'SHIPPING' && t("common.freeShipping")}
                   </Badge>
                 )}
               </div>
@@ -211,23 +245,36 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
       onHoverEnd={() => setIsHovered(false)}
       className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group "
     >
-      <Link href={`/produits/${product.id}`}>
+      <Link href={promotion ? `/produits/${product.id}?promotionId=${promotion.id}` : `/produits/${product.id}`}>
         <Card className="group cursor-pointer overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300">
           <div className="relative overflow-hidden bg-gray-50">
             {/* Discount Badge */}
             {hasDiscount && (
               <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600">
-            
-                {hasActivePromotion && product.promotionType === 'PERCENTAGE'
-                  ? `-${product.promotionDiscount}%`
+                {displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'PERCENTAGE'
+                  ? `-${displayPromotion.discount}%`
+                  : displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'FIXED'
+                  ? `-${displayPromotion.discount}DA`
                   : `-${Math.round(((product.price - displayPrice) / product.price) * 100)}%`
                 }
               </Badge>
             )}
+            
+            {/* Promotion Badge - Show when viewing products by promotion */}
+            {promotion && (
+              <Badge className="absolute top-2 right-2 z-10 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold border-2 border-yellow-600 shadow-lg">
+                {promotion.type === 'PERCENTAGE' && `-${promotion.discount}%`}
+                {promotion.type === 'FIXED' && `-${promotion.discount}DA`}
+                {promotion.type === 'SHIPPING' && t("common.freeShipping")}
+              </Badge>
+            )}
 
-            {/* Stock Badge */}
+            {/* Stock Badge - Positioned differently if promotion badge is present */}
             {!product.inStock && (
-              <Badge variant="secondary" className="absolute top-2 right-2 z-10">
+              <Badge 
+                variant="secondary" 
+                className={`absolute z-10 ${promotion ? 'bottom-2 right-2' : 'top-2 right-2'}`}
+              >
                 {t("common.outOfStock")}
               </Badge>
             )}
@@ -303,10 +350,10 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid" }
                     {product.price.toLocaleString("fr-FR")} DA
                   </span>
                 )}
-                   {hasActivePromotion && (
+                   {hasActivePromotion && displayPromotion && 'type' in displayPromotion && (
               <div className="mb-2">
                 <Badge className="bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold px-2 py-1 animate-pulse">
-                  🔥 {product.promotionType === 'PERCENTAGE' ? `-${product.promotionDiscount}%` : `-${product.promotionAmount}DA`} {t("common.promotions")}
+                  🔥 {displayPromotion.type === 'PERCENTAGE' ? `-${displayPromotion.discount}%` : displayPromotion.type === 'FIXED' ? `-${displayPromotion.discount}DA` : t("common.freeShipping")} {t("common.promotions")}
                 </Badge>
               </div>
             )}  

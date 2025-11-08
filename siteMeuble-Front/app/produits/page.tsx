@@ -607,6 +607,7 @@ export default function ProductsPage() {
                     onAddToCart={handleAddToCart}
                     onQuickPreview={handleQuickPreview}
                     index={index}
+                    promotion={selectedPromotion || undefined}
                   />
                 ))}
               </motion.div>

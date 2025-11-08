@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
-import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, ChevronLeft, ChevronRight } from "lucide-react"
+import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, ChevronLeft, ChevronRight, Gift } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -18,18 +18,26 @@ import ReviewsSection from "@/components/reviews/ReviewsSection"
 import { fetchProducts, selectProductById, fetchSimilarProducts, selectSimilarProducts, selectSimilarProductsLoading, selectSimilarProductsError, type Product } from "@/store/slices/productsSlice"
 import { fetchProductReviewStatistics, selectReviewStatistics } from "@/store/slices/reviewsSlice"
 import { addToCart } from "@/store/slices/cartSlice"
+import { fetchPromotions } from "@/store/slices/promotionsSlice"
+import type { Promotion } from "@/store/slices/promotionsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 
 export default function ProductDetailsPage() {
   const { t } = useTranslation()
   const params = useParams()
+  const searchParams = useSearchParams()
   const productId = params.id as string
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
 
   const { items: products, loading, error } = useSelector((state: RootState) => state.products)
+  const { items: promotions } = useSelector((state: RootState) => state.promotions)
   const product = useSelector((state: RootState) => selectProductById(state, productId))
+  
+  // Get promotionId from URL query params
+  const promotionId = searchParams.get('promotionId')
+  const selectedPromotion = promotionId ? promotions.find(p => p.id === promotionId || p.id.toString() === promotionId) : null
   
   // Debug logging for product data including promotions
   useEffect(() => {
@@ -132,6 +140,13 @@ export default function ProductDetailsPage() {
       dispatch(fetchProducts({ page: 0, size: 100, reset: true }))
     }
   }, [dispatch, products.length])
+
+  // Fetch promotions if promotionId is in URL but promotion not loaded
+  useEffect(() => {
+    if (promotionId && promotions.length === 0) {
+      dispatch(fetchPromotions({ page: 0, size: 100, reset: true }))
+    }
+  }, [dispatch, promotionId, promotions.length])
 
   useEffect(() => {
     if (productId) {
@@ -261,14 +276,40 @@ export default function ProductDetailsPage() {
     )
   }
 
-  // Check for active promotion first, then fallback to static discount price
-  const hasActivePromotion = product.hasPromotion && product.promotionalPrice !== undefined
+  // Check for active promotion - use promotion from URL if available, otherwise use product's promotion data
+  const hasActivePromotion = selectedPromotion 
+    ? true 
+    : (product.hasPromotion && product.promotionalPrice !== undefined)
+  
+  // Calculate promotional price if promotion is provided via URL
+  let calculatedPromotionalPrice: number | undefined
+  let calculatedPromotionAmount: number | undefined
+  if (selectedPromotion && !product.promotionalPrice) {
+    if (selectedPromotion.type === 'PERCENTAGE') {
+      calculatedPromotionalPrice = product.price * (1 - selectedPromotion.discount / 100)
+      calculatedPromotionAmount = product.price - calculatedPromotionalPrice
+    } else if (selectedPromotion.type === 'FIXED') {
+      calculatedPromotionalPrice = Math.max(0, product.price - selectedPromotion.discount)
+      calculatedPromotionAmount = selectedPromotion.discount
+    } else {
+      calculatedPromotionalPrice = product.price
+      calculatedPromotionAmount = 0
+    }
+  }
+  
   const displayPrice = hasActivePromotion 
-    ? (product.promotionalPrice || product.price)
+    ? (product.promotionalPrice || calculatedPromotionalPrice || product.price)
     : (product.discountPrice || product.price)
   const hasDiscount = hasActivePromotion 
     ? true 
     : (product.discountPrice && product.discountPrice < product.price)
+  
+  // Get promotion info for display
+  const displayPromotion = selectedPromotion || (product.hasPromotion ? {
+    type: product.promotionType,
+    discount: product.promotionDiscount || product.promotionAmount || 0,
+    amount: product.promotionAmount
+  } : null)
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 lg:py-12">
@@ -280,7 +321,25 @@ export default function ProductDetailsPage() {
           className="bg-white rounded-lg shadow-lg overflow-hidden lg:flex"
         >
           {/* Product Images Carousel */}
-          <div className="lg:w-1/2 p-4 lg:p-8 flex items-center justify-center bg-gray-100">
+          <div className="lg:w-1/2 p-4 lg:p-8 flex items-center justify-center bg-gray-100 relative">
+            {/* Promotion Badge on Image */}
+            {selectedPromotion && (
+              <Badge className="absolute top-4 left-4 z-10 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
+                {selectedPromotion.type === 'PERCENTAGE' && `-${selectedPromotion.discount}%`}
+                {selectedPromotion.type === 'FIXED' && `-${selectedPromotion.discount}DA`}
+                {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
+              </Badge>
+            )}
+            {hasDiscount && !selectedPromotion && (
+              <Badge className="absolute top-4 left-4 z-10 bg-red-500 hover:bg-red-600 text-lg px-4 py-2">
+                {displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'PERCENTAGE'
+                  ? `-${displayPromotion.discount}%`
+                  : displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'FIXED'
+                  ? `-${displayPromotion.discount}DA`
+                  : `-${Math.round(((product.price - displayPrice) / product.price) * 100)}%`
+                }
+              </Badge>
+            )}
             <Carousel className="w-full max-w-2xl">
               <CarouselContent>
                 {(product.images || [product.image]).map((img, index) => (
@@ -320,21 +379,33 @@ export default function ProductDetailsPage() {
 
             <p className="text-gray-700 text-lg mb-6">{product.description}</p>
 
+            {/* Promotion Badge - Show when viewing from promotion page */}
+            {selectedPromotion && (
+              <div className="mb-4">
+                <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
+                  <Gift className="w-4 h-4 mr-2" />
+                  {selectedPromotion.type === 'PERCENTAGE' && `-${selectedPromotion.discount}% ${t("common.promotions")}`}
+                  {selectedPromotion.type === 'FIXED' && `-${selectedPromotion.discount}DA ${t("common.promotions")}`}
+                  {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
+                </Badge>
+              </div>
+            )}
+
             <div className="flex items-baseline gap-3 mb-6">
-              
               {hasDiscount && (
                 <span className="text-gray-500 line-through text-xl">{product.price.toLocaleString("fr-DZ")} DA</span>
               )}
               <span className="text-4xl font-extrabold text-yellow-600">{displayPrice.toLocaleString("fr-DZ")} DA</span>
               {hasDiscount && (
                 <Badge variant="destructive" className="text-lg px-3 py-1">
-                  {hasActivePromotion && product.promotionType === 'PERCENTAGE' 
+                  {selectedPromotion && selectedPromotion.type === 'PERCENTAGE'
+                    ? `${selectedPromotion.discount}% ${t("common.off")}`
+                    : displayPromotion && 'type' in displayPromotion && displayPromotion.type === 'PERCENTAGE'
                     ? `${product.promotionDiscount}% ${t("common.off")}`
                     : `${t("common.youSave")} ${((1 - displayPrice / product.price) * 100).toFixed(0)}%`
                   }
                 </Badge>
               )}
-              
             </div>
             
             {/* Display promotion info if active */}
@@ -346,13 +417,29 @@ export default function ProductDetailsPage() {
                   </Badge>
                 </div>
                 <div className="text-sm text-gray-700">
-                  {product.promotionType === 'PERCENTAGE' && (
+                  {selectedPromotion && selectedPromotion.type === 'PERCENTAGE' && (
+                    <p className="font-semibold">
+                      {selectedPromotion.discount}% {t("common.discount")} - 
+                      {t("common.save")} {calculatedPromotionAmount?.toLocaleString("fr-DZ")} DA
+                    </p>
+                  )}
+                  {selectedPromotion && selectedPromotion.type === 'FIXED' && (
+                    <p className="font-semibold">
+                      {t("common.save")} {selectedPromotion.discount.toLocaleString("fr-DZ")} DA
+                    </p>
+                  )}
+                  {selectedPromotion && selectedPromotion.type === 'SHIPPING' && (
+                    <p className="font-semibold">
+                      {t("common.freeShipping")}
+                    </p>
+                  )}
+                  {!selectedPromotion && product.promotionType === 'PERCENTAGE' && (
                     <p className="font-semibold">
                       {product.promotionDiscount}% {t("common.discount")} - 
                       {t("common.save")} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
                     </p>
                   )}
-                  {product.promotionType === 'FIXED_AMOUNT' && (
+                  {!selectedPromotion && product.promotionType === 'FIXED' && (
                     <p className="font-semibold">
                       {t("common.save")} {product.promotionAmount?.toLocaleString("fr-DZ")} DA
                     </p>

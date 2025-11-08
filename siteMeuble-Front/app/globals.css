@@ -82,6 +82,20 @@
     @apply transition-all duration-200 hover:scale-105 hover:shadow-md;
   }
 
+  /* Navbar glassmorphism effect */
+  .navbar-glass {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(255, 255, 255, 0.8);
+  }
+
+  .navbar-glass-scrolled {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 30px rgba(251, 191, 36, 0.1);
+  }
+
   .btn-white {
     @apply bg-white border border-yellow-400 text-yellow-600 shadow-md shadow-amber-200/40 hover:bg-yellow-50 hover:shadow-lg hover:shadow-amber-300/50 hover:scale-[1.03] transition-all duration-300 transform;
   }
@@ -344,6 +358,42 @@
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+  }
+}
+
+/* Smooth scroll behavior */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Enhanced backdrop blur support */
+@supports (backdrop-filter: blur(12px)) {
+  .backdrop-blur-md {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  
+  .backdrop-blur-sm {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 }
 

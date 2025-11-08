@@ -4,15 +4,17 @@ import { useState, useRef, useEffect } from "react"
 import { motion } from "framer-motion"
 import ProductCard from "./ProductCard"
 import type { Product } from "@/store/slices/productsSlice"
+import type { Promotion } from "@/store/slices/promotionsSlice"
 
 interface LazyProductCardProps {
   product: Product
   onAddToCart?: (product: Product) => void
   onQuickPreview?: (product: Product) => void
   index: number
+  promotion?: Promotion | null
 }
 
-function LazyProductCard({ product, onAddToCart, onQuickPreview, index }: LazyProductCardProps) {
+function LazyProductCard({ product, onAddToCart, onQuickPreview, index, promotion }: LazyProductCardProps) {
   const [isVisible, setIsVisible] = useState(false)
   const [hasBeenVisible, setHasBeenVisible] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -50,6 +52,7 @@ function LazyProductCard({ product, onAddToCart, onQuickPreview, index }: LazyPr
             product={product}
             onAddToCart={onAddToCart}
             onQuickPreview={onQuickPreview}
+            promotion={promotion}
           />
         </motion.div>
       ) : (
