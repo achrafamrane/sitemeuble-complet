@@ -122,4 +122,25 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
            "GROUP BY COALESCE(w.name, o.deliveryWilaya) " +
            "ORDER BY COUNT(o) DESC")
     List<Object[]> countConfirmedOrdersByWilaya(@Param("status") Order.OrderStatus status);
+    
+    /**
+     * Search orders across all relevant fields with optional status filter
+     * Searches in: orderNumber, deliveryNom, deliveryPrenom, deliveryEmail, 
+     * deliveryTelephone, deliveryWilaya, deliveryCommune, deliveryAdresse
+     */
+    @Query("SELECT o FROM Order o WHERE " +
+           "(:search IS NULL OR :search = '' OR " +
+           "LOWER(o.orderNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryNom) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryPrenom) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryEmail) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryTelephone) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryWilaya) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryCommune) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(o.deliveryAdresse) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
+           "(:status IS NULL OR o.status = :status) " +
+           "ORDER BY o.createdAt DESC")
+    Page<Order> searchOrders(@Param("search") String search, 
+                             @Param("status") Order.OrderStatus status, 
+                             Pageable pageable);
 }

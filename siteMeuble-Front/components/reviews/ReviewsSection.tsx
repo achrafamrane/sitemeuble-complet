@@ -23,7 +23,7 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <MessageSquare className="w-6 h-6 text-yellow-500" />
-          <h2 className="text-2xl font-bold text-gray-900">Avis clients</h2>
+          <h2 className="text-xl font-bold text-gray-900">Avis clients</h2>
         </div>
         <Button
           onClick={() => setShowReviewForm(!showReviewForm)}

@@ -281,18 +281,19 @@ export default function ProductDetailsPage() {
         >
           {/* Product Images Carousel */}
           <div className="lg:w-1/2 p-4 lg:p-8 flex items-center justify-center bg-gray-100">
-            <Carousel className="w-full max-w-md">
+            <Carousel className="w-full max-w-2xl">
               <CarouselContent>
                 {(product.images || [product.image]).map((img, index) => (
                   <CarouselItem key={`product-image-${img}-${index}`}>
-                    <div className="flex aspect-square items-center justify-center p-2">
+                    <div className="relative w-full aspect-square max-w-full overflow-hidden rounded-lg bg-white shadow-sm">
                       <Image
                         src={img || "/placeholder.svg"}
                         alt={`${product.name} - Image ${index + 1}`}
-                        width={500}
-                        height={500}
-                        className="object-contain rounded-lg"
+                        fill
+                        className="object-contain p-4"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 600px"
                         priority={index === 0}
+                        quality={90}
                       />
                     </div>
                   </CarouselItem>

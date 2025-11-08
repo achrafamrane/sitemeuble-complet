@@ -3,6 +3,8 @@ package com.amrane.site_backend.controller;
 import com.amrane.site_backend.dto.OrderDTO;
 import com.amrane.site_backend.entity.Order;
 import com.amrane.site_backend.entity.OrderItem;
+import com.amrane.site_backend.entity.Wilaya;
+import com.amrane.site_backend.repository.WilayaRepository;
 import com.amrane.site_backend.service.OrderService;
 import com.amrane.site_backend.service.OrderMappingService;
 import com.amrane.site_backend.service.PdfService;
@@ -42,18 +44,33 @@ public class OrderController {
     @Autowired
     private PdfService pdfService;
     
+    @Autowired
+    private WilayaRepository wilayaRepository;
+    
     @GetMapping
     @Transactional(readOnly = true)
     public ResponseEntity<Map<String, Object>> getAllOrders(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Order.OrderStatus status) {
         
-        System.out.println("🔍 getAllOrders called with page=" + page + ", size=" + size);
+        System.out.println("🔍 getAllOrders called with page=" + page + ", size=" + size + ", search=" + search + ", status=" + status);
         
         Pageable pageable = PageRequest.of(page, size);
-        Page<Order> orders = orderService.getAllOrders(pageable);
+        Page<Order> orders;
         
-        System.out.println("📊 Found " + orders.getTotalElements() + " orders, " + orders.getContent().size() + " in current page");
+        // Use search if provided, otherwise use regular getAllOrders
+        if (search != null && !search.trim().isEmpty()) {
+            orders = orderService.searchOrders(search.trim(), status, pageable);
+            System.out.println("📊 Search found " + orders.getTotalElements() + " orders, " + orders.getContent().size() + " in current page");
+        } else if (status != null) {
+            orders = orderService.getOrdersByStatus(status, pageable);
+            System.out.println("📊 Found " + orders.getTotalElements() + " orders by status, " + orders.getContent().size() + " in current page");
+        } else {
+            orders = orderService.getAllOrders(pageable);
+            System.out.println("📊 Found " + orders.getTotalElements() + " orders, " + orders.getContent().size() + " in current page");
+        }
         
         // Convert to simplified format to avoid circular references
         List<Map<String, Object>> orderMaps = orders.getContent().stream()
@@ -469,7 +486,25 @@ public class OrderController {
         orderMap.put("deliveryPrenom", order.getDeliveryPrenom());
         orderMap.put("deliveryEmail", order.getDeliveryEmail());
         orderMap.put("deliveryTelephone", order.getDeliveryTelephone());
-        orderMap.put("deliveryWilaya", order.getDeliveryWilaya());
+        orderMap.put("deliveryWilaya", order.getDeliveryWilaya()); // Keep code for backward compatibility
+        // Resolve wilaya name from code
+        String wilayaName = order.getDeliveryWilaya();
+        try {
+            Optional<Wilaya> wilayaOpt = wilayaRepository.findByCode(order.getDeliveryWilaya());
+            if (wilayaOpt.isPresent()) {
+                wilayaName = wilayaOpt.get().getName();
+            } else {
+                // Try to find by name (in case it's already a name)
+                Optional<Wilaya> wilayaByNameOpt = wilayaRepository.findByNameIgnoreCase(order.getDeliveryWilaya());
+                if (wilayaByNameOpt.isPresent()) {
+                    wilayaName = wilayaByNameOpt.get().getName();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error resolving wilaya name for code: " + order.getDeliveryWilaya() + " - " + e.getMessage());
+            // Keep original value if resolution fails
+        }
+        orderMap.put("deliveryWilayaName", wilayaName);
         orderMap.put("deliveryCommune", order.getDeliveryCommune());
         orderMap.put("deliveryAdresse", order.getDeliveryAdresse());
         orderMap.put("deliveryDays", order.getDeliveryDays());

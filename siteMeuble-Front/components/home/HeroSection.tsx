@@ -129,18 +129,7 @@ export default function HeroSection() {
             transition={{ duration: 0.8 }}
             className={`text-center ${isRTL ? "lg:text-right lg:order-2" : "lg:text-left lg:order-1"}`}
           >
-            <div
-              className={`flex items-center justify-center mb-6 ${isRTL ? "lg:justify-end flex-row-reverse" : "lg:justify-start"}`}
-            >
-              <div className="flex items-center">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={`star-${i}`} className="w-5 h-5 text-yellow-400 fill-current" />
-                ))}
-              </div>
-              <span className={`text-sm text-gray-600 font-medium ${isRTL ? "mr-3" : "ml-3"}`}>
-                {t("hero.satisfiedCustomers")}
-              </span>
-            </div>
+           
 
             <h1 className="hero-title font-bold mb-6 leading-tight">
               {clientService?.companyName && (
@@ -195,7 +184,7 @@ export default function HeroSection() {
                 >
                   <Truck className="w-6 h-6 text-gray-900" />
                 </div>
-                <div className="text-lg font-semibold text-gray-900">{t("hero.freeShipping")}</div>
+                <div className="text-lg font-semibold text-gray-900">{t("common.freeShipping")}</div>
                 <div className="text-sm text-gray-600">{t("hero.allOverAlgeria")}</div>
               </motion.div>
 

@@ -18,6 +18,7 @@ export interface ClientService {
   twitterUrl?: string
   linkedinUrl?: string
   youtubeUrl?: string
+  tiktokUrl?: string
   websiteUrl?: string
   active: boolean
   createdAt?: string

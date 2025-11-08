@@ -14,6 +14,7 @@ export interface Order {
   deliveryEmail: string
   deliveryTelephone: string
   deliveryWilaya: string
+  deliveryWilayaName?: string
   deliveryCommune: string
   deliveryAdresse: string
   deliveryDays?: number
@@ -23,13 +24,20 @@ export interface Order {
     unitPrice: number
     totalPrice: number
     selectedColor?: string
-    product: {
+    product?: {
       id: number
       name: string
       price: number
       image?: string
       category?: string
       inStock?: boolean
+    }
+    pack?: {
+      id: number
+      name: string
+      packPrice: number
+      image?: string
+      isAvailable?: boolean
     }
   }>
 }
@@ -103,7 +111,7 @@ const initialState: OrdersState = {
 // Async Thunks
 export const fetchOrders = createAsyncThunk(
   'orders/fetchAll',
-  async (params: { page?: number; size?: number } = {}, { rejectWithValue }) => {
+  async (params: { page?: number; size?: number; search?: string; status?: string } = {}, { rejectWithValue }) => {
     try {
       const response = await ordersApi.getAllOrders(params)
       return response

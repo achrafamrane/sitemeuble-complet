@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { fetchActivePromotionsCount } from "@/lib/features/promotions/promotionsSlice"
 import { fetchProductsStatistics, fetchTopSellingProducts } from "@/lib/features/products/productsSlice"
-import { fetchTodayOrdersStatistics, fetchMonthOrdersStatistics, fetchYearOrdersStatistics, fetchMonthlySales, fetchDeliveriesByRegion, fetchWeeklyOrdersStatistics, fetchConfirmedOrdersByWilaya } from "@/lib/features/orders/ordersSlice"
+import { fetchTodayOrdersStatistics, fetchMonthOrdersStatistics, fetchYearOrdersStatistics, fetchMonthlySales, fetchWeeklyOrdersStatistics, fetchConfirmedOrdersByWilaya } from "@/lib/features/orders/ordersSlice"
 import { fetchTopSellingPacks } from "@/lib/features/packs/packsSlice"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModernCard, StatCard, ModuleHeader } from "@/components/ui/modern-card"
@@ -16,8 +16,6 @@ import {
   LineChart,
   Area,
   AreaChart,
-  Pie,
-  PieChart,
   Cell,
   ResponsiveContainer,
   XAxis,
@@ -36,7 +34,6 @@ export default function DashboardPage() {
   const monthOrdersStatistics = useAppSelector((state) => state.orders.monthStatistics)
   const yearOrdersStatistics = useAppSelector((state) => state.orders.yearStatistics)
   const monthlySales = useAppSelector((state) => state.orders.monthlySales)
-  const deliveriesByRegion = useAppSelector((state) => state.orders.deliveriesByRegion)
   const weeklyOrders = useAppSelector((state) => state.orders.weeklyOrders)
   const confirmedOrdersByWilaya = useAppSelector((state) => state.orders.confirmedOrdersByWilaya)
   const topSellingPacks = useAppSelector((state) => state.packs.topSelling)
@@ -69,7 +66,6 @@ export default function DashboardPage() {
     dispatch(fetchMonthOrdersStatistics())
     dispatch(fetchYearOrdersStatistics())
     dispatch(fetchMonthlySales(10))
-    dispatch(fetchDeliveriesByRegion())
     dispatch(fetchWeeklyOrdersStatistics())
     dispatch(fetchConfirmedOrdersByWilaya())
     dispatch(fetchTopSellingPacks(4))
@@ -136,12 +132,6 @@ export default function DashboardPage() {
       ]
     }
   }, [weeklyOrders])
-
-  // Deliveries by region from backend
-  const deliveriesByRegionData = deliveriesByRegion?.map((d) => ({
-    region: d.region,
-    total: d.total,
-  })) || []
 
   // Confirmed orders by wilaya from backend - All wilayas
   const ordersByWilayaData = useMemo(() => {
@@ -427,128 +417,8 @@ export default function DashboardPage() {
         </StatCard>
       </div>
 
-      {/* Confirmed Orders by Wilaya - In grid with Regional Stats */}
+      {/* Charts Section */}
       <div className="grid gap-6 md:grid-cols-2">
-        {ordersByWilayaData.length > 0 && (
-          <StatCard
-            title="Commandes Confirmées par Wilaya"
-            value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
-            icon={ShoppingCart}
-            description={`Top ${ordersByWilayaData.length} wilayas`}
-            gradient="from-blue-500 via-indigo-600 to-purple-600"
-          >
-            <div className="h-[280px] mt-4 relative">
-              <ChartContainer
-                config={{
-                  count: {
-                    label: "Commandes",
-                    color: "hsl(262, 83%, 58%)",
-                  },
-                }}
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
-                    data={ordersByWilayaData} 
-                    layout="vertical"
-                    margin={{ top: 5, right: 15, left: 10, bottom: 5 }}
-                  >
-                    <defs>
-                      <linearGradient id="wilayaGradient" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="hsl(262, 83%, 58%)" stopOpacity={0.9}/>
-                        <stop offset="100%" stopColor="hsl(271, 91%, 65%)" stopOpacity={0.9}/>
-                      </linearGradient>
-                    </defs>
-                    <XAxis 
-                      type="number"
-                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis 
-                      dataKey="wilaya" 
-                      type="category" 
-                      width={150}
-                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
-                      axisLine={false}
-                      tickLine={false}
-                      interval={0}
-                    />
-                    <ChartTooltip 
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl p-3">
-                              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                                {payload[0].payload.wilaya}
-                              </p>
-                              <p className="text-sm font-bold text-violet-600 dark:text-violet-400">
-                                {Number(payload[0].value).toLocaleString('fr-FR')} commandes
-                              </p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Bar 
-                      dataKey="count" 
-                      fill="url(#wilayaGradient)" 
-                      radius={[0, 8, 8, 0]}
-                      stroke="hsl(262, 83%, 58%)"
-                      strokeWidth={1}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartContainer>
-            </div>
-          </StatCard>
-        )}
-
-        <StatCard
-          title="Livraisons par Région"
-          value={deliveriesByRegionData.reduce((sum, d) => sum + d.total, 0)}
-          icon={Truck}
-          description="Zones de livraison"
-          gradient={moduleColors.deliveries.bg}
-        >
-          <div className="h-[280px] mt-4">
-            <ChartContainer
-              config={{
-                total: {
-                  label: "Total",
-                  color: "hsl(var(--primary))",
-                },
-              }}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={deliveriesByRegionData}
-                    dataKey="total"
-                    nameKey="region"
-                    cx="50%"
-                    cy="45%"
-                    outerRadius={70}
-                    label={(entry) => `${entry.region}: ${entry.total}`}
-                    labelLine={false}
-                  >
-                    {deliveriesByRegionData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Legend 
-                    verticalAlign="bottom" 
-                    height={36}
-                    wrapperStyle={{ paddingTop: '10px' }}
-                    iconType="circle"
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </div>
-        </StatCard>
-
         <StatCard
           title="Produits les Plus Vendus"
           value={topProducts[0]?.sales || 0}

@@ -17,6 +17,7 @@ export interface OrderDTO {
   deliveryEmail: string
   deliveryTelephone: string
   deliveryWilaya: string
+  deliveryWilayaName?: string
   deliveryCommune: string
   deliveryAdresse: string
   deliveryDays?: number
@@ -26,13 +27,20 @@ export interface OrderDTO {
     unitPrice: number
     totalPrice: number
     selectedColor?: string
-    product: {
+    product?: {
       id: number
       name: string
       price: number
       image?: string
       category?: string
       inStock?: boolean
+    }
+    pack?: {
+      id: number
+      name: string
+      packPrice: number
+      image?: string
+      isAvailable?: boolean
     }
   }>
 }
@@ -60,6 +68,7 @@ export interface OrdersQueryParams {
   status?: string
   email?: string
   phone?: string
+  search?: string
 }
 
 /**
@@ -70,6 +79,8 @@ export async function getAllOrders(params: OrdersQueryParams = {}): Promise<Orde
   
   if (params.page !== undefined) queryParams.append('page', params.page.toString())
   if (params.size !== undefined) queryParams.append('size', params.size.toString())
+  if (params.search !== undefined && params.search.trim() !== '') queryParams.append('search', params.search.trim())
+  if (params.status !== undefined && params.status !== 'all') queryParams.append('status', params.status)
 
   const endpoint = `${API_CONFIG.ENDPOINTS.ORDERS}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
   return apiFetch<OrdersPageResponse>(endpoint)

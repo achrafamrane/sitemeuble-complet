@@ -77,6 +77,9 @@ public class ClientService {
     @Column(name = "youtube_url")
     private String youtubeUrl;
     
+    @Column(name = "tiktok_url")
+    private String tiktokUrl;
+    
     @Column(name = "website_url")
     private String websiteUrl;
     

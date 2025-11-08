@@ -27,6 +27,7 @@ public class ClientServiceDTO {
     private String twitterUrl;
     private String linkedinUrl;
     private String youtubeUrl;
+    private String tiktokUrl;
     private String websiteUrl;
     private Boolean active;
     private LocalDateTime createdAt;

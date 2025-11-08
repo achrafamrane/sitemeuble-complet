@@ -94,42 +94,42 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
     if (!statistics || statistics.totalReviews === 0) {
       return (
         <Card className="border-2 border-dashed border-gray-300 bg-gray-50">
-          <CardContent className="p-8 text-center">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <MessageSquare className="w-8 h-8 text-white" />
+          <CardContent className="p-6 text-center">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
+              <MessageSquare className="w-6 h-6 text-white" />
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Aucun avis pour le moment</h3>
-            <p className="text-gray-600">Soyez le premier à laisser un avis pour ce produit !</p>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Aucun avis pour le moment</h3>
+            <p className="text-sm text-gray-600">Soyez le premier à laisser un avis pour ce produit !</p>
           </CardContent>
         </Card>
       )
     }
 
     return (
-      <Card className="border-2 border-blue-100 bg-gradient-to-br from-blue-50 to-white shadow-lg">
-        <CardHeader>
+      <Card className="border border-blue-100 bg-gradient-to-br from-blue-50 to-white shadow-sm">
+        <CardHeader className="pb-2 pt-3 px-4">
           <CardTitle className="flex items-center space-x-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-white" />
+            <div className="w-6 h-6 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center">
+              <TrendingUp className="w-3 h-3 text-white" />
             </div>
-            <span className="text-xl">Statistiques des avis</span>
-            <Badge variant="secondary" className="ml-2 bg-blue-100 text-blue-700">
+            <span className="text-base font-semibold">Statistiques des avis</span>
+            <Badge variant="secondary" className="ml-2 bg-blue-100 text-blue-700 text-xs">
               {statistics.totalReviews} avis
             </Badge>
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-3 p-4 pt-0">
           {/* Average rating */}
-          <div className="flex flex-col md:flex-row items-center md:space-x-6 space-y-4 md:space-y-0">
-            <div className="text-center bg-white rounded-xl p-6 shadow-md border border-gray-200 min-w-[200px]">
-              <div className="text-5xl font-bold bg-gradient-to-r from-yellow-500 to-yellow-600 bg-clip-text text-transparent mb-2">
+          <div className="flex flex-col md:flex-row items-center md:space-x-3 space-y-2 md:space-y-0">
+            <div className="text-center bg-white rounded-lg p-3 shadow-sm border border-gray-200 min-w-[140px]">
+              <div className="text-2xl font-bold bg-gradient-to-r from-yellow-500 to-yellow-600 bg-clip-text text-transparent mb-0.5">
                 {statistics.averageRating.toFixed(1)}
               </div>
-              <div className="flex items-center justify-center space-x-1 mb-2">
+              <div className="flex items-center justify-center space-x-0.5 mb-1">
                 {[...Array(5)].map((_, i) => (
                   <Star
                     key={i}
-                    className={`w-5 h-5 ${
+                    className={`w-3 h-3 ${
                       i < Math.floor(statistics.averageRating)
                         ? "text-yellow-400 fill-current"
                         : i < statistics.averageRating
@@ -139,25 +139,25 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                   />
                 ))}
               </div>
-              <p className="text-sm font-medium text-gray-600">Note moyenne</p>
-              <p className="text-xs text-gray-500 mt-1">Sur {statistics.totalReviews} avis</p>
+              <p className="text-xs font-medium text-gray-600">Note moyenne</p>
+              <p className="text-xs text-gray-500">Sur {statistics.totalReviews} avis</p>
             </div>
             
-            <Separator orientation="vertical" className="hidden md:block h-32" />
+            <Separator orientation="vertical" className="hidden md:block h-20" />
             
             {/* Rating distribution */}
-            <div className="flex-1 space-y-3 w-full">
+            <div className="flex-1 space-y-1.5 w-full">
               {[5, 4, 3, 2, 1].map((rating) => {
                 const count = statistics.ratingCounts[rating] || 0
                 const percentage = statistics.totalReviews > 0 ? (count / statistics.totalReviews) * 100 : 0
                 
                 return (
-                  <div key={rating} className="flex items-center space-x-3 group cursor-pointer hover:bg-white/50 rounded-lg p-2 transition-all">
-                    <span className="text-sm font-semibold w-4 text-gray-700">{rating}</span>
-                    <Star className="w-4 h-4 text-yellow-400 fill-current" />
-                    <div className="flex-1 bg-gray-200 rounded-full h-3 overflow-hidden">
+                  <div key={rating} className="flex items-center space-x-1.5 group cursor-pointer hover:bg-white/50 rounded-md p-1 transition-all">
+                    <span className="text-xs font-semibold w-3 text-gray-700">{rating}</span>
+                    <Star className="w-2.5 h-2.5 text-yellow-400 fill-current" />
+                    <div className="flex-1 bg-gray-200 rounded-full h-1.5 overflow-hidden">
                       <div
-                        className={`h-3 rounded-full transition-all duration-500 ${
+                        className={`h-1.5 rounded-full transition-all duration-500 ${
                           rating >= 4 ? "bg-gradient-to-r from-green-400 to-green-500" :
                           rating >= 3 ? "bg-gradient-to-r from-yellow-400 to-yellow-500" :
                           "bg-gradient-to-r from-orange-400 to-orange-500"
@@ -165,7 +165,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
-                    <span className="text-sm font-medium text-gray-700 w-12 text-right">
+                    <span className="text-xs font-medium text-gray-700 w-9 text-right">
                       {count} ({percentage.toFixed(0)}%)
                     </span>
                   </div>
@@ -185,26 +185,26 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
 
     return (
       <Card className="bg-white border border-gray-200">
-        <CardContent className="p-4">
+        <CardContent className="p-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
-                <Filter className="w-5 h-5 text-white" />
+            <div className="flex items-center space-x-2">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+                <Filter className="w-4 h-4 text-white" />
               </div>
               <div>
-                <span className="text-sm font-semibold text-gray-900 block">Filtrer les avis</span>
+                <span className="text-xs font-semibold text-gray-900 block">Filtrer les avis</span>
                 <span className="text-xs text-gray-500">Sélectionnez une note</span>
               </div>
             </div>
             <Select value={selectedRating?.toString() || "all"} onValueChange={handleRatingFilter}>
-              <SelectTrigger className="w-64 border-2 hover:border-blue-400 transition-colors">
+              <SelectTrigger className="w-56 border hover:border-blue-400 transition-colors text-sm">
                 <SelectValue placeholder="Toutes les notes" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">Toutes les notes</span>
-                    <Badge variant="outline">{statistics.totalReviews}</Badge>
+                    <span className="font-medium text-sm">Toutes les notes</span>
+                    <Badge variant="outline" className="text-xs">{statistics.totalReviews}</Badge>
                   </div>
                 </SelectItem>
                 {[5, 4, 3, 2, 1].map((rating) => (
@@ -212,11 +212,11 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                     <div className="flex items-center gap-2">
                       <div className="flex">
                         {[...Array(rating)].map((_, i) => (
-                          <Star key={i} className="w-3 h-3 text-yellow-400 fill-current" />
+                          <Star key={i} className="w-2.5 h-2.5 text-yellow-400 fill-current" />
                         ))}
                       </div>
-                      <span>{rating} étoile{rating > 1 ? "s" : ""}</span>
-                      <Badge variant="outline" className="ml-auto">
+                      <span className="text-sm">{rating} étoile{rating > 1 ? "s" : ""}</span>
+                      <Badge variant="outline" className="ml-auto text-xs">
                         {statistics.ratingCounts[rating] || 0}
                       </Badge>
                     </div>
@@ -242,14 +242,15 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
     if (error) {
       return (
         <Card>
-          <CardContent className="p-6 text-center">
-            <p className="text-red-600">Une erreur s'est produite lors du chargement des avis.</p>
+          <CardContent className="p-4 text-center">
+            <p className="text-red-600 text-sm">Une erreur s'est produite lors du chargement des avis.</p>
             <Button
               onClick={() => {
                 dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
                 dispatch(fetchProductReviewStatistics(productId))
               }}
-              className="mt-4"
+              className="mt-3 text-sm"
+              size="sm"
             >
               Réessayer
             </Button>
@@ -265,14 +266,15 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
       
       return (
         <Card>
-          <CardContent className="p-6 text-center">
-            <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">{message}</h3>
+          <CardContent className="p-4 text-center">
+            <MessageSquare className="w-10 h-10 text-gray-400 mx-auto mb-3" />
+            <h3 className="text-base font-semibold text-gray-900 mb-2">{message}</h3>
             {selectedRating && (
               <Button
                 onClick={() => handleRatingFilter("all")}
                 variant="outline"
-                className="mt-2"
+                className="mt-2 text-sm"
+                size="sm"
               >
                 Voir tous les avis
               </Button>
@@ -331,8 +333,8 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
       <div>
         {reviews.length > 0 && (
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <MessageSquare className="w-6 h-6 text-blue-600" />
+            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-blue-600" />
               {selectedRating 
                 ? `Avis ${selectedRating} étoile${selectedRating > 1 ? "s" : ""}`
                 : `Tous les avis`

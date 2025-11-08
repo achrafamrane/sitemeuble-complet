@@ -18,6 +18,7 @@ export interface ClientServiceData {
   twitterUrl?: string;
   linkedinUrl?: string;
   youtubeUrl?: string;
+  tiktokUrl?: string;
   websiteUrl?: string;
   active: boolean;
   createdAt: string;
@@ -41,22 +42,35 @@ export const useClientService = (): UseClientServiceReturn => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`${API_CONFIG.apiUrl}/client-service/active`);
+      const response = await fetch(`${API_CONFIG.apiUrl}/client-service/active`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
       
       if (!response.ok) {
         if (response.status === 404) {
           // No active client service found, this is not an error
           setClientService(null);
+          setLoading(false);
           return;
         }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
       const data = await response.json();
-      setClientService(data);
+      
+      // Validate that we have the required fields
+      if (data && typeof data === 'object') {
+        setClientService(data);
+      } else {
+        throw new Error('Invalid response data format');
+      }
     } catch (err) {
       console.error('Error fetching client service:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch client service data');
+      // Don't clear existing data on error, keep showing cached data if available
     } finally {
       setLoading(false);
     }

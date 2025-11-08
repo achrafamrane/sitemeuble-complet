@@ -186,6 +186,7 @@ public class ClientServiceService {
         clientService.setTwitterUrl(clientServiceDTO.getTwitterUrl());
         clientService.setLinkedinUrl(clientServiceDTO.getLinkedinUrl());
         clientService.setYoutubeUrl(clientServiceDTO.getYoutubeUrl());
+        clientService.setTiktokUrl(clientServiceDTO.getTiktokUrl());
         clientService.setWebsiteUrl(clientServiceDTO.getWebsiteUrl());
         clientService.setActive(clientServiceDTO.getActive());
         clientService.setUpdatedAt(LocalDateTime.now());
@@ -271,6 +272,7 @@ public class ClientServiceService {
         dto.setTwitterUrl(clientService.getTwitterUrl());
         dto.setLinkedinUrl(clientService.getLinkedinUrl());
         dto.setYoutubeUrl(clientService.getYoutubeUrl());
+        dto.setTiktokUrl(clientService.getTiktokUrl());
         dto.setWebsiteUrl(clientService.getWebsiteUrl());
         dto.setActive(clientService.getActive());
         dto.setCreatedAt(clientService.getCreatedAt());
@@ -299,6 +301,7 @@ public class ClientServiceService {
         clientService.setTwitterUrl(dto.getTwitterUrl());
         clientService.setLinkedinUrl(dto.getLinkedinUrl());
         clientService.setYoutubeUrl(dto.getYoutubeUrl());
+        clientService.setTiktokUrl(dto.getTiktokUrl());
         clientService.setWebsiteUrl(dto.getWebsiteUrl());
         clientService.setActive(dto.getActive() != null ? dto.getActive() : true);
         return clientService;

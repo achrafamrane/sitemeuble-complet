@@ -311,12 +311,17 @@ public class ProductController {
             @Parameter(description = "Sort field") @RequestParam(defaultValue = "id") String sortBy,
             @Parameter(description = "Sort direction") @RequestParam(defaultValue = "asc") String sortDir) {
         try {
+            System.out.println("Getting active products - page: " + page + ", size: " + size + ", sortBy: " + sortBy + ", sortDir: " + sortDir);
             Sort sort = sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
             Pageable pageable = PageRequest.of(page, size, sort);
             Page<Product> products = productService.getActiveProducts(pageable);
+            System.out.println("Found " + products.getTotalElements() + " active products");
             Page<ProductDTO> productDTOs = products.map(mappingService::toProductDTO);
+            System.out.println("Successfully converted " + productDTOs.getTotalElements() + " products to DTOs");
             return ResponseEntity.ok(productDTOs);
         } catch (Exception e) {
+            System.err.println("Error getting active products: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

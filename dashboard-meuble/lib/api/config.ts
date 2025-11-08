@@ -19,6 +19,7 @@ export const API_CONFIG = {
     WILAYAS: '/api/wilayas',
     REVIEWS: '/api/reviews',
     CLIENT_SERVICE: '/api/client-service',
+    CONTACTS: '/api/contacts',
     UPLOAD: '/api/upload',
   },
   TIMEOUT: 30000, // 30 seconds

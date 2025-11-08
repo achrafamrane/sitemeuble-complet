@@ -36,88 +36,132 @@ public class MappingService {
     public ProductDTO toProductDTO(Product product) {
         if (product == null) return null;
         
-        ProductDTO dto = new ProductDTO();
-        dto.setId(product.getId());
-        dto.setName(product.getName());
-        dto.setDescription(product.getDescription());
-        dto.setPrice(product.getPrice());
-        dto.setDiscountPrice(product.getDiscountPrice());
-        dto.setOriginalPrice(product.getOriginalPrice());
-        dto.setImage(product.getImage());
-        dto.setImages(product.getImages() != null ? 
-                     product.getImages().stream()
-                            .map(ProductImage::getImageUrl)
-                            .collect(Collectors.toList()) : null);
-        dto.setCategory(product.getCategory() != null ? product.getCategory().getSlug() : null);
-        dto.setInStock(product.getInStock());
-        dto.setRating(product.getRating());
-        dto.setReviewCount(product.getReviewCount());
-        dto.setFeatured(product.getFeatured());
-        dto.setAvailableColors(product.getAvailableColors() != null ?
-                              product.getAvailableColors().stream()
-                                     .map(this::toColorDTO)
-                                     .collect(Collectors.toList()) : null);
-        
-        // Debug logging
-        System.out.println("Mapping product: " + product.getName() + ", colors count: " + 
-                          (product.getAvailableColors() != null ? product.getAvailableColors().size() : 0));
-        dto.setSpecifications(product.getSpecifications());
-        dto.setFeatures(product.getFeatures() != null ? 
-                       List.of(product.getFeatures().split(", ")) : null);
-        dto.setDimensions(product.getDimensions());
-        dto.setMaterial(product.getMaterial());
-        dto.setDoorsDrawers(product.getDoorsDrawers());
-        dto.setWardrobeType(product.getWardrobeType());
-        dto.setAdditionalOptions(product.getAdditionalOptions());
-        dto.setStyle(product.getStyle());
-        dto.setStorage(product.getStorage());
-        dto.setIdealUse(product.getIdealUse());
-        dto.setConditionPaiement(product.getConditionPaiement() != null ? product.getConditionPaiement().name() : null);
-        dto.setActive(product.getActive());
-        dto.setDeliveryCompany(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : null);
-        dto.setDeliveryCompanyId(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getId() : null);
-        
-        // Debug logging for delivery company
-        System.out.println("MappingService: Product '" + product.getName() + "' delivery company: " + 
-                          (product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : "NULL"));
-        
-        // Calculate and add promotion information
         try {
-            Long categoryId = product.getCategory() != null ? product.getCategory().getId() : null;
-            BigDecimal currentPrice = product.getPrice();
+            ProductDTO dto = new ProductDTO();
+            dto.setId(product.getId());
+            dto.setName(product.getName());
+            dto.setDescription(product.getDescription());
+            dto.setPrice(product.getPrice());
+            dto.setDiscountPrice(product.getDiscountPrice());
+            dto.setOriginalPrice(product.getOriginalPrice());
+            dto.setImage(product.getImage());
             
-            System.out.println("MappingService: Calculating promotion for product ID: " + product.getId() + 
-                              ", Category ID: " + categoryId + ", Price: " + currentPrice);
-            
-            Optional<Promotion> bestPromotion = promotionService.getBestPromotionForProduct(product.getId(), categoryId, currentPrice);
-            
-            if (bestPromotion.isPresent()) {
-                Promotion promotion = bestPromotion.get();
-                dto.setHasPromotion(true);
-                dto.setPromotionType(promotion.getType().name());
-                dto.setPromotionDiscount(promotion.getDiscount());
-                
-                // Calculate promotion amount and promotional price based on current price
-                BigDecimal promotionAmount = promotionService.calculatePromotionAmount(promotion, currentPrice);
-                BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(promotion, currentPrice);
-                
-                dto.setPromotionAmount(promotionAmount);
-                dto.setPromotionalPrice(promotionalPrice);
-                
-                System.out.println("MappingService: Product '" + product.getName() + "' has promotion: " + 
-                                  promotion.getType() + " - " + promotion.getDiscount() + 
-                                  ", Amount: " + promotionAmount + ", Promotional Price: " + promotionalPrice);
-            } else {
-                dto.setHasPromotion(false);
-                System.out.println("MappingService: No promotion found for product '" + product.getName() + "'");
+            // Safely handle images
+            try {
+                dto.setImages(product.getImages() != null ? 
+                             product.getImages().stream()
+                                    .map(ProductImage::getImageUrl)
+                                    .collect(Collectors.toList()) : null);
+            } catch (Exception e) {
+                System.err.println("Error mapping images for product ID " + product.getId() + ": " + e.getMessage());
+                dto.setImages(null);
             }
+            
+            // Safely handle category
+            try {
+                dto.setCategory(product.getCategory() != null ? product.getCategory().getSlug() : null);
+            } catch (Exception e) {
+                System.err.println("Error mapping category for product ID " + product.getId() + ": " + e.getMessage());
+                dto.setCategory(null);
+            }
+            
+            dto.setInStock(product.getInStock());
+            dto.setRating(product.getRating());
+            dto.setReviewCount(product.getReviewCount());
+            dto.setFeatured(product.getFeatured());
+            
+            // Safely handle colors
+            try {
+                dto.setAvailableColors(product.getAvailableColors() != null ?
+                                      product.getAvailableColors().stream()
+                                             .map(this::toColorDTO)
+                                             .collect(Collectors.toList()) : null);
+            } catch (Exception e) {
+                System.err.println("Error mapping colors for product ID " + product.getId() + ": " + e.getMessage());
+                dto.setAvailableColors(null);
+            }
+            
+            dto.setSpecifications(product.getSpecifications());
+            
+            // Safely handle features
+            try {
+                dto.setFeatures(product.getFeatures() != null && !product.getFeatures().trim().isEmpty() ? 
+                               List.of(product.getFeatures().split(", ")) : null);
+            } catch (Exception e) {
+                System.err.println("Error mapping features for product ID " + product.getId() + ": " + e.getMessage());
+                dto.setFeatures(null);
+            }
+            
+            dto.setDimensions(product.getDimensions());
+            dto.setMaterial(product.getMaterial());
+            dto.setDoorsDrawers(product.getDoorsDrawers());
+            dto.setWardrobeType(product.getWardrobeType());
+            dto.setAdditionalOptions(product.getAdditionalOptions());
+            dto.setStyle(product.getStyle());
+            dto.setStorage(product.getStorage());
+            dto.setIdealUse(product.getIdealUse());
+            dto.setConditionPaiement(product.getConditionPaiement() != null ? product.getConditionPaiement().name() : null);
+            dto.setActive(product.getActive());
+            
+            // Safely handle delivery company
+            try {
+                dto.setDeliveryCompany(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getName() : null);
+                dto.setDeliveryCompanyId(product.getDeliveryCompany() != null ? product.getDeliveryCompany().getId() : null);
+            } catch (Exception e) {
+                System.err.println("Error mapping delivery company for product ID " + product.getId() + ": " + e.getMessage());
+                dto.setDeliveryCompany(null);
+                dto.setDeliveryCompanyId(null);
+            }
+            
+            // Calculate and add promotion information
+            try {
+                Long categoryId = null;
+                try {
+                    categoryId = product.getCategory() != null ? product.getCategory().getId() : null;
+                } catch (Exception e) {
+                    System.err.println("Error getting category ID for product " + product.getId() + ": " + e.getMessage());
+                }
+                
+                BigDecimal currentPrice = product.getPrice();
+                
+                if (currentPrice != null) {
+                    Optional<Promotion> bestPromotion = promotionService.getBestPromotionForProduct(product.getId(), categoryId, currentPrice);
+                    
+                    if (bestPromotion.isPresent()) {
+                        Promotion promotion = bestPromotion.get();
+                        dto.setHasPromotion(true);
+                        dto.setPromotionType(promotion.getType().name());
+                        dto.setPromotionDiscount(promotion.getDiscount());
+                        
+                        // Calculate promotion amount and promotional price based on current price
+                        BigDecimal promotionAmount = promotionService.calculatePromotionAmount(promotion, currentPrice);
+                        BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(promotion, currentPrice);
+                        
+                        dto.setPromotionAmount(promotionAmount);
+                        dto.setPromotionalPrice(promotionalPrice);
+                    } else {
+                        dto.setHasPromotion(false);
+                    }
+                } else {
+                    dto.setHasPromotion(false);
+                }
+            } catch (Exception e) {
+                System.err.println("Error calculating promotion for product ID " + product.getId() + ": " + e.getMessage());
+                e.printStackTrace();
+                dto.setHasPromotion(false);
+            }
+            
+            return dto;
         } catch (Exception e) {
-            System.err.println("Error calculating promotion for product '" + product.getName() + "': " + e.getMessage());
+            System.err.println("Fatal error mapping product ID " + product.getId() + ": " + e.getMessage());
             e.printStackTrace();
+            // Return a minimal DTO with just the ID and name to prevent complete failure
+            ProductDTO dto = new ProductDTO();
+            dto.setId(product.getId());
+            dto.setName(product.getName() != null ? product.getName() : "Unknown Product");
             dto.setHasPromotion(false);
+            return dto;
         }
-        
-        return dto;
     }
     
     public ColorDTO toColorDTO(ProductColor color) {

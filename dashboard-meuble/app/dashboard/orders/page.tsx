@@ -47,6 +47,7 @@ export default function OrdersPage() {
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [searchQuery, setSearchQuery] = useState("")
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
   const [filterStatus, setFilterStatus] = useState<string>("all")
   const [filterPeriod, setFilterPeriod] = useState<string>("all")
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null)
@@ -61,16 +62,23 @@ export default function OrdersPage() {
     setThisMonth(new Date().toISOString().slice(0, 7))
   }, [])
 
-  // Fetch orders when page, size, or filterStatus changes
+  // Debounce search query to avoid too many API calls
   useEffect(() => {
-    if (mounted) {
-      if (filterStatus === "all") {
-        dispatch(fetchOrders({ page, size }))
-      } else {
-        dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
-      }
-    }
-  }, [dispatch, page, size, filterStatus, mounted])
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery)
+      setPage(0) // Reset to first page when search changes
+    }, 300) // 300ms debounce
+    
+    return () => clearTimeout(timeoutId)
+  }, [searchQuery])
+
+  // Fetch orders when page, size, filterStatus, or debouncedSearchQuery changes
+  useEffect(() => {
+    if (!mounted) return
+    const searchParam = debouncedSearchQuery.trim() || undefined
+    const statusParam = filterStatus === "all" ? undefined : filterStatus
+    dispatch(fetchOrders({ page, size, search: searchParam, status: statusParam }))
+  }, [dispatch, page, size, filterStatus, debouncedSearchQuery, mounted])
 
   // Fetch products once
   useEffect(() => {
@@ -87,18 +95,13 @@ export default function OrdersPage() {
     }
   }, [error, toast])
 
-  // Client-side filtering for search and period (status is handled server-side)
+  // Client-side filtering for period only (search and status are handled server-side)
   const filteredOrders = orders.filter((order) => {
-    const matchesSearch =
-      order.deliveryNom.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.deliveryPrenom.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.deliveryEmail.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (order.orderNumber && order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()))
     const matchesPeriod =
       filterPeriod === "all" ||
       (filterPeriod === "today" && order.createdAt && order.createdAt.startsWith(today)) ||
       (filterPeriod === "month" && order.createdAt && order.createdAt.startsWith(thisMonth))
-    return matchesSearch && matchesPeriod
+    return matchesPeriod
   })
 
   // For stats, we need all orders, so we'll calculate from current page or fetch separately
@@ -115,11 +118,9 @@ export default function OrdersPage() {
         description: "Le statut de la commande a été mis à jour.",
       })
       // Refresh current page after status update
-      if (filterStatus === "all") {
-        dispatch(fetchOrders({ page, size }))
-      } else {
-        dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
-      }
+      const searchParam = debouncedSearchQuery.trim() || undefined
+      const statusParam = filterStatus === "all" ? undefined : filterStatus
+      dispatch(fetchOrders({ page, size, search: searchParam, status: statusParam }))
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -141,11 +142,9 @@ export default function OrdersPage() {
         setIsDeleteDialogOpen(false)
         setOrderToDelete(null)
         // Refresh current page after deletion
-        if (filterStatus === "all") {
-          dispatch(fetchOrders({ page, size }))
-        } else {
-          dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
-        }
+        const searchParam = debouncedSearchQuery.trim() || undefined
+        const statusParam = filterStatus === "all" ? undefined : filterStatus
+        dispatch(fetchOrders({ page, size, search: searchParam, status: statusParam }))
       } catch (error: any) {
         toast({
           title: "Erreur",
@@ -157,11 +156,9 @@ export default function OrdersPage() {
   }
 
   const handleRefresh = () => {
-    if (filterStatus === "all") {
-      dispatch(fetchOrders({ page, size }))
-    } else {
-      dispatch(fetchOrdersByStatus({ status: filterStatus, page, size }))
-    }
+    const searchParam = debouncedSearchQuery.trim() || undefined
+    const statusParam = filterStatus === "all" ? undefined : filterStatus
+    dispatch(fetchOrders({ page, size, search: searchParam, status: statusParam }))
     toast({
       title: "Actualisation",
       description: "Les données ont été actualisées.",
@@ -182,6 +179,11 @@ export default function OrdersPage() {
     setPage(0) // Reset to first page when filter changes
   }
 
+  // Handle search change
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value)
+  }
+
   const exportToCSV = () => {
     const headers = ["ID", "Client", "Email", "Téléphone", "Total", "Statut", "Date", "Wilaya"]
     const rows = orders.map((o) => [
@@ -192,7 +194,7 @@ export default function OrdersPage() {
       o.total, 
       o.status, 
       o.createdAt || '', 
-      o.deliveryWilaya
+      o.deliveryWilayaName || o.deliveryWilaya
     ])
     const csv = [headers, ...rows].map((row) => row.join(",")).join("\n")
     const blob = new Blob([csv], { type: "text/csv" })
@@ -350,9 +352,9 @@ export default function OrdersPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Rechercher une commande..."
+                placeholder="Rechercher par nom, email, téléphone, wilaya, commune, adresse, numéro de commande..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-9"
               />
             </div>
@@ -364,9 +366,6 @@ export default function OrdersPage() {
                 <SelectItem value="all">Tous les statuts</SelectItem>
                 <SelectItem value="PENDING">En attente</SelectItem>
                 <SelectItem value="CONFIRMED">Confirmée</SelectItem>
-                <SelectItem value="PROCESSING">En traitement</SelectItem>
-                <SelectItem value="SHIPPED">Expédiée</SelectItem>
-                <SelectItem value="DELIVERED">Livrée</SelectItem>
                 <SelectItem value="CANCELLED">Annulée</SelectItem>
               </SelectContent>
             </Select>
@@ -435,7 +434,7 @@ export default function OrdersPage() {
                       </TableCell>
                       <TableCell className="py-4">
                         <Badge variant="outline" className="font-medium bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 shadow-sm">
-                          {order.deliveryWilaya}
+                          {order.deliveryWilayaName || order.deliveryWilaya}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-slate-700 dark:text-slate-300 py-4">
@@ -556,7 +555,7 @@ export default function OrdersPage() {
 
       {/* View Order Dialog */}
       <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Détails de la commande #{selectedOrderData?.orderNumber || selectedOrder}</DialogTitle>
             <DialogDescription>Informations complètes de la commande</DialogDescription>
@@ -578,7 +577,7 @@ export default function OrdersPage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium">Wilaya</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryWilaya}</p>
+                  <p className="text-sm mt-1">{selectedOrderData.deliveryWilayaName || selectedOrderData.deliveryWilaya}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">Commune</p>
@@ -600,18 +599,70 @@ export default function OrdersPage() {
               <div>
                 <p className="text-sm font-medium mb-2">Articles</p>
                 <div className="border rounded-lg divide-y">
-                  {selectedOrderData.items.map((item, index) => (
-                    <div key={index} className="p-3 flex justify-between">
-                      <div>
-                        <p className="text-sm font-medium">{item.product.name}</p>
-                        <p className="text-xs text-muted-foreground">Quantité: {item.quantity}</p>
-                        {item.selectedColor && (
-                          <p className="text-xs text-muted-foreground">Couleur: {item.selectedColor}</p>
+                  {selectedOrderData.items.map((item, index) => {
+                    const isProduct = !!item.product
+                    const isPack = !!item.pack
+                    const itemName = isProduct ? item.product!.name : (isPack ? item.pack!.name : 'Article inconnu')
+                    const itemImage = isProduct ? item.product!.image : (isPack ? item.pack!.image : null)
+                    
+                    return (
+                      <div key={index} className="p-4 flex items-start gap-4 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors rounded-lg">
+                        {/* Product/Pack Image */}
+                        {itemImage ? (
+                          <div className="w-20 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md hover:shadow-lg transition-shadow group">
+                            <img 
+                              src={itemImage} 
+                              alt={itemName}
+                              className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-200"
+                              onError={(e) => {
+                                e.currentTarget.src = '/placeholder.svg?height=80&width=80'
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center">
+                            <ShoppingCart className="h-8 w-8 text-slate-400" />
+                          </div>
                         )}
+                        
+                        {/* Item Details */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1">
+                              <p className="text-sm font-medium">{itemName}</p>
+                              <div className="flex items-center gap-2 mt-1">
+                                {isProduct && (
+                                  <span className="text-xs px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                    Produit
+                                  </span>
+                                )}
+                                {isPack && (
+                                  <span className="text-xs px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">
+                                    Pack
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">Quantité: {item.quantity}</p>
+                              {item.selectedColor && (
+                                <p className="text-xs text-muted-foreground">Couleur: {item.selectedColor}</p>
+                              )}
+                              {isProduct && item.product!.category && (
+                                <p className="text-xs text-muted-foreground">Catégorie: {item.product!.category}</p>
+                              )}
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-semibold text-green-600 dark:text-green-400">
+                                {item.totalPrice.toLocaleString()} DA
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {item.unitPrice.toLocaleString()} DA × {item.quantity}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-sm font-medium">{item.totalPrice.toLocaleString()} DA</p>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
               {selectedOrderData.shippingCost && (

@@ -96,6 +96,13 @@ public class OrderService {
         return orderRepository.findByStatus(status, pageable);
     }
     
+    public Page<Order> searchOrders(String search, Order.OrderStatus status, Pageable pageable) {
+        Page<Order> result = orderRepository.searchOrders(search, status, pageable);
+        // Initialize lazy collections to avoid LazyInitializationException
+        result.getContent().forEach(this::initializeLazyCollections);
+        return result;
+    }
+    
     public List<Order> getOrdersByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
         return orderRepository.findByDateRange(startDate, endDate);
     }

@@ -1,11 +1,12 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
-import { markAsRead, deleteContact } from "@/lib/features/contacts/contactsSlice"
+import { fetchContactsNoPagination, markAsRead, deleteContact, fetchContactStatistics } from "@/lib/features/contacts/contactsSlice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -20,43 +21,83 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search, Eye, Trash2, Mail, MailOpen, Bell, AlertCircle } from "lucide-react"
+import { Search, Eye, Trash2, Mail, MailOpen, Bell, AlertCircle, Loader2, Phone } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { ContactStatus } from "@/lib/api/contacts"
 
 export default function ContactsPage() {
   const dispatch = useAppDispatch()
-  const contacts = useAppSelector((state) => state.contacts.items)
+  const { items: contacts, loading, error, statistics } = useAppSelector((state) => state.contacts)
   const { toast } = useToast()
 
   const [searchQuery, setSearchQuery] = useState("")
-  const [selectedContact, setSelectedContact] = useState<string | null>(null)
+  const [selectedContact, setSelectedContact] = useState<number | null>(null)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [contactToDelete, setContactToDelete] = useState<string | null>(null)
+  const [contactToDelete, setContactToDelete] = useState<number | null>(null)
+
+  // Fetch contacts on mount
+  useEffect(() => {
+    dispatch(fetchContactsNoPagination())
+    dispatch(fetchContactStatistics())
+  }, [dispatch])
+
+  // Show error toast if there's an error
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: "Erreur",
+        description: error,
+        variant: "destructive",
+      })
+    }
+  }, [error, toast])
 
   const filteredContacts = contacts.filter(
     (contact) =>
       contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       contact.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (contact.subject && contact.subject.toLowerCase().includes(searchQuery.toLowerCase())) ||
       contact.message.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
-  const unreadCount = contacts.filter((c) => c.status === "unread").length
+  const unreadCount = statistics?.unread ?? contacts.filter((c) => c.status === ContactStatus.UNREAD).length
 
-  const handleViewContact = (id: string) => {
-    dispatch(markAsRead(id))
-    setSelectedContact(id)
-  }
-
-  const handleDelete = () => {
-    if (contactToDelete) {
-      dispatch(deleteContact(contactToDelete))
+  const handleViewContact = async (id: number) => {
+    try {
+      // Mark as read if unread
+      const contact = contacts.find((c) => c.id === id)
+      if (contact && contact.status === ContactStatus.UNREAD) {
+        await dispatch(markAsRead(id)).unwrap()
+      }
+      setSelectedContact(id)
+    } catch (error: any) {
       toast({
-        title: "Message supprimé",
-        description: "Le message a été supprimé avec succès.",
+        title: "Erreur",
+        description: error || "Impossible de marquer le message comme lu.",
         variant: "destructive",
       })
-      setIsDeleteDialogOpen(false)
-      setContactToDelete(null)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (contactToDelete) {
+      try {
+        await dispatch(deleteContact(contactToDelete)).unwrap()
+        toast({
+          title: "Message supprimé",
+          description: "Le message a été supprimé avec succès.",
+        })
+        setIsDeleteDialogOpen(false)
+        setContactToDelete(null)
+        // Refresh statistics
+        dispatch(fetchContactStatistics())
+      } catch (error: any) {
+        toast({
+          title: "Erreur",
+          description: error || "Impossible de supprimer le message.",
+          variant: "destructive",
+        })
+      }
     }
   }
 
@@ -79,7 +120,7 @@ export default function ContactsPage() {
               <div>
                 <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Messages</p>
                 <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                  {contacts.length}
+                  {statistics?.total ?? contacts.length}
                 </h3>
               </div>
               <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
@@ -146,15 +187,25 @@ export default function ContactsPage() {
                   <TableHead className="font-bold text-slate-900 h-12">Statut</TableHead>
                   <TableHead className="font-bold text-slate-900">Nom</TableHead>
                   <TableHead className="font-bold text-slate-900">Email</TableHead>
+                  <TableHead className="font-bold text-slate-900">Sujet</TableHead>
                   <TableHead className="font-bold text-slate-900">Message</TableHead>
                   <TableHead className="font-bold text-slate-900">Date</TableHead>
                   <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredContacts.length === 0 ? (
+                {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground h-32">
+                    <TableCell colSpan={7} className="text-center text-muted-foreground h-32">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Chargement...</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : filteredContacts.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center text-muted-foreground h-32">
                       Aucun message trouvé
                     </TableCell>
                   </TableRow>
@@ -169,14 +220,24 @@ export default function ContactsPage() {
                         border-b border-slate-200/60 dark:border-slate-700/60
                         hover:border-blue-300 dark:hover:border-blue-700
                         hover:shadow-md hover:shadow-blue-100/50 dark:hover:shadow-blue-900/20
-                        ${contact.status === "unread" ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800' : index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-900/50'}
+                        ${contact.status === ContactStatus.UNREAD ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800' : index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-900/50'}
                       `}
                     >
                       <TableCell className="py-4">
-                        {contact.status === "unread" ? (
+                        {contact.status === ContactStatus.UNREAD ? (
                           <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-amber-100 to-yellow-100 dark:from-amber-900/30 dark:to-yellow-900/30 rounded-lg border border-amber-200 dark:border-amber-800 shadow-sm">
                             <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                             <span className="font-bold text-amber-700 dark:text-amber-300 text-xs">Non lu</span>
+                          </div>
+                        ) : contact.status === ContactStatus.REPLIED ? (
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded-lg border border-green-200 dark:border-green-800 shadow-sm">
+                            <MailOpen className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            <span className="font-bold text-green-700 dark:text-green-300 text-xs">Répondu</span>
+                          </div>
+                        ) : contact.status === ContactStatus.ARCHIVED ? (
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+                            <MailOpen className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+                            <span className="font-medium text-slate-600 dark:text-slate-400 text-xs">Archivé</span>
                           </div>
                         ) : (
                           <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
@@ -186,11 +247,30 @@ export default function ContactsPage() {
                         )}
                       </TableCell>
                       <TableCell className="font-bold text-foreground py-4">{contact.name}</TableCell>
-                      <TableCell className="text-slate-600 dark:text-slate-400 py-4">{contact.email}</TableCell>
+                      <TableCell className="text-slate-600 dark:text-slate-400 py-4">
+                        <div className="flex flex-col gap-1">
+                          <span>{contact.email}</span>
+                          {contact.phone && (
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Phone className="h-3 w-3" />
+                              {contact.phone}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-slate-600 dark:text-slate-400 py-4">
+                        {contact.subject || <span className="text-muted-foreground italic">Aucun sujet</span>}
+                      </TableCell>
                       <TableCell className="max-w-xs truncate text-slate-700 dark:text-slate-300 py-4">{contact.message}</TableCell>
                       <TableCell className="py-4">
                         <Badge variant="outline" className="font-medium bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 shadow-sm">
-                          {new Date(contact.createdAt).toLocaleDateString("fr-FR")}
+                          {new Date(contact.createdAt).toLocaleDateString("fr-FR", {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right py-4">
@@ -199,6 +279,7 @@ export default function ContactsPage() {
                             variant="ghost" 
                             size="icon" 
                             onClick={() => handleViewContact(contact.id)}
+                            disabled={loading}
                             className="h-9 w-9 rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:text-blue-400 transition-all"
                           >
                             <Eye className="h-4 w-4" />
@@ -210,6 +291,7 @@ export default function ContactsPage() {
                               setContactToDelete(contact.id)
                               setIsDeleteDialogOpen(true)
                             }}
+                            disabled={loading}
                             className="h-9 w-9 rounded-lg hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition-all"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -243,13 +325,37 @@ export default function ContactsPage() {
                 <Label className="text-sm font-medium">Email</Label>
                 <p className="text-sm mt-1">{selectedContactData.email}</p>
               </div>
+              {selectedContactData.phone && (
+                <div>
+                  <Label className="text-sm font-medium">Téléphone</Label>
+                  <p className="text-sm mt-1 flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    {selectedContactData.phone}
+                  </p>
+                </div>
+              )}
+              {selectedContactData.subject && (
+                <div>
+                  <Label className="text-sm font-medium">Sujet</Label>
+                  <p className="text-sm mt-1">{selectedContactData.subject}</p>
+                </div>
+              )}
+              <div>
+                <Label className="text-sm font-medium">Statut</Label>
+                <p className="text-sm mt-1">
+                  {selectedContactData.status === ContactStatus.UNREAD && "Non lu"}
+                  {selectedContactData.status === ContactStatus.READ && "Lu"}
+                  {selectedContactData.status === ContactStatus.REPLIED && "Répondu"}
+                  {selectedContactData.status === ContactStatus.ARCHIVED && "Archivé"}
+                </p>
+              </div>
               <div>
                 <Label className="text-sm font-medium">Date</Label>
                 <p className="text-sm mt-1">{new Date(selectedContactData.createdAt).toLocaleString("fr-FR")}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium">Message</Label>
-                <p className="text-sm mt-1 whitespace-pre-wrap">{selectedContactData.message}</p>
+                <p className="text-sm mt-1 whitespace-pre-wrap bg-muted p-3 rounded-lg">{selectedContactData.message}</p>
               </div>
             </div>
           )}
@@ -281,8 +387,4 @@ export default function ContactsPage() {
       </AlertDialog>
     </div>
   )
-}
-
-function Label({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>
 }

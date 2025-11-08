@@ -61,6 +61,7 @@ import {
   Twitter,
   Linkedin,
   Youtube,
+  Music,
   Award,
   Upload,
   X,
@@ -99,6 +100,7 @@ export default function ClientServicePage() {
     twitterUrl: "",
     linkedinUrl: "",
     youtubeUrl: "",
+    tiktokUrl: "",
     websiteUrl: "",
     active: true,
   })
@@ -174,6 +176,7 @@ export default function ClientServicePage() {
         twitterUrl: service.twitterUrl || "",
         linkedinUrl: service.linkedinUrl || "",
         youtubeUrl: service.youtubeUrl || "",
+        tiktokUrl: service.tiktokUrl || "",
         websiteUrl: service.websiteUrl || "",
         active: service.active,
       })
@@ -196,6 +199,7 @@ export default function ClientServicePage() {
         twitterUrl: "",
         linkedinUrl: "",
         youtubeUrl: "",
+        tiktokUrl: "",
         websiteUrl: "",
         active: true,
       })
@@ -252,6 +256,7 @@ export default function ClientServicePage() {
         twitterUrl: formData.twitterUrl || undefined,
         linkedinUrl: formData.linkedinUrl || undefined,
         youtubeUrl: formData.youtubeUrl || undefined,
+        tiktokUrl: formData.tiktokUrl || undefined,
         websiteUrl: formData.websiteUrl || undefined,
         active: formData.active,
       }
@@ -868,7 +873,23 @@ export default function ClientServicePage() {
                       placeholder="https://youtube.com/..."
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="tiktokUrl" className="flex items-center gap-2">
+                      <Music className="h-4 w-4" />
+                      TikTok
+                    </Label>
+                    <Input
+                      id="tiktokUrl"
+                      type="url"
+                      value={formData.tiktokUrl}
+                      onChange={(e) => setFormData({ ...formData, tiktokUrl: e.target.value })}
+                      placeholder="https://tiktok.com/@..."
+                    />
+                  </div>
                 </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  💡 Chaque réseau social doit avoir son propre champ. Ne mettez qu'une seule URL par champ.
+                </p>
               </div>
 
               <Separator />
