@@ -111,7 +111,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      * Count confirmed orders by wilaya
      * Returns a list of Object arrays: [wilaya name, count]
      * Only counts orders with CONFIRMED status
+     * Uses LEFT JOIN with Wilaya table to get official wilaya names
+     * Matches by code first, then by name if code doesn't match
      */
-    @Query("SELECT o.deliveryWilaya, COUNT(o) FROM Order o WHERE o.status = :status GROUP BY o.deliveryWilaya ORDER BY COUNT(o) DESC")
+    @Query("SELECT COALESCE(w.name, o.deliveryWilaya) as wilayaName, COUNT(o) as orderCount " +
+           "FROM Order o " +
+           "LEFT JOIN Wilaya w ON (UPPER(TRIM(o.deliveryWilaya)) = UPPER(TRIM(w.code)) OR " +
+           "                        UPPER(TRIM(o.deliveryWilaya)) = UPPER(TRIM(w.name))) " +
+           "WHERE o.status = :status " +
+           "GROUP BY COALESCE(w.name, o.deliveryWilaya) " +
+           "ORDER BY COUNT(o) DESC")
     List<Object[]> countConfirmedOrdersByWilaya(@Param("status") Order.OrderStatus status);
 }

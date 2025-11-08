@@ -143,17 +143,17 @@ export default function DashboardPage() {
     total: d.total,
   })) || []
 
-  // Confirmed orders by wilaya from backend
+  // Confirmed orders by wilaya from backend - All wilayas
   const ordersByWilayaData = useMemo(() => {
     if (confirmedOrdersByWilaya && confirmedOrdersByWilaya.length > 0) {
       console.log('📊 Confirmed orders by wilaya from backend:', confirmedOrdersByWilaya)
-      // Limit to top 10 wilayas for better visualization
-      const topWilayas = confirmedOrdersByWilaya.slice(0, 10).map((item) => ({
+      // Return all wilayas with confirmed orders (no limit)
+      const allWilayas = confirmedOrdersByWilaya.map((item) => ({
         wilaya: item.wilaya,
         count: Number(item.count) || 0,
       }))
-      console.log('📊 Top wilayas with confirmed orders:', topWilayas)
-      return topWilayas
+      console.log('📊 All wilayas with confirmed orders:', allWilayas.length)
+      return allWilayas
     } else {
       console.log('⚠️ No confirmed orders by wilaya data')
       return []
@@ -703,38 +703,44 @@ export default function DashboardPage() {
             title="Wilayas les Plus Commandées"
             value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
             icon={Truck}
-            description={`Top ${ordersByWilayaData.length} wilayas`}
-            gradient="from-orange-500 via-red-600 to-rose-600"
+            description={`${ordersByWilayaData.length} wilaya${ordersByWilayaData.length > 1 ? 's' : ''} avec commandes confirmées`}
+            gradient={moduleColors.dashboard.bg}
           >
             <div className="h-[280px] mt-4 relative">
               <ChartContainer
                 config={{
                   count: {
                     label: "Commandes",
-                    color: "hsl(0, 84%, 60%)",
+                    color: "hsl(45, 93%, 47%)",
                   },
                 }}
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart 
                     data={ordersByWilayaData}
-                    margin={{ top: 10, right: 15, left: 5, bottom: 50 }}
+                    margin={{ top: 10, right: 15, left: 5, bottom: 70 }}
                   >
                     <defs>
-                      <linearGradient id="wilayaLineGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(0, 84%, 60%)" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="hsl(0, 84%, 60%)" stopOpacity={0.05}/>
+                      <linearGradient id="wilayaSalesGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(45, 93%, 47%)" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(45, 93%, 47%)" stopOpacity={0.05}/>
                       </linearGradient>
                     </defs>
                     <XAxis 
-                      dataKey="wilaya"
-                      tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
+                      dataKey="wilaya" 
+                      tick={{ 
+                        fill: 'hsl(222, 47%, 11%)', 
+                        fontSize: 11, 
+                        fontWeight: 600,
+                        fontFamily: 'system-ui, sans-serif'
+                      }}
                       axisLine={false}
                       tickLine={false}
                       angle={-45}
                       textAnchor="end"
-                      height={70}
+                      height={80}
                       interval={0}
+                      dy={10}
                     />
                     <YAxis 
                       tick={{ fill: 'hsl(215, 16%, 47%)', fontSize: 10, fontWeight: 500 }}
@@ -750,7 +756,7 @@ export default function DashboardPage() {
                               <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                                 {payload[0].payload.wilaya}
                               </p>
-                              <p className="text-sm font-bold text-orange-600 dark:text-orange-400">
+                              <p className="text-sm font-bold text-amber-600 dark:text-amber-400">
                                 {Number(payload[0].value).toLocaleString('fr-FR')} commandes
                               </p>
                             </div>
@@ -759,20 +765,19 @@ export default function DashboardPage() {
                         return null;
                       }}
                     />
-                    <Area 
-                      type="monotone" 
-                      dataKey="count" 
-                      stroke="hsl(0, 84%, 60%)" 
-                      strokeWidth={3}
-                      fill="url(#wilayaLineGradient)"
+                    <Area
+                      type="monotone"
+                      dataKey="count"
+                      fill="url(#wilayaSalesGradient)"
+                      stroke="none"
                     />
                     <Line 
                       type="monotone" 
                       dataKey="count" 
-                      stroke="hsl(0, 84%, 60%)" 
+                      stroke="hsl(45, 93%, 47%)" 
                       strokeWidth={3}
-                      dot={{ fill: 'hsl(0, 84%, 60%)', strokeWidth: 2, r: 5, opacity: 0.8 }}
-                      activeDot={{ r: 7, stroke: 'hsl(0, 84%, 60%)', strokeWidth: 3, fill: 'white', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }}
+                      dot={{ fill: 'hsl(45, 93%, 47%)', strokeWidth: 2, r: 4, opacity: 0.8 }}
+                      activeDot={{ r: 7, stroke: 'hsl(45, 93%, 47%)', strokeWidth: 3, fill: 'white', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
