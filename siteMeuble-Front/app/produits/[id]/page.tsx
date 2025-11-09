@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 import { useParams, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { motion } from "framer-motion"
@@ -78,14 +78,20 @@ export default function ProductDetailsPage() {
   const [hasAttemptedLoadSimilar, setHasAttemptedLoadSimilar] = useState(false)
   const [isOrdering, setIsOrdering] = useState(false)
   const [viewingDetails, setViewingDetails] = useState<string | null>(null)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const productsPerLoad = 4
+  const loadMoreSentinelRef = useRef<HTMLDivElement>(null)
 
   // Load more similar products
-  const loadMoreSimilarProducts = () => {
+  const loadMoreSimilarProducts = useCallback(() => {
+    if (isLoadingMore || currentDisplayCount >= similarProducts.length) return
+    
+    setIsLoadingMore(true)
     const newCount = Math.min(currentDisplayCount + productsPerLoad, similarProducts.length)
     setCurrentDisplayCount(newCount)
     setDisplayedSimilarProducts(similarProducts.slice(0, newCount))
-  }
+    setIsLoadingMore(false)
+  }, [isLoadingMore, currentDisplayCount, similarProducts, productsPerLoad])
 
   // Load similar products from backend
   const loadSimilarProducts = () => {
@@ -121,6 +127,35 @@ export default function ProductDetailsPage() {
       setDisplayedSimilarProducts(similarProducts.slice(0, initialCount))
     }
   }, [similarProducts])
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current
+    if (!sentinel) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries
+        if (entry.isIntersecting && !isLoadingMore && !similarProductsLoading) {
+          // Check if there are more products to load
+          if (currentDisplayCount < similarProducts.length) {
+            loadMoreSimilarProducts()
+          }
+        }
+      },
+      {
+        root: null,
+        rootMargin: '100px', // Start loading 100px before reaching the sentinel
+        threshold: 0.1,
+      }
+    )
+
+    observer.observe(sentinel)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [currentDisplayCount, similarProducts.length, isLoadingMore, similarProductsLoading, loadMoreSimilarProducts])
 
   const getPaymentConditionText = (conditionPaiement: string) => {
     switch (conditionPaiement) {
@@ -729,15 +764,22 @@ export default function ProductDetailsPage() {
                 ))}
               </div>
               
-                  {/* Load More Button */}
+                  {/* Infinite Scroll Sentinel - Auto load when visible */}
                   {currentDisplayCount < similarProducts.length && (
-                    <div className="flex justify-center mt-8">
-                      <Button
-                        onClick={loadMoreSimilarProducts}
-                        className="px-8 py-2"
-                      >
-                        {t("common.loadMore")} ({similarProducts.length - currentDisplayCount} {t("common.remaining")})
-                      </Button>
+                    <div ref={loadMoreSentinelRef} className="flex justify-center items-center py-8">
+                      {isLoadingMore && (
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <LoadingSpinner size="sm" />
+                          <span>{t("common.loading")}...</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Show message when all products are loaded */}
+                  {currentDisplayCount >= similarProducts.length && similarProducts.length > 0 && (
+                    <div className="text-center py-4 text-gray-500 text-sm">
+                      {t("common.allProductsLoaded")}
                     </div>
                   )}
                 </>

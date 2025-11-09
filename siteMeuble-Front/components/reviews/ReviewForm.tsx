@@ -52,21 +52,21 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
     }
 
     if (!formData.customerEmail.trim()) {
-      newErrors.customerEmail = "L'email est obligatoire"
+      newErrors.customerEmail = t("validation.emailRequired")
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail)) {
-      newErrors.customerEmail = "L'email n'est pas valide"
+      newErrors.customerEmail = t("validation.emailInvalid")
     }
 
     if (formData.rating === 0) {
-      newErrors.rating = "Veuillez sélectionner une note"
+      newErrors.rating = t("reviews.pleaseSelectRating")
     }
 
     if (!formData.comment.trim()) {
       newErrors.comment = t("validation.commentRequired")
     } else if (formData.comment.trim().length < 10) {
-      newErrors.comment = "Le commentaire doit contenir au moins 10 caractères"
+      newErrors.comment = t("reviews.commentMinLength")
     } else if (formData.comment.trim().length > 1000) {
-      newErrors.comment = "Le commentaire ne peut pas dépasser 1000 caractères"
+      newErrors.comment = t("reviews.commentMaxLength")
     }
 
     setErrors(newErrors)
@@ -82,7 +82,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
 
     try {
       await dispatch(submitReview(formData)).unwrap()
-      toast.success("Votre avis a été soumis avec succès et sera publié après modération")
+      toast.success(t("reviews.reviewSubmitted"))
       
       // Reset form
       setFormData({

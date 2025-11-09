@@ -17,31 +17,52 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import HeroSection from "@/components/home/HeroSection"
 import type { Product } from "@/store/slices/productsSlice"
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
 
 export default function HomePage() {
   const { t, i18n } = useTranslation()
   const dispatch = useDispatch<AppDispatch>()
   const isRTL = i18n.language === "ar"
   
-  const { items: products, loading, error, hasMore } = useSelector((state: RootState) => state.products)
+  const { 
+    items: products, 
+    loading, 
+    error, 
+    hasMore, 
+    loadingMore, 
+    currentPage 
+  } = useSelector((state: RootState) => state.products)
   const [searchTerm, setSearchTerm] = useState("")
   const [sortBy, setSortBy] = useState("name")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
-  const [loadingMore, setLoadingMore] = useState(false)
   const [quickPreviewProduct, setQuickPreviewProduct] = useState<Product | null>(null)
   const [isQuickPreviewOpen, setIsQuickPreviewOpen] = useState(false)
 
+  const ITEMS_PER_PAGE = 12
+
+  // Initial load - only load first page
   useEffect(() => {
-    dispatch(fetchProducts({ page: 0, size: 50, reset: true }))
+    dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
   }, [dispatch])
 
-  const handleLoadMore = async () => {
-    if (hasMore && !loadingMore) {
-      setLoadingMore(true)
-      await dispatch(fetchProducts({ page: Math.floor(products.length / 50), size: 50, reset: false }))
-      setLoadingMore(false)
+  // Load more products function for infinite scroll
+  const loadMoreProducts = () => {
+    if (!loadingMore && hasMore) {
+      dispatch(fetchProducts({ 
+        page: currentPage + 1, 
+        size: ITEMS_PER_PAGE, 
+        reset: false 
+      }))
     }
   }
+
+  // Infinite scroll hook
+  const { loadingRef } = useInfiniteScroll({
+    hasMore,
+    loading: loadingMore,
+    onLoadMore: loadMoreProducts,
+    threshold: 200
+  })
 
   const handleAddToCart = (product: Product) => {
     dispatch(addToCart({ product }))
@@ -217,23 +238,22 @@ export default function HomePage() {
               ))}
             </div>
 
-            {/* Load More Button */}
+            {/* Infinite Scroll Sentinel - Auto load when visible */}
             {hasMore && (
-              <div className="text-center mt-12">
-                <Button
-                  onClick={handleLoadMore}
-                  disabled={loadingMore}
-                  className="px-8 py-3"
-                >
-                  {loadingMore ? (
-                    <>
-                      <LoadingSpinner size="sm" className="mr-2" />
-                      {t("common.loading")}...
-                    </>
-                  ) : (
-                    t("common.loadMore")
-                  )}
-                </Button>
+              <div ref={loadingRef} className="flex justify-center items-center py-8">
+                {loadingMore && (
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <LoadingSpinner size="sm" />
+                    <span>{t("common.loadingMore")}...</span>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            {/* Show message when all products are loaded */}
+            {!hasMore && products.length > 0 && (
+              <div className="text-center py-4 text-gray-500 text-sm">
+                {t("common.allProductsLoaded")}
               </div>
             )}
           </>

@@ -453,11 +453,11 @@ export default function PromotionalItems({
             <Gift className="w-24 h-24 mx-auto" />
           </div>
           <h3 className="text-3xl font-bold text-gray-900 mb-4 text-center">
-            {promotions.length === 0 ? "Aucune promotion en cours" : t("promotions.noPromotionalItems")}
+            {promotions.length === 0 ? t("promotions.noPromotionsActive") : t("promotions.noPromotionalItems")}
           </h3>
           <p className="text-lg text-gray-700 text-center max-w-xl mx-auto mb-6">
             {promotions.length === 0 
-              ? "Nous préparons de nouvelles offres exceptionnelles pour vous. Revenez bientôt pour découvrir nos promotions !"
+              ? t("promotions.preparingNewPromotions")
               : t("promotions.noPromotionalItemsDesc")
             }
           </p>
@@ -468,7 +468,7 @@ export default function PromotionalItems({
             >
               <Link href="/produits">
                 <ShoppingBag className="w-4 h-4 mr-2" />
-                Voir tous les produits
+                {t("promotions.viewProducts")}
               </Link>
             </Button>
             <Button 
@@ -515,7 +515,7 @@ export default function PromotionalItems({
                 >
                   <Link href="/produits">
                     <ShoppingBag className="w-4 h-4 mr-2" />
-                    Voir les produits
+                    {t("promotions.viewProducts")}
                   </Link>
                 </Button>
                 <Button 
@@ -525,7 +525,7 @@ export default function PromotionalItems({
                 >
                   <Link href="/packs">
                     <Package className="w-4 h-4 mr-2" />
-                    Voir les packs
+                    {t("promotions.viewPacks")}
                   </Link>
                 </Button>
               </div>

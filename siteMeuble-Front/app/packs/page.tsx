@@ -154,16 +154,31 @@ export default function PacksPage() {
         <Link href={`/packs/${pack.id}${selectedPromotion ? `?promotionId=${selectedPromotion.id}` : ''}`}>
           <div className="relative overflow-hidden bg-gray-50">
             {/* Discount/Promotion Badge - Top Left (like product cards) */}
-          {hasActivePromotion && (
-              <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600 text-sm">
-              {pack.promotionType === "PERCENTAGE" && pack.promotionDiscount
-                ? `-${pack.promotionDiscount}%`
-                : pack.promotionAmount
-                ? `-${pack.promotionAmount}DA`
-                : `-${Math.round(((pack.packPrice - displayPrice) / pack.packPrice) * 100)}%`
+          {hasActivePromotion && (() => {
+              // Calculate discount value
+              let discountValue = 0
+              let discountText = null
+              
+              if (pack.promotionType === "PERCENTAGE" && pack.promotionDiscount && pack.promotionDiscount > 0) {
+                discountValue = pack.promotionDiscount
+                discountText = `-${pack.promotionDiscount}%`
+              } else if (pack.promotionType === "FIXED" && pack.promotionAmount && pack.promotionAmount > 0) {
+                discountValue = pack.promotionAmount
+                discountText = `-${pack.promotionAmount}DA`
+              } else if (pack.packPrice && displayPrice < pack.packPrice) {
+                const calculated = Math.round(((pack.packPrice - displayPrice) / pack.packPrice) * 100)
+                if (calculated > 0) {
+                  discountValue = calculated
+                  discountText = `-${calculated}%`
+                }
               }
-            </Badge>
-          )}
+              
+              return discountText ? (
+                <Badge className="absolute top-2 left-2 z-10 bg-red-500 hover:bg-red-600 text-sm">
+                  {discountText}
+                </Badge>
+              ) : null
+            })()}
           
           {/* Savings Badge - Only show if no promotion badge */}
           {!hasActivePromotion && pack.savings && (
@@ -334,18 +349,29 @@ export default function PacksPage() {
 
           <div className="p-3">
           {/* Promotion Badge in Content (like product cards) */}
-          {hasActivePromotion && (
-            <div className="mb-2">
-              <Badge className="bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold px-2 py-1">
-                🔥 {pack.promotionType === 'PERCENTAGE' 
-                  ? `-${pack.promotionDiscount}%` 
-                  : pack.promotionAmount 
-                  ? `-${pack.promotionAmount}DA` 
-                  : `-${Math.round(((pack.packPrice - displayPrice) / pack.packPrice) * 100)}%`
-                } {t("common.promotions")}
-              </Badge>
-            </div>
-          )}
+          {hasActivePromotion && (() => {
+              // Calculate discount value
+              let discountText = null
+              
+              if (pack.promotionType === 'PERCENTAGE' && pack.promotionDiscount && pack.promotionDiscount > 0) {
+                discountText = `-${pack.promotionDiscount}%`
+              } else if (pack.promotionType === 'FIXED' && pack.promotionAmount && pack.promotionAmount > 0) {
+                discountText = `-${pack.promotionAmount}DA`
+              } else if (pack.packPrice && displayPrice < pack.packPrice) {
+                const calculated = Math.round(((pack.packPrice - displayPrice) / pack.packPrice) * 100)
+                if (calculated > 0) {
+                  discountText = `-${calculated}%`
+                }
+              }
+              
+              return discountText ? (
+                <div className="mb-2">
+                  <Badge className="bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold px-2 py-1">
+                    🔥 {discountText} {t("common.promotions")}
+                  </Badge>
+                </div>
+              ) : null
+            })()}
 
             {/* Pack Name */}
             <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors duration-200">

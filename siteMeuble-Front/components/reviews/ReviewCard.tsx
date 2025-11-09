@@ -4,6 +4,7 @@ import React, { useState } from "react"
 import { Star, Shield, User, ThumbsUp, MessageCircle, CheckCircle2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { useTranslation } from "react-i18next"
 import type { Review } from "@/types/review"
 
 interface ReviewCardProps {
@@ -12,6 +13,7 @@ interface ReviewCardProps {
 }
 
 export default function ReviewCard({ review, showProductName = false }: ReviewCardProps) {
+  const { t } = useTranslation()
   const [isExpanded, setIsExpanded] = useState(false)
   const [helpful, setHelpful] = useState(0)
 
@@ -115,7 +117,7 @@ export default function ReviewCard({ review, showProductName = false }: ReviewCa
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="text-blue-600 hover:text-blue-700 text-xs font-medium mt-1.5 flex items-center gap-1 transition-colors"
               >
-                {isExpanded ? "Voir moins" : "Voir plus"}
+                {isExpanded ? t("reviews.seeLess") : t("reviews.seeMore")}
               </button>
             )}
           </div>

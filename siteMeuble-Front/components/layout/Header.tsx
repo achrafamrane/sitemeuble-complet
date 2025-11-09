@@ -186,13 +186,13 @@ export default function Header() {
 
               <LanguageSwitcher />
 
-              <Button
+             {/* <Button
                 variant="ghost"
                 size="icon"
                 className="hidden md:flex hover:bg-yellow-50 hover:text-yellow-600 btn-hover-lift relative group"
               >
                 <Heart className="w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:fill-yellow-400" />
-              </Button>
+              </Button>*/}
 
               <Link href="/panier">
                 <Button
@@ -215,13 +215,13 @@ export default function Header() {
                 </Button>
               </Link>
 
-              <Button
+             {/* <Button
                 variant="ghost"
                 size="icon"
                 className="hidden md:flex hover:bg-yellow-50 hover:text-yellow-600 btn-hover-lift"
               >
                 <User className="w-5 h-5" />
-              </Button>
+              </Button>*/}
 
               {/* Mobile menu button */}
               <Button

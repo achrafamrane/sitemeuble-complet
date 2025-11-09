@@ -192,18 +192,18 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                 <Filter className="w-4 h-4 text-white" />
               </div>
               <div>
-                <span className="text-xs font-semibold text-gray-900 block">Filtrer les avis</span>
-                <span className="text-xs text-gray-500">Sélectionnez une note</span>
+                <span className="text-xs font-semibold text-gray-900 block">{t("reviews.filterReviews")}</span>
+                <span className="text-xs text-gray-500">{t("reviews.selectRating")}</span>
               </div>
             </div>
             <Select value={selectedRating?.toString() || "all"} onValueChange={handleRatingFilter}>
               <SelectTrigger className="w-56 border hover:border-blue-400 transition-colors text-sm">
-                <SelectValue placeholder="Toutes les notes" />
+                <SelectValue placeholder={t("reviews.allRatings")} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">Toutes les notes</span>
+                    <span className="font-medium text-sm">{t("reviews.allRatings")}</span>
                     <Badge variant="outline" className="text-xs">{statistics.totalReviews}</Badge>
                   </div>
                 </SelectItem>
@@ -215,7 +215,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                           <Star key={i} className="w-2.5 h-2.5 text-yellow-400 fill-current" />
                         ))}
                       </div>
-                      <span className="text-sm">{rating} étoile{rating > 1 ? "s" : ""}</span>
+                      <span className="text-sm">{rating} {rating > 1 ? t("reviews.stars") : t("reviews.star")}</span>
                       <Badge variant="outline" className="ml-auto text-xs">
                         {statistics.ratingCounts[rating] || 0}
                       </Badge>
@@ -243,7 +243,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
       return (
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-red-600 text-sm">Une erreur s'est produite lors du chargement des avis.</p>
+            <p className="text-red-600 text-sm">{t("reviews.errorLoadingReviews")}</p>
             <Button
               onClick={() => {
                 dispatch(fetchProductReviews({ productId, page: 0, size: 3, reset: true }))
@@ -252,7 +252,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
               className="mt-3 text-sm"
               size="sm"
             >
-              Réessayer
+              {t("reviews.retry")}
             </Button>
           </CardContent>
         </Card>
@@ -261,8 +261,11 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
 
     if (reviews.length === 0) {
       const message = selectedRating 
-        ? `Aucun avis ${selectedRating} étoile${selectedRating > 1 ? "s" : ""} trouvé`
-        : "Aucun avis trouvé"
+        ? t("reviews.noReviewsWithRating", { 
+            rating: selectedRating, 
+            stars: selectedRating > 1 ? t("reviews.stars") : t("reviews.star")
+          })
+        : t("reviews.noReviewsFound")
       
       return (
         <Card>
@@ -276,7 +279,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                 className="mt-2 text-sm"
                 size="sm"
               >
-                Voir tous les avis
+                {t("reviews.viewAllReviews")}
               </Button>
             )}
           </CardContent>
@@ -350,7 +353,7 @@ export default function ReviewList({ productId, productName }: ReviewListProps) 
                 onClick={() => setShowStatistics(!showStatistics)}
                 className="hover:bg-gray-100"
               >
-                {showStatistics ? "Masquer les statistiques" : "Voir les statistiques"}
+                {showStatistics ? t("reviews.hideStatistics") : t("reviews.showStatistics")}
               </Button>
             )}
           </div>

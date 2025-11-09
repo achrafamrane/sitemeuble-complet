@@ -183,6 +183,32 @@ export default function PackDetailsPage() {
   const hasDiscount = pack.originalPrice > (pack.packPrice || 0) || hasActivePromotion
   const originalPriceForComparison = hasActivePromotion ? pack.packPrice : pack.originalPrice
 
+  // Check if there's a valid promotion discount (not 0)
+  const hasValidPromotionDiscount = hasActivePromotion || 
+    (pack.promotionType === "PERCENTAGE" && pack.promotionDiscount && pack.promotionDiscount > 0) ||
+    (pack.promotionType === "FIXED" && pack.promotionAmount && pack.promotionAmount > 0)
+  
+  // Calculate discount percentage for display (only if > 0)
+  const calculateDiscountPercentage = () => {
+    if (selectedPromotion && selectedPromotion.type === 'PERCENTAGE') {
+      return selectedPromotion.discount > 0 ? selectedPromotion.discount : 0
+    }
+    if (pack.promotionType === 'PERCENTAGE' && pack.promotionDiscount) {
+      return pack.promotionDiscount > 0 ? pack.promotionDiscount : 0
+    }
+    if (hasActivePromotion && pack.packPrice && pack.promotionalPrice) {
+      const calculated = Math.round(((pack.packPrice - pack.promotionalPrice) / pack.packPrice) * 100)
+      return calculated > 0 ? calculated : 0
+    }
+    if (originalPriceForComparison > 0 && displayPrice < originalPriceForComparison) {
+      const calculated = Math.round(((1 - displayPrice / originalPriceForComparison) * 100))
+      return calculated > 0 ? calculated : 0
+    }
+    return 0
+  }
+  
+  const discountPercentage = calculateDiscountPercentage()
+
   // Get products included in the pack
   const packProducts = (pack.products || [])
     .map((productNameOrId) => {
@@ -210,22 +236,31 @@ export default function PackDetailsPage() {
           <div className="lg:w-1/2 p-4 lg:p-8 flex items-center justify-center bg-gray-100 relative">
             {/* Promotion Badge on Image */}
             {selectedPromotion && (
+              (selectedPromotion.type === 'PERCENTAGE' && selectedPromotion.discount > 0) ||
+              (selectedPromotion.type === 'FIXED' && selectedPromotion.discount > 0) ||
+              (selectedPromotion.type === 'SHIPPING')
+            ) ? (
               <Badge className="absolute top-4 left-4 z-10 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
-                {selectedPromotion.type === 'PERCENTAGE' && `-${selectedPromotion.discount}%`}
-                {selectedPromotion.type === 'FIXED' && `-${selectedPromotion.discount}DA`}
+                {selectedPromotion.type === 'PERCENTAGE' && selectedPromotion.discount > 0 && `-${selectedPromotion.discount}%`}
+                {selectedPromotion.type === 'FIXED' && selectedPromotion.discount > 0 && `-${selectedPromotion.discount}DA`}
                 {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
               </Badge>
-            )}
-            {hasDiscount && !selectedPromotion && (
-              <Badge className="absolute top-4 left-4 z-10 bg-red-500 hover:bg-red-600 text-lg px-4 py-2">
-                {pack.promotionType === "PERCENTAGE" && pack.promotionDiscount
-                  ? `-${pack.promotionDiscount}%`
-                  : pack.promotionAmount
-                  ? `-${pack.promotionAmount}DA`
-                  : `-${Math.round(((pack.packPrice - displayPrice) / pack.packPrice) * 100)}%`
-                }
-              </Badge>
-            )}
+            ) : null}
+            {hasValidPromotionDiscount && !selectedPromotion && (() => {
+              const badgeContent = pack.promotionType === "PERCENTAGE" && pack.promotionDiscount && pack.promotionDiscount > 0
+                ? `-${pack.promotionDiscount}%`
+                : pack.promotionType === "FIXED" && pack.promotionAmount && pack.promotionAmount > 0
+                ? `-${pack.promotionAmount}DA`
+                : discountPercentage > 0
+                ? `-${discountPercentage}%`
+                : null
+              
+              return badgeContent ? (
+                <Badge className="absolute top-4 left-4 z-10 bg-red-500 hover:bg-red-600 text-lg px-4 py-2">
+                  {badgeContent}
+                </Badge>
+              ) : null
+            })()}
             <Carousel className="w-full max-w-2xl">
               <CarouselContent>
                   {(() => {
@@ -301,14 +336,18 @@ export default function PackDetailsPage() {
 
             {/* Promotion Badge - Show when viewing from promotion page */}
             {selectedPromotion && (
-              <div className="mb-4">
-                <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
-                  <Gift className="w-4 h-4 mr-2" />
-                  {selectedPromotion.type === 'PERCENTAGE' && `-${selectedPromotion.discount}% ${t("common.promotions")}`}
-                  {selectedPromotion.type === 'FIXED' && `-${selectedPromotion.discount}DA ${t("common.promotions")}`}
-                  {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
-                </Badge>
-              </div>
+              ((selectedPromotion.type === 'PERCENTAGE' && selectedPromotion.discount > 0) ||
+               (selectedPromotion.type === 'FIXED' && selectedPromotion.discount > 0) ||
+               (selectedPromotion.type === 'SHIPPING')) && (
+                <div className="mb-4">
+                  <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold text-lg px-4 py-2 border-2 border-yellow-600 shadow-lg">
+                    <Gift className="w-4 h-4 mr-2" />
+                    {selectedPromotion.type === 'PERCENTAGE' && selectedPromotion.discount > 0 && `-${selectedPromotion.discount}% ${t("common.promotions")}`}
+                    {selectedPromotion.type === 'FIXED' && selectedPromotion.discount > 0 && `-${selectedPromotion.discount}DA ${t("common.promotions")}`}
+                    {selectedPromotion.type === 'SHIPPING' && t("common.freeShipping")}
+                  </Badge>
+                </div>
+              )
             )}
 
             <div className="flex items-baseline gap-3 mb-6">
@@ -323,17 +362,17 @@ export default function PackDetailsPage() {
                 </span>
               )}
               <span className="text-4xl font-extrabold text-yellow-600">{displayPrice.toLocaleString("fr-DZ")} DA</span>
-              {hasDiscount && (
+              {hasDiscount && discountPercentage > 0 && (
                 <Badge variant="destructive" className="text-lg px-3 py-1">
-                  {selectedPromotion && selectedPromotion.type === 'PERCENTAGE'
+                  {selectedPromotion && selectedPromotion.type === 'PERCENTAGE' && selectedPromotion.discount > 0
                     ? `${selectedPromotion.discount}% ${t("common.off")}`
-                    : pack.promotionType === 'PERCENTAGE' && pack.promotionDiscount
+                    : selectedPromotion && selectedPromotion.type === 'FIXED' && selectedPromotion.discount > 0
+                    ? `${t("common.youSave")} ${selectedPromotion.discount}DA`
+                    : pack.promotionType === 'PERCENTAGE' && pack.promotionDiscount && pack.promotionDiscount > 0
                     ? `${pack.promotionDiscount}% ${t("common.off")}`
-                    : `${t("common.youSave")} ${hasActivePromotion && pack.packPrice && pack.promotionalPrice
-                      ? Math.round(((pack.packPrice - pack.promotionalPrice) / pack.packPrice) * 100)
-                      : originalPriceForComparison > 0
-                      ? ((1 - displayPrice / originalPriceForComparison) * 100).toFixed(0)
-                      : 0}%`
+                    : discountPercentage > 0
+                    ? `${t("common.youSave")} ${discountPercentage}%`
+                    : null
                   }
                 </Badge>
               )}
