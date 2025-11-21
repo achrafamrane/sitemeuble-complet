@@ -6,6 +6,7 @@
 export const API_CONFIG = {
   BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089',
   ENDPOINTS: {
+    AUTH: '/api/auth',
     CATEGORIES: '/api/categories',
     PRODUCTS: '/api/products',
     PRODUCT_IMAGES: '/api/product-images',
@@ -25,6 +26,9 @@ export const API_CONFIG = {
   },
   TIMEOUT: 10000, // 10 seconds - optimized timeout for better UX
 }
+
+// Export individual endpoints for easier import
+export const API_ENDPOINTS = API_CONFIG.ENDPOINTS
 
 /**
  * API Error Handler

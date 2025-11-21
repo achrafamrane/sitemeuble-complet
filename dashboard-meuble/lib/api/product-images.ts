@@ -3,6 +3,7 @@
  */
 
 import { API_CONFIG, apiFetch } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface ProductImageDTO {
   id: number
@@ -48,10 +49,15 @@ export async function uploadProductImages(
   
   formData.append('setFirstAsPrimary', setFirstAsPrimary.toString())
 
+  // Use authenticated fetch for file uploads
+  const token = localStorage.getItem('access_token') || ''
   const response = await fetch(
     `${API_CONFIG.BASE_URL}/api/product-images/product/${productId}/upload?setFirstAsPrimary=${setFirstAsPrimary}`,
     {
       method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
       body: formData,
     }
   )
@@ -82,10 +88,15 @@ export async function uploadSingleProductImage(
     queryParams.append('sortOrder', sortOrder.toString())
   }
 
+  // Use authenticated fetch for file uploads
+  const token = localStorage.getItem('access_token') || ''
   const response = await fetch(
     `${API_CONFIG.BASE_URL}/api/product-images/product/${productId}/upload-single?${queryParams.toString()}`,
     {
       method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
       body: formData,
     }
   )
@@ -130,9 +141,7 @@ export async function getProductImageCount(productId: number): Promise<ImageCoun
  * Set an image as primary
  */
 export async function setImageAsPrimary(imageId: number): Promise<ProductImageDTO> {
-  return apiFetch<ProductImageDTO>(`/api/product-images/${imageId}/set-primary`, {
-    method: 'PUT',
-  })
+  return apiClientPut<ProductImageDTO>(`/api/product-images/${imageId}/set-primary`, {})
 }
 
 /**
@@ -142,28 +151,21 @@ export async function updateProductImage(
   imageId: number,
   data: Partial<ProductImageDTO>
 ): Promise<ProductImageDTO> {
-  return apiFetch<ProductImageDTO>(`/api/product-images/${imageId}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return apiClientPut<ProductImageDTO>(`/api/product-images/${imageId}`, data)
 }
 
 /**
  * Delete a product image
  */
 export async function deleteProductImage(imageId: number): Promise<void> {
-  return apiFetch<void>(`/api/product-images/${imageId}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`/api/product-images/${imageId}`)
 }
 
 /**
  * Delete all images for a product
  */
 export async function deleteAllProductImages(productId: number): Promise<void> {
-  return apiFetch<void>(`/api/product-images/product/${productId}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`/api/product-images/product/${productId}`)
 }
 
 /**
@@ -175,14 +177,11 @@ export async function createProductImage(data: {
   isPrimary?: boolean
   sortOrder?: number
 }): Promise<ProductImageDTO> {
-  return apiFetch<ProductImageDTO>('/api/product-images', {
-    method: 'POST',
-    body: JSON.stringify({
-      imageUrl: data.imageUrl,
-      isPrimary: data.isPrimary || false,
-      sortOrder: data.sortOrder || 0,
-      product: { id: data.productId },
-    }),
+  return apiClientPost<ProductImageDTO>('/api/product-images', {
+    imageUrl: data.imageUrl,
+    isPrimary: data.isPrimary || false,
+    sortOrder: data.sortOrder || 0,
+    product: { id: data.productId },
   })
 }
 

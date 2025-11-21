@@ -2,13 +2,17 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 export function middleware(request: NextRequest) {
-  const token = request.cookies.get("auth_token")?.value || request.headers.get("authorization")?.replace("Bearer ", "")
+  const accessToken = request.cookies.get("access_token")?.value
 
-  // Check if accessing dashboard routes
+  // Check if accessing protected dashboard routes
   if (request.nextUrl.pathname.startsWith("/dashboard")) {
-    // For client-side, we'll check localStorage in the component
-    // This middleware is mainly for server-side protection
-    return NextResponse.next()
+    // If no access token, redirect to login
+    if (!accessToken) {
+      const loginUrl = new URL("/login", request.url)
+      loginUrl.searchParams.set("redirected", "true")
+      loginUrl.searchParams.set("reason", "no_token")
+      return NextResponse.redirect(loginUrl)
+    }
   }
 
   return NextResponse.next()

@@ -11,9 +11,10 @@ import { fetchActiveClientService } from "@/lib/features/client-service/clientSe
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Sofa, Lock, Mail, ArrowRight, Loader2, Sparkles, ShieldCheck, Zap } from "lucide-react"
+import { Sofa, Lock, Mail, ArrowRight, Loader2, Sparkles, ShieldCheck, Zap, AlertCircle } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -32,11 +33,22 @@ export default function LoginPage() {
     e.preventDefault()
     setIsLoading(true)
     
-    // Simulate API call delay for better UX
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    dispatch(login({ email, password }))
-    router.push("/dashboard")
+    try {
+      await dispatch(login({ email, password })).unwrap()
+      router.push("/dashboard")
+      toast.success("Connexion réussie!")
+    } catch (error: any) {
+      console.error("Login error:", error)
+      toast.error("Échec de la connexion", {
+        description: error || "Veuillez vérifier vos identifiants",
+        action: {
+          label: "Réessayer",
+          onClick: () => {}
+        }
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const floatingElements = [
@@ -361,7 +373,8 @@ export default function LoginPage() {
                         <span className="font-medium text-yellow-800 dark:text-yellow-200">Mode démo actif</span>
                       </span>
                       <p className="mt-1 text-xs opacity-75">
-                        Utilisez n'importe quel email et mot de passe
+                        Utilisez n'importe quel email et mot de passe<br />
+                        <span className="font-medium">admin@example.com / admin123</span> pour le mode admin
                       </p>
                     </div>
                   </motion.div>

@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface PackProductDTO {
   productId: number
@@ -62,56 +63,42 @@ export async function getPackById(id: number): Promise<PackDTO> {
  * Create a new pack
  */
 export async function createPack(pack: PackCreateUpdateDTO): Promise<any> {
-  return apiFetch<any>(API_CONFIG.ENDPOINTS.PACKS, {
-    method: 'POST',
-    body: JSON.stringify(pack),
-  })
+  return apiClientPost<any>(API_CONFIG.ENDPOINTS.PACKS, pack)
 }
 
 /**
  * Update an existing pack
  */
 export async function updatePack(id: number, pack: PackCreateUpdateDTO): Promise<any> {
-  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(pack),
-  })
+  return apiClientPut<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}`, pack)
 }
 
 /**
  * Delete a pack
  */
 export async function deletePack(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}`)
 }
 
 /**
  * Toggle pack availability
  */
 export async function togglePackAvailability(id: number): Promise<any> {
-  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}/toggle`, {
-    method: 'PUT',
-  })
+  return apiClientPut<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${id}/toggle`, {})
 }
 
 /**
  * Add product to pack
  */
 export async function addProductToPack(packId: number, productId: number, quantity: number = 1): Promise<any> {
-  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${packId}/products/${productId}?quantity=${quantity}`, {
-    method: 'POST',
-  })
+  return apiClientPost<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${packId}/products/${productId}?quantity=${quantity}`, {})
 }
 
 /**
  * Remove product from pack
  */
 export async function removeProductFromPack(packId: number, productId: number): Promise<any> {
-  return apiFetch<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${packId}/products/${productId}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<any>(`${API_CONFIG.ENDPOINTS.PACKS}/${packId}/products/${productId}`)
 }
 
 /**

@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface ProductDTO {
   id?: number
@@ -114,38 +115,28 @@ export async function getProductById(id: number): Promise<ProductDTO> {
  * Create a new product
  */
 export async function createProduct(product: Partial<ProductDTO>): Promise<ProductDTO> {
-  return apiFetch<ProductDTO>(API_CONFIG.ENDPOINTS.PRODUCTS, {
-    method: 'POST',
-    body: JSON.stringify(product),
-  })
+  return apiClientPost<ProductDTO>(API_CONFIG.ENDPOINTS.PRODUCTS, product)
 }
 
 /**
  * Update an existing product
  */
 export async function updateProduct(id: number, product: Partial<ProductDTO>): Promise<ProductDTO> {
-  return apiFetch<ProductDTO>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(product),
-  })
+  return apiClientPut<ProductDTO>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}`, product)
 }
 
 /**
  * Delete a product
  */
 export async function deleteProduct(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}`)
 }
 
 /**
  * Toggle product active status
  */
 export async function toggleProductStatus(id: number): Promise<ProductDTO> {
-  return apiFetch<ProductDTO>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}/toggle-status`, {
-    method: 'PUT',
-  })
+  return apiClientPut<ProductDTO>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}/toggle-status`, {})
 }
 
 /**

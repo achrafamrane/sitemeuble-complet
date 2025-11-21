@@ -2,6 +2,7 @@ package com.amrane.site_backend.config;
 
 import com.amrane.site_backend.entity.*;
 import com.amrane.site_backend.dto.*;
+import com.amrane.site_backend.repository.AdminUserRepository;
 import com.amrane.site_backend.service.*;
 import com.amrane.site_backend.repository.DeliveryCompanyRepository;
 import com.amrane.site_backend.repository.ProductColorRepository;
@@ -9,6 +10,7 @@ import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -58,9 +60,28 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private ClientServiceService clientServiceService;
     
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+    
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    
     @Override
     public void run(String... args) throws Exception {
         System.out.println("DataInitializer: Starting initialization...");
+        
+        // Create default admin user if not exists
+        if (adminUserRepository.findByUsername("admin").isEmpty()) {
+            AdminUser adminUser = new AdminUser();
+            adminUser.setUsername("admin");
+            adminUser.setEmail("admin@example.com");
+            adminUser.setPassword(passwordEncoder.encode("admin123"));
+            adminUser.setFirstName("Admin");
+            adminUser.setLastName("User");
+            adminUser.setActive(true);
+            adminUserRepository.save(adminUser);
+            System.out.println("Default admin user created: admin/admin123");
+        }
         
         try {
             // Initialiser les données seulement si la base est vide

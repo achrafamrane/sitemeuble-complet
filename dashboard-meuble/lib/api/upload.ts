@@ -56,8 +56,13 @@ export async function uploadProductImage(file: File): Promise<UploadResponse> {
  * Delete uploaded file
  */
 export async function deleteUploadedFile(filePath: string): Promise<void> {
+  // Use authenticated fetch for file deletion
+  const token = localStorage.getItem('access_token') || ''
   const response = await fetch(`${API_CONFIG.BASE_URL}/api/upload?path=${encodeURIComponent(filePath)}`, {
     method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
   })
 
   if (!response.ok) {

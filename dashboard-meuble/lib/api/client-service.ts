@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface ClientServiceDTO {
   id?: number
@@ -81,10 +82,7 @@ export async function getClientServiceById(id: number): Promise<ClientServiceDTO
 export async function createClientService(
   clientService: Omit<ClientServiceDTO, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<ClientServiceDTO> {
-  return apiFetch<ClientServiceDTO>(API_CONFIG.ENDPOINTS.CLIENT_SERVICE, {
-    method: 'POST',
-    body: JSON.stringify(clientService),
-  })
+  return apiClientPost<ClientServiceDTO>(API_CONFIG.ENDPOINTS.CLIENT_SERVICE, clientService)
 }
 
 /**
@@ -94,37 +92,28 @@ export async function updateClientService(
   id: number,
   clientService: Omit<ClientServiceDTO, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<ClientServiceDTO> {
-  return apiFetch<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(clientService),
-  })
+  return apiClientPut<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}`, clientService)
 }
 
 /**
  * Delete a client service
  */
 export async function deleteClientService(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}`)
 }
 
 /**
  * Activate a client service
  */
 export async function activateClientService(id: number): Promise<ClientServiceDTO> {
-  return apiFetch<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}/activate`, {
-    method: 'PUT',
-  })
+  return apiClientPut<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}/activate`, {})
 }
 
 /**
  * Deactivate a client service
  */
 export async function deactivateClientService(id: number): Promise<ClientServiceDTO> {
-  return apiFetch<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}/deactivate`, {
-    method: 'PUT',
-  })
+  return apiClientPut<ClientServiceDTO>(`${API_CONFIG.ENDPOINTS.CLIENT_SERVICE}/${id}/deactivate`, {})
 }
 
 /**

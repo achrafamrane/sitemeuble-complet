@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientDelete } from './client'
 
 export enum ContactStatus {
   UNREAD = 'UNREAD',
@@ -172,8 +173,6 @@ export async function updateContact(
  * Delete contact
  */
 export async function deleteContact(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.CONTACTS}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.CONTACTS}/${id}`)
 }
 

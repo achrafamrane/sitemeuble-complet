@@ -307,14 +307,11 @@ export default function OrdersPage() {
         return <Badge variant="secondary" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-slate-500 to-slate-600 text-white">En attente</Badge>
       case "CONFIRMED":
         return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600">Confirmée</Badge>
-      case "PROCESSING":
-        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-yellow-600 to-amber-600">En traitement</Badge>
-      case "SHIPPED":
-        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-purple-600 to-violet-600">Expédiée</Badge>
-      case "DELIVERED":
-        return <Badge className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600">Livrée</Badge>
       case "CANCELLED":
         return <Badge variant="destructive" className="font-bold shadow-md px-3 py-1 bg-gradient-to-r from-red-600 to-rose-600">Annulée</Badge>
+      default:
+        // For any other status, show a generic badge
+        return <Badge variant="secondary">{status}</Badge>
     }
   }
 
@@ -543,9 +540,6 @@ export default function OrdersPage() {
                           <SelectContent>
                             <SelectItem value="PENDING">En attente</SelectItem>
                             <SelectItem value="CONFIRMED">Confirmée</SelectItem>
-                            <SelectItem value="PROCESSING">En traitement</SelectItem>
-                            <SelectItem value="SHIPPED">Expédiée</SelectItem>
-                            <SelectItem value="DELIVERED">Livrée</SelectItem>
                             <SelectItem value="CANCELLED">Annulée</SelectItem>
                           </SelectContent>
                         </Select>

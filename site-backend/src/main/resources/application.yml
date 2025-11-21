@@ -100,3 +100,9 @@ management:
   endpoint:
     health:
       show-details: always
+
+# JWT Configuration
+app:
+  jwtSecret: QXpWM1czYlZ2cUR4ZHRUcG5PdVVjV0JkN3Z0Z1Z6Q3dXV2VXa2hXcVhZVnpZd1Z6Q3dXVw==
+  jwtExpirationMs: 900000 # 15 minutes
+  refreshTokenExpirationMs: 86400000 # 24 hours

@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface PromotionDTO {
   id?: number
@@ -63,10 +64,7 @@ export async function createPromotion(promotion: Partial<PromotionDTO>): Promise
   delete payload.applicableProducts
   
   // Always use the create-with-scope endpoint as it handles all scope types
-  return apiFetch<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/create-with-scope`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+  return apiClientPost<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/create-with-scope`, payload)
 }
 
 /**
@@ -84,46 +82,35 @@ export async function updatePromotion(id: number, promotion: Partial<PromotionDT
     delete payload.applicableProducts
   }
   
-  return apiFetch<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  })
+  return apiClientPut<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}`, payload)
 }
 
 /**
  * Delete a promotion
  */
 export async function deletePromotion(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}`)
 }
 
 /**
  * Toggle promotion status
  */
 export async function togglePromotionStatus(id: number): Promise<PromotionDTO> {
-  return apiFetch<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}/toggle`, {
-    method: 'PUT',
-  })
+  return apiClientPut<PromotionDTO>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/${id}/toggle`, {})
 }
 
 /**
  * Validate a promotion code
  */
 export async function validatePromotionCode(code: string, orderAmount: number): Promise<boolean> {
-  return apiFetch<boolean>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/validate?code=${encodeURIComponent(code)}&orderAmount=${orderAmount}`, {
-    method: 'POST',
-  })
+  return apiClientPost<boolean>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/validate?code=${encodeURIComponent(code)}&orderAmount=${orderAmount}`, {})
 }
 
 /**
  * Calculate discount for a promotion code
  */
 export async function calculateDiscount(code: string, orderAmount: number): Promise<number> {
-  return apiFetch<number>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/calculate-discount?code=${encodeURIComponent(code)}&orderAmount=${orderAmount}`, {
-    method: 'POST',
-  })
+  return apiClientPost<number>(`${API_CONFIG.ENDPOINTS.PROMOTIONS}/calculate-discount?code=${encodeURIComponent(code)}&orderAmount=${orderAmount}`, {})
 }
 
 /**

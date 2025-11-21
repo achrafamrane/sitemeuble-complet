@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface DeliveryCompanyDTO {
   id?: number
@@ -47,38 +48,28 @@ export async function getDeliveryCompanyByName(name: string): Promise<DeliveryCo
  * Create a new delivery company
  */
 export async function createDeliveryCompany(company: Partial<DeliveryCompanyDTO>): Promise<DeliveryCompanyDTO> {
-  return apiFetch<DeliveryCompanyDTO>(API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES, {
-    method: 'POST',
-    body: JSON.stringify(company),
-  })
+  return apiClientPost<DeliveryCompanyDTO>(API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES, company)
 }
 
 /**
  * Update an existing delivery company
  */
 export async function updateDeliveryCompany(id: number, company: Partial<DeliveryCompanyDTO>): Promise<DeliveryCompanyDTO> {
-  return apiFetch<DeliveryCompanyDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(company),
-  })
+  return apiClientPut<DeliveryCompanyDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES}/${id}`, company)
 }
 
 /**
  * Delete a delivery company
  */
 export async function deleteDeliveryCompany(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES}/${id}`)
 }
 
 /**
  * Toggle delivery company status
  */
 export async function toggleDeliveryCompanyStatus(id: number): Promise<DeliveryCompanyDTO> {
-  return apiFetch<DeliveryCompanyDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES}/${id}/toggle-status`, {
-    method: 'PUT',
-  })
+  return apiClientPut<DeliveryCompanyDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_COMPANIES}/${id}/toggle-status`, {})
 }
 
 /**

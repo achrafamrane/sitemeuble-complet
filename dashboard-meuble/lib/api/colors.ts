@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface ProductColorDTO {
   id?: number
@@ -49,10 +50,7 @@ export async function getColorsByProductId(productId: number): Promise<ProductCo
 export async function createProductColor(
   color: ProductColorCreateDTO
 ): Promise<ProductColorDTO> {
-  return apiFetch<ProductColorDTO>(API_CONFIG.ENDPOINTS.PRODUCT_COLORS, {
-    method: 'POST',
-    body: JSON.stringify(color),
-  })
+  return apiClientPost<ProductColorDTO>(API_CONFIG.ENDPOINTS.PRODUCT_COLORS, color)
 }
 
 /**
@@ -62,28 +60,21 @@ export async function updateProductColor(
   id: number,
   color: Partial<ProductColorCreateDTO>
 ): Promise<ProductColorDTO> {
-  return apiFetch<ProductColorDTO>(`${API_CONFIG.ENDPOINTS.PRODUCT_COLORS}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(color),
-  })
+  return apiClientPut<ProductColorDTO>(`${API_CONFIG.ENDPOINTS.PRODUCT_COLORS}/${id}`, color)
 }
 
 /**
  * Delete a product color
  */
 export async function deleteProductColor(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.PRODUCT_COLORS}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PRODUCT_COLORS}/${id}`)
 }
 
 /**
  * Delete all colors for a product
  */
 export async function deleteColorsByProductId(productId: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.PRODUCT_COLORS}/product/${productId}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PRODUCT_COLORS}/product/${productId}`)
 }
 
 /**

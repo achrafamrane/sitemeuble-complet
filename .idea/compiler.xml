@@ -13,9 +13,13 @@
         <module name="site-backend" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="dashboard-backend" target="21" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="dashboard-backend" options="-parameters" />
       <module name="site-backend" options="-parameters" />
     </option>
   </component>

@@ -3,6 +3,7 @@
  */
 
 import { API_CONFIG, apiFetch } from './config'
+import { apiClientPut, apiClientDelete } from './client'
 
 export interface HeroImageDTO {
   id: number
@@ -67,10 +68,15 @@ export async function uploadHeroImages(
   
   formData.append('setFirstAsPrimary', setFirstAsPrimary.toString())
 
+  // Use authenticated fetch for file uploads
+  const token = localStorage.getItem('access_token') || ''
   const response = await fetch(
     `${API_CONFIG.BASE_URL}/api/hero-image/upload-multiple?setFirstAsPrimary=${setFirstAsPrimary}`,
     {
       method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
       body: formData,
     }
   )
@@ -100,10 +106,15 @@ export async function uploadHeroImage(
     queryParams.append('sortOrder', sortOrder.toString())
   }
 
+  // Use authenticated fetch for file uploads
+  const token = localStorage.getItem('access_token') || ''
   const response = await fetch(
     `${API_CONFIG.BASE_URL}/api/hero-image/upload?${queryParams.toString()}`,
     {
       method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
       body: formData,
     }
   )
@@ -120,9 +131,7 @@ export async function uploadHeroImage(
  * Set hero image as primary
  */
 export async function setHeroImageAsPrimary(id: number): Promise<HeroImageDTO> {
-  return apiFetch<HeroImageDTO>(`/api/hero-image/${id}/set-primary`, {
-    method: 'PUT',
-  })
+  return apiClientPut<HeroImageDTO>(`/api/hero-image/${id}/set-primary`, {})
 }
 
 /**
@@ -132,27 +141,20 @@ export async function updateHeroImage(
   id: number,
   data: Partial<HeroImageDTO>
 ): Promise<HeroImageDTO> {
-  return apiFetch<HeroImageDTO>(`/api/hero-image/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return apiClientPut<HeroImageDTO>(`/api/hero-image/${id}`, data)
 }
 
 /**
  * Delete hero image by ID
  */
 export async function deleteHeroImage(id: number): Promise<void> {
-  return apiFetch<void>(`/api/hero-image/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`/api/hero-image/${id}`)
 }
 
 /**
  * Delete all hero images
  */
 export async function deleteAllHeroImages(): Promise<void> {
-  return apiFetch<void>('/api/hero-image', {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>('/api/hero-image')
 }
 

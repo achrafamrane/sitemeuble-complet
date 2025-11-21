@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 
 export interface DeliveryPriceDTO {
   id?: number
@@ -99,14 +100,14 @@ export async function createDeliveryPriceForProductAndWilaya(
   estimationMinDays?: number,
   estimationMaxDays?: number
 ): Promise<DeliveryPriceDTO> {
-  let url = `${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/product/${productId}/wilaya/${wilayaId}?price=${price}`
+  const params = new URLSearchParams({ price: price.toString() });
   if (estimationMinDays !== undefined) {
-    url += `&estimationMinDays=${estimationMinDays}`
+    params.append('estimationMinDays', estimationMinDays.toString());
   }
   if (estimationMaxDays !== undefined) {
-    url += `&estimationMaxDays=${estimationMaxDays}`
+    params.append('estimationMaxDays', estimationMaxDays.toString());
   }
-  return apiFetch<DeliveryPriceDTO>(url, { method: 'POST' })
+  return apiClientPost<DeliveryPriceDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/product/${productId}/wilaya/${wilayaId}?${params.toString()}`, {})
 }
 
 /**
@@ -119,14 +120,14 @@ export async function createDeliveryPriceForProductAndRegion(
   estimationMinDays?: number,
   estimationMaxDays?: number
 ): Promise<DeliveryPriceDTO> {
-  let url = `${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/product/${productId}/region/${region}?price=${price}`
+  const params = new URLSearchParams({ price: price.toString() });
   if (estimationMinDays !== undefined) {
-    url += `&estimationMinDays=${estimationMinDays}`
+    params.append('estimationMinDays', estimationMinDays.toString());
   }
   if (estimationMaxDays !== undefined) {
-    url += `&estimationMaxDays=${estimationMaxDays}`
+    params.append('estimationMaxDays', estimationMaxDays.toString());
   }
-  return apiFetch<DeliveryPriceDTO>(url, { method: 'POST' })
+  return apiClientPost<DeliveryPriceDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/product/${productId}/region/${region}?${params.toString()}`, {})
 }
 
 /**
@@ -139,14 +140,14 @@ export async function createDeliveryPriceForPackAndWilaya(
   estimationMinDays?: number,
   estimationMaxDays?: number
 ): Promise<DeliveryPriceDTO> {
-  let url = `${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/pack/${packId}/wilaya/${wilayaId}?price=${price}`
+  const params = new URLSearchParams({ price: price.toString() });
   if (estimationMinDays !== undefined) {
-    url += `&estimationMinDays=${estimationMinDays}`
+    params.append('estimationMinDays', estimationMinDays.toString());
   }
   if (estimationMaxDays !== undefined) {
-    url += `&estimationMaxDays=${estimationMaxDays}`
+    params.append('estimationMaxDays', estimationMaxDays.toString());
   }
-  return apiFetch<DeliveryPriceDTO>(url, { method: 'POST' })
+  return apiClientPost<DeliveryPriceDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/pack/${packId}/wilaya/${wilayaId}?${params.toString()}`, {})
 }
 
 /**
@@ -159,14 +160,14 @@ export async function createDeliveryPriceForPackAndRegion(
   estimationMinDays?: number,
   estimationMaxDays?: number
 ): Promise<DeliveryPriceDTO> {
-  let url = `${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/pack/${packId}/region/${region}?price=${price}`
+  const params = new URLSearchParams({ price: price.toString() });
   if (estimationMinDays !== undefined) {
-    url += `&estimationMinDays=${estimationMinDays}`
+    params.append('estimationMinDays', estimationMinDays.toString());
   }
   if (estimationMaxDays !== undefined) {
-    url += `&estimationMaxDays=${estimationMaxDays}`
+    params.append('estimationMaxDays', estimationMaxDays.toString());
   }
-  return apiFetch<DeliveryPriceDTO>(url, { method: 'POST' })
+  return apiClientPost<DeliveryPriceDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/pack/${packId}/region/${region}?${params.toString()}`, {})
 }
 
 /**
@@ -178,41 +179,35 @@ export async function updateDeliveryPrice(
   estimationMinDays?: number,
   estimationMaxDays?: number
 ): Promise<DeliveryPriceDTO> {
-  let url = `${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}?price=${price}`
+  const params = new URLSearchParams({ price: price.toString() });
   if (estimationMinDays !== undefined) {
-    url += `&estimationMinDays=${estimationMinDays}`
+    params.append('estimationMinDays', estimationMinDays.toString());
   }
   if (estimationMaxDays !== undefined) {
-    url += `&estimationMaxDays=${estimationMaxDays}`
+    params.append('estimationMaxDays', estimationMaxDays.toString());
   }
-  return apiFetch<DeliveryPriceDTO>(url, { method: 'PUT' })
+  return apiClientPut<DeliveryPriceDTO>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}?${params.toString()}`, {})
 }
 
 /**
  * Delete delivery price
  */
 export async function deleteDeliveryPrice(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}`)
 }
 
 /**
  * Activate delivery price
  */
 export async function activateDeliveryPrice(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}/activate`, {
-    method: 'PUT',
-  })
+  return apiClientPut<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}/activate`, {})
 }
 
 /**
  * Deactivate delivery price
  */
 export async function deactivateDeliveryPrice(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}/deactivate`, {
-    method: 'PUT',
-  })
+  return apiClientPut<void>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/${id}/deactivate`, {})
 }
 
 export interface ItemWithoutPrice {

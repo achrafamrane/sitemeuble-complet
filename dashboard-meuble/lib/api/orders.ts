@@ -3,6 +3,7 @@
  */
 
 import { apiFetch, API_CONFIG } from './config'
+import { apiClientPut, apiClientDelete } from './client'
 
 export interface OrderDTO {
   id?: number
@@ -149,37 +150,36 @@ export async function createOrder(order: Partial<OrderDTO>): Promise<OrderDTO> {
  * Update order status
  */
 export async function updateOrderStatus(id: number, status: OrderDTO['status']): Promise<OrderDTO> {
-  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}/status?status=${status}`, {
-    method: 'PUT',
-  })
+  // Only allow specific status values
+  const allowedStatuses = ['PENDING', 'CONFIRMED', 'CANCELLED'] as const;
+  if (!allowedStatuses.includes(status as any)) {
+    throw new Error('Statut non autorisé');
+  }
+  
+  const params = new URLSearchParams({ status });
+  return apiClientPut<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}/status?${params.toString()}`, {})
 }
 
 /**
  * Update order delivery days
  */
 export async function updateOrderDeliveryDays(id: number, deliveryDays: number): Promise<OrderDTO> {
-  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}/delivery-days?deliveryDays=${deliveryDays}`, {
-    method: 'PUT',
-  })
+  const params = new URLSearchParams({ deliveryDays: deliveryDays.toString() });
+  return apiClientPut<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}/delivery-days?${params.toString()}`, {})
 }
 
 /**
  * Update an existing order
  */
 export async function updateOrder(id: number, order: Partial<OrderDTO>): Promise<OrderDTO> {
-  return apiFetch<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(order),
-  })
+  return apiClientPut<OrderDTO>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`, order)
 }
 
 /**
  * Delete an order
  */
 export async function deleteOrder(id: number): Promise<void> {
-  return apiFetch<void>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`, {
-    method: 'DELETE',
-  })
+  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.ORDERS}/${id}`)
 }
 
 /**

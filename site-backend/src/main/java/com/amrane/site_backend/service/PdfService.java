@@ -329,7 +329,6 @@ public class PdfService {
         summary.addCell(delCell.setPadding(8));
 
         // Financier
-        var orderTotal = order.getTotal();
         var shipping = order.getShippingCost() != null ? order.getShippingCost() : java.math.BigDecimal.ZERO;
         var sousTotal = order.getTotal().subtract(shipping);
 
@@ -569,8 +568,9 @@ public class PdfService {
     }
     private String shapeArabicText(String text) {
         try {
+            // Step 1: Shape Arabic letters (join them correctly)
             ArabicShaping shaper = new ArabicShaping(
-                    ArabicShaping.LETTERS_SHAPE | ArabicShaping.TEXT_DIRECTION_VISUAL_LTR
+                    ArabicShaping.LETTERS_SHAPE | ArabicShaping.LENGTH_GROW_SHRINK
             );
             return shaper.shape(text);
         } catch (Exception e) {
