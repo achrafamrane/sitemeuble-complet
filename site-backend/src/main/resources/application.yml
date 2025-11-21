@@ -1,15 +1,10 @@
-# ============================================
-# APPLICATION CONFIGURATION - DEV PROFILE
-# ============================================
 spring:
   application:
     name: site-backend
-  
-  # Database configuration
   datasource:
-    url: jdbc:postgresql://localhost:5432/sitemeuble_db
+    url: jdbc:postgresql://localhost:5432/site_meuble_db
     username: postgres
-    password: password
+    password: admin
     driver-class-name: org.postgresql.Driver
   
   # JPA/Hibernate configuration
@@ -24,6 +19,7 @@ spring:
         jdbc:
           time_zone: UTC
     open-in-view: false
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
   
   # File upload configuration
   servlet:
@@ -36,6 +32,13 @@ spring:
 # Server configuration
 server:
   port: 8089
+  servlet:
+    context-path: /
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: on_param
+    include-exception: false
 
 # Validation configuration
 validation:

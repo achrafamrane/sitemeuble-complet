@@ -109,11 +109,64 @@ const authSlice = createSlice({
           }
         }
 
-        if (accessToken && refreshToken && userStr) {
-          state.accessToken = accessToken
-          state.refreshToken = refreshToken
-          state.user = JSON.parse(userStr)
-          state.isAuthenticated = true
+        // Validate tokens before restoring
+        if (accessToken && refreshToken) {
+          // Check if access token is expired
+          if (isTokenExpired(accessToken)) {
+            // If access token is expired but we have a refresh token, try to refresh
+            refreshAccessToken(refreshToken)
+              .then(result => {
+                if (result) {
+                  state.accessToken = result.accessToken
+                  state.isAuthenticated = true
+                  
+                  // Update storage
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("access_token", result.accessToken)
+                    document.cookie = `access_token=${result.accessToken}; path=/; max-age=86400; SameSite=Lax`
+                  }
+                } else {
+                  // If refresh failed, clear all tokens
+                  state.accessToken = null
+                  state.refreshToken = null
+                  state.user = null
+                  state.isAuthenticated = false
+                  
+                  // Clear storage
+                  if (typeof window !== "undefined") {
+                    localStorage.removeItem("access_token")
+                    localStorage.removeItem("refresh_token")
+                    localStorage.removeItem("auth_user")
+                    document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                    document.cookie = "refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  }
+                }
+              })
+              .catch(() => {
+                // If refresh failed, clear all tokens
+                state.accessToken = null
+                state.refreshToken = null
+                state.user = null
+                state.isAuthenticated = false
+                
+                // Clear storage
+                if (typeof window !== "undefined") {
+                  localStorage.removeItem("access_token")
+                  localStorage.removeItem("refresh_token")
+                  localStorage.removeItem("auth_user")
+                  document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  document.cookie = "refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                }
+              });
+          } else {
+            // Access token is valid
+            state.accessToken = accessToken
+            state.refreshToken = refreshToken
+            if (userStr) {
+              state.user = JSON.parse(userStr)
+            }
+            state.isAuthenticated = true
+          }
         }
       }
     },
@@ -155,18 +208,16 @@ const authSlice = createSlice({
       // Refresh token
       .addCase(refreshAccessTokenThunk.fulfilled, (state, action) => {
         state.accessToken = action.payload.accessToken
-        state.refreshToken = action.payload.refreshToken
+        // Keep the same refresh token
         state.isAuthenticated = true
         state.error = null
 
         // Update localStorage
         if (typeof window !== "undefined") {
           localStorage.setItem("access_token", action.payload.accessToken)
-          localStorage.setItem("refresh_token", action.payload.refreshToken)
           
           // Also set cookies for middleware check
           document.cookie = `access_token=${action.payload.accessToken}; path=/; max-age=86400; SameSite=Lax`
-          document.cookie = `refresh_token=${action.payload.refreshToken}; path=/; max-age=604800; SameSite=Lax`
         }
       })
       .addCase(refreshAccessTokenThunk.rejected, (state, action) => {

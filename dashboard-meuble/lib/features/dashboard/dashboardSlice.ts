@@ -16,11 +16,14 @@ const initialState: DashboardState = {
   lastFetched: null,
 }
 
-// Cache duration: 2 minutes for dashboard stats (they change frequently)
-const CACHE_DURATION = 2 * 60 * 1000
+// Cache duration: 5 minutes for dashboard stats (they change frequently but don't need real-time updates)
+const CACHE_DURATION = 5 * 60 * 1000
 
-export const fetchDashboardStatistics = createAsyncThunk(
-  'dashboard/fetchStatistics',
+export const fetchDashboardStatistics = createAsyncThunk<
+  dashboardApi.DashboardStatistics,
+  boolean | void,
+  { state: RootState }
+>('dashboard/fetchStatistics',
   async (forceRefresh = false, { getState, rejectWithValue }) => {
     try {
       // Check cache first (unless forcing refresh)

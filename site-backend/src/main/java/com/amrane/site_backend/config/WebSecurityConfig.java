@@ -101,12 +101,22 @@ public class WebSecurityConfig {
                     .requestMatchers(HttpMethod.DELETE, "/api/delivery-prices/**").authenticated()
                     // Also require authentication for contact operations
                     .requestMatchers(HttpMethod.DELETE, "/api/contacts/**").authenticated()
+                    // Also require authentication for dashboard statistics
+                    .requestMatchers(HttpMethod.GET, "/api/products/statistics").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/orders/statistics/**").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/order-items/top-selling").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/order-items/top-selling-packs").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/promotions/active/count").authenticated()
                     // Also require authentication for order operations
                     .requestMatchers(HttpMethod.POST, "/api/orders/**").authenticated()
                     .requestMatchers(HttpMethod.PUT, "/api/orders/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/api/orders/**").authenticated()
                     // Also require authentication for file deletion operations
                     .requestMatchers(HttpMethod.DELETE, "/api/upload/**").authenticated()
+                    // Also require authentication for pack operations
+                    .requestMatchers(HttpMethod.POST, "/api/packs").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/api/packs/**").authenticated()
+                    .requestMatchers(HttpMethod.DELETE, "/api/packs/**").authenticated()
                     // All other requests are permitted without authentication
                     .anyRequest().permitAll()
             );

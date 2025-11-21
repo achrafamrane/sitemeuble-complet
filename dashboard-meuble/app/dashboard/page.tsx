@@ -30,7 +30,7 @@ export default function DashboardPage() {
   const { statistics, loading, error } = useAppSelector((state) => state.dashboard)
   
   // Enable WebSocket notifications for real-time dashboard updates
-  const { isConnected } = useOrderNotifications(true)
+  useOrderNotifications(true)
 
   // Format exact amount for display - memoized
   const formatExactAmount = useCallback((amount: number): string => {

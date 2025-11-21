@@ -86,7 +86,7 @@ public class AuthController {
         if (refreshToken.startsWith("Bearer ")) {
             refreshToken = refreshToken.substring(7);
         }
-        
+
         // Validate refresh token
         if (!jwtUtils.validateJwtToken(refreshToken)) {
             return ResponseEntity.status(401).build();

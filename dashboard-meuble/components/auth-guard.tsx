@@ -26,10 +26,16 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [accessToken, refresh, dispatch])
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // If we're not authenticated after trying to restore, redirect to login
+    if (!isAuthenticated && accessToken === null && refresh === null) {
       router.push("/login")
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, accessToken, refresh, router])
+
+  // While restoring auth state, show nothing or a loading indicator
+  if (accessToken === null && refresh === null && !isAuthenticated) {
+    return null // or a loading spinner
+  }
 
   if (!isAuthenticated) {
     return null
