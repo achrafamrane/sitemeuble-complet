@@ -147,10 +147,13 @@ export const deleteProduct = createAsyncThunk(
   'products/delete',
   async (id: number, { rejectWithValue }) => {
     try {
-      await productsApi.deleteProduct(id)
-      return id
+      // Ensure the product exists before attempting to delete
+      await productsApi.getProductById(id);
+      await productsApi.deleteProduct(id);
+      return id;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to delete product')
+      console.error('Delete product error:', error);
+      return rejectWithValue(error.message || 'Failed to delete product');
     }
   }
 )
@@ -204,7 +207,7 @@ export const fetchTopSellingProducts = createAsyncThunk(
 )
 
 const productsSlice = createSlice({
-  name: "products",
+  name: 'products',
   initialState,
   reducers: {
     setCurrentProduct: (state, action: PayloadAction<Product | null>) => {
@@ -218,7 +221,7 @@ const productsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Fetch all products
+    // Fetch products
     builder.addCase(fetchProducts.pending, (state) => {
       state.loading = true
       state.error = null
@@ -230,7 +233,8 @@ const productsSlice = createSlice({
         state.items = action.payload.content.map(p => ({
           ...p,
           id: p.id!,
-          images: p.images || (p.image ? [p.image] : []),
+          // Ensure images array is properly set
+          images: p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : []),
           inStock: p.inStock !== undefined ? p.inStock : true,
         }))
         state.totalPages = action.payload.totalPages ?? 0
@@ -263,7 +267,8 @@ const productsSlice = createSlice({
         state.items = action.payload.content.map(p => ({
           ...p,
           id: p.id!,
-          images: p.images || (p.image ? [p.image] : []),
+          // Ensure images array is properly set
+          images: p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : []),
           inStock: p.inStock !== undefined ? p.inStock : true,
         }))
         state.totalPages = action.payload.totalPages ?? 0
@@ -288,13 +293,14 @@ const productsSlice = createSlice({
     builder.addCase(fetchProductsStatistics.fulfilled, (state, action) => {
       state.statistics = action.payload
     })
-
+    
     // Fetch product by ID
     builder.addCase(fetchProductById.fulfilled, (state, action) => {
       state.currentProduct = {
         ...action.payload,
         id: action.payload.id!,
-        images: action.payload.images || (action.payload.image ? [action.payload.image] : []),
+        // Ensure images array is properly set for single product view
+        images: action.payload.images && action.payload.images.length > 0 ? action.payload.images : (action.payload.image ? [action.payload.image] : []),
         inStock: action.payload.inStock !== undefined ? action.payload.inStock : true,
       }
     })
@@ -309,7 +315,8 @@ const productsSlice = createSlice({
       state.items.push({
         ...action.payload,
         id: action.payload.id!,
-        images: action.payload.images || (action.payload.image ? [action.payload.image] : []),
+        // Ensure images array is properly set for newly created product
+        images: action.payload.images && action.payload.images.length > 0 ? action.payload.images : (action.payload.image ? [action.payload.image] : []),
         inStock: action.payload.inStock !== undefined ? action.payload.inStock : true,
       })
     })
@@ -325,12 +332,24 @@ const productsSlice = createSlice({
     })
     builder.addCase(updateProduct.fulfilled, (state, action) => {
       state.loading = false
-      const index = state.items.findIndex((p) => p.id === action.payload.id)
+      const index = state.items.findIndex(item => item.id === action.payload.id)
       if (index !== -1) {
         state.items[index] = {
           ...action.payload,
           id: action.payload.id!,
-          images: action.payload.images || (action.payload.image ? [action.payload.image] : []),
+          // Ensure images array is properly set for updated product
+          images: action.payload.images && action.payload.images.length > 0 ? action.payload.images : (action.payload.image ? [action.payload.image] : []),
+          inStock: action.payload.inStock !== undefined ? action.payload.inStock : true,
+        }
+      }
+      
+      // Also update currentProduct if it's the same product
+      if (state.currentProduct && state.currentProduct.id === action.payload.id) {
+        state.currentProduct = {
+          ...action.payload,
+          id: action.payload.id!,
+          // Ensure images array is properly set for updated product
+          images: action.payload.images && action.payload.images.length > 0 ? action.payload.images : (action.payload.image ? [action.payload.image] : []),
           inStock: action.payload.inStock !== undefined ? action.payload.inStock : true,
         }
       }
@@ -341,28 +360,36 @@ const productsSlice = createSlice({
     })
 
     // Delete product
-    builder.addCase(deleteProduct.pending, (state) => {
-      state.loading = true
-      state.error = null
-    })
     builder.addCase(deleteProduct.fulfilled, (state, action) => {
-      state.loading = false
-      state.items = state.items.filter((p) => p.id !== action.payload)
-    })
-    builder.addCase(deleteProduct.rejected, (state, action) => {
-      state.loading = false
-      state.error = action.payload as string
+      state.items = state.items.filter(item => item.id !== action.payload)
+      if (state.currentProduct && state.currentProduct.id === action.payload) {
+        state.currentProduct = null
+      }
     })
 
     // Toggle product status
     builder.addCase(toggleProductStatus.fulfilled, (state, action) => {
-      const index = state.items.findIndex((p) => p.id === action.payload.id)
+      const index = state.items.findIndex(item => item.id === action.payload.id)
       if (index !== -1) {
         state.items[index] = {
+          ...state.items[index],
           ...action.payload,
           id: action.payload.id!,
-          images: action.payload.images || (action.payload.image ? [action.payload.image] : []),
-          inStock: action.payload.inStock !== undefined ? action.payload.inStock : true,
+          // Ensure images array is properly maintained
+          images: action.payload.images && action.payload.images.length > 0 ? action.payload.images : (action.payload.image ? [action.payload.image] : state.items[index].images),
+          inStock: action.payload.inStock !== undefined ? action.payload.inStock : state.items[index].inStock,
+        }
+      }
+      
+      // Also update currentProduct if it's the same product
+      if (state.currentProduct && state.currentProduct.id === action.payload.id) {
+        state.currentProduct = {
+          ...state.currentProduct,
+          ...action.payload,
+          id: action.payload.id!,
+          // Ensure images array is properly maintained
+          images: action.payload.images && action.payload.images.length > 0 ? action.payload.images : (action.payload.image ? [action.payload.image] : state.currentProduct.images),
+          inStock: action.payload.inStock !== undefined ? action.payload.inStock : state.currentProduct.inStock,
         }
       }
     })
@@ -379,7 +406,8 @@ const productsSlice = createSlice({
         state.items = action.payload.content.map(p => ({
           ...p,
           id: p.id!,
-          images: p.images || (p.image ? [p.image] : []),
+          // Ensure images array is properly set for search results
+          images: p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : []),
           inStock: p.inStock !== undefined ? p.inStock : true,
         }))
         state.totalPages = action.payload.totalPages ?? 0
@@ -405,7 +433,8 @@ const productsSlice = createSlice({
       state.items = action.payload.map(p => ({
         ...p,
         id: p.id!,
-        images: p.images || (p.image ? [p.image] : []),
+        // Ensure images array is properly set for featured products
+        images: p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : []),
         inStock: p.inStock !== undefined ? p.inStock : true,
       }))
     })

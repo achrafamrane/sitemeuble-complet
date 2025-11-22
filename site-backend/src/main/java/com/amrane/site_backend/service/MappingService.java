@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.hibernate.Hibernate;
+
 @Service
 public class MappingService {
     
@@ -47,11 +49,10 @@ public class MappingService {
             dto.setImage(product.getImage());
             
             // Safely handle images
-            // For list views, skip loading images to avoid N+1 queries
-            // Images are loaded lazily and will be initialized when needed
             try {
-                // Try to get images collection - this will throw LazyInitializationException if not loaded
-                java.util.List<ProductImage> images = product.getImages();
+                // Initialize the images collection to avoid LazyInitializationException
+                Hibernate.initialize(product.getImages());
+                List<ProductImage> images = product.getImages();
                 if (images != null && !images.isEmpty()) {
                     dto.setImages(images.stream()
                                     .map(ProductImage::getImageUrl)
@@ -60,12 +61,9 @@ public class MappingService {
                     // For list views, just use the main image
                     dto.setImages(product.getImage() != null ? List.of(product.getImage()) : null);
                 }
-            } catch (org.hibernate.LazyInitializationException e) {
-                // Images are not loaded (lazy), use main image only
-                // This is expected for list views - images are loaded on-demand
-                dto.setImages(product.getImage() != null ? List.of(product.getImage()) : null);
             } catch (Exception e) {
                 System.err.println("Error mapping images for product ID " + product.getId() + ": " + e.getMessage());
+                // Fallback to main image only
                 dto.setImages(product.getImage() != null ? List.of(product.getImage()) : null);
             }
             
@@ -83,10 +81,10 @@ public class MappingService {
             dto.setFeatured(product.getFeatured());
             
             // Safely handle colors
-            // For list views, skip loading colors to avoid N+1 queries
             try {
-                // Try to get colors collection - this will throw LazyInitializationException if not loaded
-                java.util.List<ProductColor> colors = product.getAvailableColors();
+                // Initialize the colors collection to avoid LazyInitializationException
+                Hibernate.initialize(product.getAvailableColors());
+                List<ProductColor> colors = product.getAvailableColors();
                 if (colors != null && !colors.isEmpty()) {
                     dto.setAvailableColors(colors.stream()
                                              .map(this::toColorDTO)
@@ -94,10 +92,6 @@ public class MappingService {
                 } else {
                     dto.setAvailableColors(null);
                 }
-            } catch (org.hibernate.LazyInitializationException e) {
-                // Colors are not loaded (lazy), skip for list views
-                // This is expected for list views - colors are loaded on-demand
-                dto.setAvailableColors(null);
             } catch (Exception e) {
                 System.err.println("Error mapping colors for product ID " + product.getId() + ": " + e.getMessage());
                 dto.setAvailableColors(null);
@@ -217,92 +211,6 @@ public class MappingService {
         dto.setFeatures(pack.getFeatures() != null && !pack.getFeatures().isEmpty() ?
                        List.of(pack.getFeatures().split("\n")) : null);
         dto.setIsAvailable(pack.getIsAvailable());
-        dto.setValidUntil(pack.getValidUntil());
-        dto.setDeliveryCompany(pack.getDeliveryCompany() != null ? pack.getDeliveryCompany().getName() : null);
-        
-        // Calculate and add promotion information
-        try {
-            BigDecimal currentPrice = pack.getPackPrice();
-            Optional<Promotion> bestPromotion = promotionService.getBestPromotionForPack(currentPrice);
-            
-            if (bestPromotion.isPresent()) {
-                Promotion promotion = bestPromotion.get();
-                dto.setHasPromotion(true);
-                dto.setPromotionType(promotion.getType().name());
-                dto.setPromotionDiscount(promotion.getDiscount());
-                
-                // Calculate promotion amount and promotional price based on pack price
-                BigDecimal promotionAmount = promotionService.calculatePromotionAmount(promotion, currentPrice);
-                BigDecimal promotionalPrice = promotionService.calculatePromotionalPrice(promotion, currentPrice);
-                
-                dto.setPromotionAmount(promotionAmount);
-                dto.setPromotionalPrice(promotionalPrice);
-                
-                System.out.println("MappingService: Pack '" + pack.getName() + "' has promotion: " + 
-                                  promotion.getType() + " - " + promotion.getDiscount() + 
-                                  ", Amount: " + promotionAmount + ", Promotional Price: " + promotionalPrice);
-            } else {
-                dto.setHasPromotion(false);
-            }
-        } catch (Exception e) {
-            System.err.println("Error calculating promotion for pack: " + e.getMessage());
-            dto.setHasPromotion(false);
-        }
-        
-        return dto;
-    }
-    
-    public OrderDTO toOrderDTO(Order order) {
-        if (order == null) return null;
-        
-        OrderDTO dto = new OrderDTO();
-        dto.setId(order.getId());
-        dto.setOrderNumber(order.getOrderNumber());
-        dto.setTotal(order.getTotal());
-        dto.setShippingCost(order.getShippingCost());
-        dto.setStatus(order.getStatus() != null ? order.getStatus().name() : null);
-        dto.setCreatedAt(order.getCreatedAt());
-        dto.setDeliveryDays(order.getDeliveryDays());
-        dto.setDeliveryCompany(order.getDeliveryCompany() != null ? order.getDeliveryCompany().getName() : null);
-        
-        // Convertir l'adresse
-        OrderAddressDTO addressDTO = new OrderAddressDTO();
-        addressDTO.setNom(order.getDeliveryNom());
-        addressDTO.setPrenom(order.getDeliveryPrenom());
-        addressDTO.setEmail(order.getDeliveryEmail());
-        addressDTO.setTelephone(order.getDeliveryTelephone());
-        addressDTO.setWilaya(order.getDeliveryWilaya());
-        addressDTO.setCommune(order.getDeliveryCommune());
-        addressDTO.setAdresse(order.getDeliveryAdresse());
-        dto.setAddress(addressDTO);
-        
-        // Convertir les items
-        List<OrderItemDTO> itemDTOs = order.getItems().stream()
-                .map(this::toOrderItemDTO)
-                .collect(Collectors.toList());
-        dto.setItems(itemDTOs);
-        
-        return dto;
-    }
-    
-    public OrderItemDTO toOrderItemDTO(OrderItem orderItem) {
-        if (orderItem == null) return null;
-        
-        OrderItemDTO dto = new OrderItemDTO();
-        dto.setId(orderItem.getId());
-        dto.setQuantity(orderItem.getQuantity());
-        dto.setUnitPrice(orderItem.getUnitPrice());
-        dto.setTotalPrice(orderItem.getTotalPrice());
-        dto.setSelectedColor(orderItem.getSelectedColor());
-        
-        if (orderItem.getProduct() != null) {
-            dto.setProductId(orderItem.getProduct().getId());
-            dto.setProduct(toProductDTO(orderItem.getProduct()));
-        }
-        
-        if (orderItem.getPack() != null) {
-            dto.setPackId(orderItem.getPack().getId());
-        }
         
         return dto;
     }
@@ -317,26 +225,26 @@ public class MappingService {
         dto.setEstimationMinDays(deliveryPrice.getEstimationMinDays());
         dto.setEstimationMaxDays(deliveryPrice.getEstimationMaxDays());
         
-        // Set product info if present
+        // Handle product relationship
         if (deliveryPrice.getProduct() != null) {
             dto.setProductId(deliveryPrice.getProduct().getId());
             dto.setProductName(deliveryPrice.getProduct().getName());
         }
         
-        // Set pack info if present
+        // Handle pack relationship
         if (deliveryPrice.getPack() != null) {
             dto.setPackId(deliveryPrice.getPack().getId());
             dto.setPackName(deliveryPrice.getPack().getName());
         }
         
-        // Set wilaya info if present
+        // Handle wilaya relationship
         if (deliveryPrice.getWilaya() != null) {
             dto.setWilayaId(deliveryPrice.getWilaya().getId());
             dto.setWilayaName(deliveryPrice.getWilaya().getName());
             dto.setWilayaCode(deliveryPrice.getWilaya().getCode());
         }
         
-        // Set region info if present
+        // Handle region relationship
         if (deliveryPrice.getRegion() != null) {
             dto.setRegion(deliveryPrice.getRegion().name());
         }

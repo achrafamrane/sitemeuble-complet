@@ -129,7 +129,13 @@ export async function updateProduct(id: number, product: Partial<ProductDTO>): P
  * Delete a product
  */
 export async function deleteProduct(id: number): Promise<void> {
-  return apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}`)
+  try {
+    const response = await apiClientDelete<void>(`${API_CONFIG.ENDPOINTS.PRODUCTS}/${id}`);
+    return response;
+  } catch (error) {
+    console.error(`Failed to delete product with ID ${id}:`, error);
+    throw error;
+  }
 }
 
 /**

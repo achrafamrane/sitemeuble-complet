@@ -55,6 +55,8 @@ export async function apiFetch<T>(
   const url = `${API_CONFIG.BASE_URL}${endpoint}`
   const timeout = options?.timeout ?? API_CONFIG.TIMEOUT
   
+  console.log(`Fetching from URL: ${url}`, options);
+
   const defaultHeaders = {
     'Content-Type': 'application/json',
   }
@@ -89,6 +91,8 @@ export async function apiFetch<T>(
         errorData = { message: `HTTP error ${response.status}` }
       }
       
+      console.error(`API request failed with status ${response.status}:`, errorData);
+      
       throw new ApiError(
         errorData.message || errorData.error || `HTTP error ${response.status}`,
         response.status,
@@ -111,6 +115,7 @@ export async function apiFetch<T>(
     
     // Handle AbortError (timeout)
     if (error instanceof Error && error.name === 'AbortError') {
+      console.error("Request timeout:", error);
       throw new ApiError(
         `Request timeout after ${timeout}ms`,
         408,
@@ -120,6 +125,7 @@ export async function apiFetch<T>(
     
     // Handle network errors
     if (error instanceof TypeError && error.message === 'Failed to fetch') {
+      console.error("Network error:", error);
       throw new ApiError(
         'Network error: Unable to connect to server. Please check your connection.',
         0,
@@ -127,6 +133,7 @@ export async function apiFetch<T>(
       )
     }
     
+    console.error("Unknown error:", error);
     throw new ApiError(
       error instanceof Error ? error.message : 'Unknown error occurred',
       0

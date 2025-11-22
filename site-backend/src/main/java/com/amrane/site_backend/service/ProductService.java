@@ -341,8 +341,15 @@ public class ProductService {
     }
     
     public void deleteProduct(Long id) {
+        System.out.println("Attempting to delete product with ID: " + id);
+        
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> {
+                    System.err.println("Product not found with ID: " + id);
+                    return new RuntimeException("Produit non trouvé avec l'ID: " + id);
+                });
+        
+        System.out.println("Found product: " + product.getName() + " with ID: " + id);
         
         // Store category ID and active status before deletion
         Long categoryId = product.getCategory().getId();
@@ -354,14 +361,17 @@ public class ProductService {
             System.out.println("ProductService: Deleted all images for product " + id);
         } catch (Exception e) {
             System.err.println("ProductService: Error deleting product images: " + e.getMessage());
+            e.printStackTrace();
             // Continue with product deletion even if image deletion fails
         }
         
         productRepository.delete(product);
+        System.out.println("Product deleted successfully with ID: " + id);
         
         // Update category product count if product was active
         if (wasActive) {
             categoryService.updateCategoryProductCount(categoryId);
+            System.out.println("Updated category product count for category ID: " + categoryId);
         }
     }
     

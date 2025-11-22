@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, Package, Star, Palette } from "lucide-react"
+import { Search, Package, Star, Palette, Image as ImageIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Eye, Pencil, Trash2, RefreshCw, X } from "lucide-react"
@@ -123,7 +123,7 @@ export function ProductDataTable({
               <TableHead className="font-bold text-slate-900">Remise</TableHead>
               <TableHead className="font-bold text-slate-900 hidden md:table-cell">Original</TableHead>
               <TableHead className="font-bold text-slate-900">Note</TableHead>
-              <TableHead className="font-bold text-slate-900 hidden lg:table-cell">Couleurs</TableHead>
+              <TableHead className="font-bold text-slate-900 hidden lg:table-cell">Images</TableHead>
               <TableHead className="font-bold text-slate-900">Statut</TableHead>
               <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
             </TableRow>
@@ -151,7 +151,7 @@ export function ProductDataTable({
                           alt={product.name}
                           className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-200"
                           onError={(e) => {
-                            e.currentTarget.src = '/placeholder.svg?height=48&width=48'
+                            e.currentTarget.src = 'https://via.placeholder.com/400x400/f3f4f6/9ca3af?text=No+Image'
                           }}
                         />
                       </div>
@@ -196,28 +196,14 @@ export function ProductDataTable({
                   )}
                 </TableCell>
                 <TableCell className="whitespace-nowrap py-4 hidden lg:table-cell">
-                  {product.availableColors && product.availableColors.length > 0 ? (
-                    <div className="flex gap-1.5 items-center">
-                      <Palette className="h-4 w-4 text-slate-600 dark:text-slate-300" />
-                      <div className="flex gap-1">
-                        {product.availableColors.slice(0, 3).map((color, index) => (
-                          <div
-                            key={`table-color-${product.id}-${index}`}
-                            className="w-4 h-4 rounded-full border border-white dark:border-slate-800 shadow-sm"
-                            style={{ backgroundColor: color.hexCode }}
-                            title={`${color.name} (${color.hexCode})`}
-                          />
-                        ))}
-                        {product.availableColors.length > 3 && (
-                          <span className="flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300">
-                            +{product.availableColors.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
+                  <div className="flex items-center gap-1">
+                    <ImageIcon className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                    <span className="text-sm">
+                      {product.images && product.images.length > 0 
+                        ? `${product.images.length} image${product.images.length > 1 ? 's' : ''}` 
+                        : '1 image'}
+                    </span>
+                  </div>
                 </TableCell>
                 <TableCell className="whitespace-nowrap py-4">
                   <div

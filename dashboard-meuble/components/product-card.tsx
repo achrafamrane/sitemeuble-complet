@@ -58,7 +58,7 @@ export function ProductCard({
                   alt={product.name}
                   className="h-full w-full object-cover"
                   onError={(e) => {
-                    e.currentTarget.src = '/placeholder.svg?height=48&width=48'
+                    e.currentTarget.src = 'https://via.placeholder.com/400x400/f3f4f6/9ca3af?text=No+Image'
                   }}
                 />
               </div>

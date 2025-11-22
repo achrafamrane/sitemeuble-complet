@@ -112,7 +112,7 @@ export default function ProductsPage() {
   
   const [createdProductId, setCreatedProductId] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<string>("details")
-  const [viewMode, setViewMode] = useState<'card' | 'table'>('table')
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card')
 
   // Fetch products and categories on mount - optimized with parallelization
   useEffect(() => {
@@ -236,7 +236,7 @@ export default function ProductsPage() {
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const primaryImageUrl = uploadedImages.length > 0 ? uploadedImages[0] : (formData.image || "/placeholder.svg?height=200&width=200")
+    const primaryImageUrl = uploadedImages.length > 0 ? uploadedImages[0] : (formData.image || "https://via.placeholder.com/400x400/f3f4f6/9ca3af?text=No+Image")
     
     const featuresArray = formData.features ? formData.features.split('\n').filter(f => f.trim()) : []
 
@@ -316,7 +316,7 @@ export default function ProductsPage() {
     setUploadedImages([])
     setActiveTab("details")
     dispatch(fetchProducts({ page, size }))
-  }, [ dispatch, page, size])
+  }, [dispatch, page, size])
 
   const handleDelete = useCallback(async () => {
     if (productToDelete) {
@@ -329,9 +329,18 @@ export default function ProductsPage() {
         setIsDeleteDialogOpen(false)
         setProductToDelete(null)
       } catch (error: any) {
+        console.error('Delete product error:', error);
+        let errorMessage = "Impossible de supprimer le produit";
+        
+        if (error?.message) {
+          errorMessage = error.message;
+        } else if (typeof error === 'string') {
+          errorMessage = error;
+        }
+        
         toast({
           title: "Erreur",
-          description: error || "Impossible de supprimer le produit",
+          description: errorMessage,
           variant: "destructive",
         })
       }
@@ -765,7 +774,7 @@ export default function ProductsPage() {
                 Liste des produits
               </CardTitle>
               <CardDescription className="mt-1 text-xs text-muted-foreground/70">
-                Vue en tableau
+                {viewMode === 'card' ? 'Vue en cartes' : 'Vue en tableau'}
               </CardDescription>
               </div>
             <div className="flex items-center gap-2">
@@ -795,7 +804,7 @@ export default function ProductsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
-          {/* Table */}
+            {/* Table */}
           {loading && products.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 space-y-4">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -809,6 +818,83 @@ export default function ProductsPage() {
               <div className="text-center">
                 <p className="font-medium">Aucun produit trouvé</p>
                 <p className="text-sm text-muted-foreground mt-1">Commencez par en ajouter un</p>
+              </div>
+            </div>
+          ) : viewMode === 'card' ? (
+            // Card view
+            <div className="p-6">
+              <ProductList
+                products={filteredProducts}
+                loading={loading}
+                onView={handleOpenDialog}
+                onEdit={handleOpenDialog}
+                onDelete={(id) => {
+                  setProductToDelete(id);
+                  setIsDeleteDialogOpen(true);
+                }}
+                onToggleStatus={handleToggleStatus}
+              />
+              
+              {/* Pagination Controls */}
+              <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm px-6 py-5">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Affichage</span>
+                    <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                      <span className="font-bold text-yellow-700 dark:text-yellow-300">
+                        {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
+                      </span>
+                    </div>
+                    <span className="text-muted-foreground">sur</span>
+                    <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                      <span className="font-bold text-yellow-700 dark:text-yellow-300">{totalElements}</span>
+                    </div>
+                    <span className="text-muted-foreground">produits</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                      <span className="text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
+                      <Select value={size.toString()} onValueChange={(value) => handlePageSizeChange(Number(value))}>
+                        <SelectTrigger className="w-[75px] h-8 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm hover:shadow-md font-medium text-yellow-700 dark:text-yellow-300">
+                          <SelectValue placeholder="Par page" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="5">5</SelectItem>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="20">20</SelectItem>
+                          <SelectItem value="50">50</SelectItem>
+                          <SelectItem value="100">100</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 0 || loading}
+                        className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                      >
+                        Précédent
+                      </Button>
+                      <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm">
+                        <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Page</span>
+                        <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[24px] text-center">{currentPage + 1}</span>
+                        <span className="text-sm font-medium text-slate-400 dark:text-slate-500">/</span>
+                        <span className="text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage >= totalPages - 1 || loading}
+                        className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                      >
+                        Suivant
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           ) : (
@@ -831,7 +917,7 @@ export default function ProductsPage() {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Affichage</span>
-                    <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-80/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                    <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
                       <span className="font-bold text-yellow-700 dark:text-yellow-300">
                         {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
                       </span>

@@ -8,7 +8,7 @@ import { ShoppingCart, Package, ShieldCheck, RefreshCw, Star, ChevronLeft, Chevr
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel"
+import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from "@/components/ui/carousel"
 import Image from "next/image"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -375,27 +375,30 @@ export default function ProductDetailsPage() {
                 }
               </Badge>
             )}
-            <Carousel className="w-full max-w-2xl">
-              <CarouselContent>
-                {(product.images || [product.image]).map((img, index) => (
-                  <CarouselItem key={`product-image-${img}-${index}`}>
-                    <div className="relative w-full aspect-square max-w-full overflow-hidden rounded-lg bg-white shadow-sm">
-                      <Image
-                        src={img || "/placeholder.svg"}
-                        alt={`${product.name} - Image ${index + 1}`}
-                        fill
-                        className="object-contain p-4"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 600px"
-                        priority={index === 0}
-                        quality={90}
-                      />
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious />
-              <CarouselNext />
-            </Carousel>
+            
+            {/* Display all images in a carousel with navigation buttons */}
+            <div className="w-full max-w-2xl">
+              <Carousel className="w-full">
+                <CarouselContent>
+                  {(product.images || [product.image]).map((img, index) => (
+                    <CarouselItem key={`product-image-${img}-${index}`}>
+                      <div className="relative aspect-square">
+                        <Image
+                          src={img || "/placeholder.svg"}
+                          alt={`${product.name} - Image ${index + 1}`}
+                          fill
+                          className="object-contain p-2 rounded-lg bg-white shadow-sm"
+                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 600px"
+                          quality={90}
+                        />
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious className="-left-4" />
+                <CarouselNext className="-right-4" />
+              </Carousel>
+            </div>
           </div>
 
           {/* Product Details */}

@@ -254,11 +254,20 @@ public class ProductController {
     
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
+        System.out.println("Received DELETE request for product ID: " + id);
+        
         try {
             productService.deleteProduct(id);
+            System.out.println("Product deleted successfully: " + id);
             return ResponseEntity.noContent().build();
         } catch (RuntimeException e) {
+            System.err.println("Error deleting product with ID " + id + ": " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            System.err.println("Unexpected error deleting product with ID " + id + ": " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
     
