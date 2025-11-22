@@ -31,19 +31,17 @@ export function middleware(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/dashboard")) {
     // If no access token, redirect to login
     if (!accessToken) {
-      const loginUrl = new URL("/login", request.url)
-      loginUrl.searchParams.set("redirected", "true")
-      loginUrl.searchParams.set("reason", "no_token")
-      return NextResponse.redirect(loginUrl)
+      // Allow the request to proceed to the page where client-side auth can handle it
+      // This prevents immediate redirect before client-side auth restoration
+      return NextResponse.next()
     }
     
     // Verify token validity
     const isTokenValid = verifyToken(accessToken)
     if (!isTokenValid) {
-      const loginUrl = new URL("/login", request.url)
-      loginUrl.searchParams.set("redirected", "true")
-      loginUrl.searchParams.set("reason", "token_expired")
-      return NextResponse.redirect(loginUrl)
+      // Allow the request to proceed to the page where client-side auth can handle it
+      // This prevents immediate redirect before client-side auth restoration
+      return NextResponse.next()
     }
   }
   

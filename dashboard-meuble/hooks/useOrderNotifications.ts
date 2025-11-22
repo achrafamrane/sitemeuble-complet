@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useAppDispatch } from "@/lib/hooks"
 import { fetchOrders } from "@/lib/features/orders/ordersSlice"
 import { fetchDashboardStatistics } from "@/lib/features/dashboard/dashboardSlice"
-import { addNotification, fetchNotifications } from "@/lib/features/notifications/notificationsSlice"
+import { addNotification, fetchAllNotifications } from "@/lib/features/notifications/notificationsSlice"
 import { useBrowserNotifications } from "@/hooks/useBrowserNotifications"
 import { API_CONFIG } from "@/lib/api/config"
 
@@ -118,7 +118,7 @@ export function useOrderNotifications(enabled: boolean = true) {
                   // Refresh notifications from database to get the saved notification with ID
                   // This ensures we have the database ID for mark as read/delete operations
                   setTimeout(() => {
-                    dispatch(fetchNotifications())
+                    dispatch(fetchAllNotifications())
                   }, 500)
 
                   // Show toast notification

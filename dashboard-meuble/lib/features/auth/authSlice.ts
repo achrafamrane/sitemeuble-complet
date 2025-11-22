@@ -113,51 +113,12 @@ const authSlice = createSlice({
         if (accessToken && refreshToken) {
           // Check if access token is expired
           if (isTokenExpired(accessToken)) {
-            // If access token is expired but we have a refresh token, try to refresh
-            refreshAccessToken(refreshToken)
-              .then(result => {
-                if (result) {
-                  state.accessToken = result.accessToken
-                  state.isAuthenticated = true
-                  
-                  // Update storage
-                  if (typeof window !== "undefined") {
-                    localStorage.setItem("access_token", result.accessToken)
-                    document.cookie = `access_token=${result.accessToken}; path=/; max-age=86400; SameSite=Lax`
-                  }
-                } else {
-                  // If refresh failed, clear all tokens
-                  state.accessToken = null
-                  state.refreshToken = null
-                  state.user = null
-                  state.isAuthenticated = false
-                  
-                  // Clear storage
-                  if (typeof window !== "undefined") {
-                    localStorage.removeItem("access_token")
-                    localStorage.removeItem("refresh_token")
-                    localStorage.removeItem("auth_user")
-                    document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-                    document.cookie = "refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-                  }
-                }
-              })
-              .catch(() => {
-                // If refresh failed, clear all tokens
-                state.accessToken = null
-                state.refreshToken = null
-                state.user = null
-                state.isAuthenticated = false
-                
-                // Clear storage
-                if (typeof window !== "undefined") {
-                  localStorage.removeItem("access_token")
-                  localStorage.removeItem("refresh_token")
-                  localStorage.removeItem("auth_user")
-                  document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-                  document.cookie = "refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-                }
-              });
+            // If access token is expired, we can't refresh it synchronously in a reducer
+            // Clear all tokens and let the app handle refresh in useEffect
+            state.accessToken = null
+            state.refreshToken = null
+            state.user = null
+            state.isAuthenticated = false
           } else {
             // Access token is valid
             state.accessToken = accessToken

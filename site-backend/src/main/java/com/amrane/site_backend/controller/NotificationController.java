@@ -76,6 +76,34 @@ public class NotificationController {
     }
     
     /**
+     * Get notifications by type with pagination
+     */
+    @GetMapping("/type/{type}")
+    public ResponseEntity<Map<String, Object>> getNotificationsByType(
+            @PathVariable Notification.NotificationType type,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        try {
+            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+            Page<Notification> notificationsPage = notificationService.getNotificationsByType(type, pageable);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("content", notificationsPage.getContent());
+            response.put("totalElements", notificationsPage.getTotalElements());
+            response.put("totalPages", notificationsPage.getTotalPages());
+            response.put("currentPage", notificationsPage.getNumber());
+            response.put("size", notificationsPage.getSize());
+            
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", "Erreur lors de la récupération des notifications: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        }
+    }
+    
+    /**
      * Get unread notifications
      */
     @GetMapping("/unread")
@@ -178,4 +206,3 @@ public class NotificationController {
         }
     }
 }
-

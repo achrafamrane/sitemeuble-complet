@@ -179,6 +179,20 @@ public class NotificationService {
     }
     
     /**
+     * Get notifications by type
+     */
+    public List<Notification> getNotificationsByType(Notification.NotificationType type) {
+        return notificationRepository.findByTypeOrderByCreatedAtDesc(type);
+    }
+    
+    /**
+     * Get notifications by type with pagination
+     */
+    public Page<Notification> getNotificationsByType(Notification.NotificationType type, Pageable pageable) {
+        return notificationRepository.findByTypeOrderByCreatedAtDesc(type, pageable);
+    }
+    
+    /**
      * Get unread count
      */
     public long getUnreadCount() {

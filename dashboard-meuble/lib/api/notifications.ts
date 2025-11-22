@@ -76,6 +76,27 @@ export async function fetchNotifications(page: number = 0, size: number = 50): P
 }
 
 /**
+ * Fetch notifications by type
+ */
+export async function fetchNotificationsByType(type: "NEW_ORDER" | "ORDER_UPDATED" | "CONTACT_MESSAGE" | "SYSTEM", page: number = 0, size: number = 50): Promise<NotificationsResponse> {
+  const response = await fetch(
+    `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.NOTIFICATIONS}/type/${type}?page=${page}&size=${size}`,
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch notifications: ${response.statusText}`)
+  }
+
+  return response.json()
+}
+
+/**
  * Fetch unread notifications
  */
 export async function fetchUnreadNotifications(page: number = 0, size: number = 50): Promise<NotificationsResponse> {
@@ -167,4 +188,3 @@ export async function deleteNotification(id: number): Promise<{ success: boolean
 
   return response.json()
 }
-

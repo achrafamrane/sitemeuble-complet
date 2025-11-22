@@ -45,6 +45,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByTypeOrderByCreatedAtDesc(Notification.NotificationType type);
     
     /**
+     * Find notifications by type with pagination ordered by creation date (newest first)
+     */
+    Page<Notification> findByTypeOrderByCreatedAtDesc(Notification.NotificationType type, Pageable pageable);
+    
+    /**
      * Find notifications by order ID ordered by creation date (newest first)
      */
     List<Notification> findByOrderIdOrderByCreatedAtDesc(Long orderId);
@@ -70,4 +75,3 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("DELETE FROM Notification n WHERE n.createdAt < :cutoffDate")
     void deleteOldNotifications(@Param("cutoffDate") java.time.LocalDateTime cutoffDate);
 }
-

@@ -38,11 +38,23 @@ const initialState: NotificationsState = {
 }
 
 // Async thunks
-export const fetchNotifications = createAsyncThunk(
+export const fetchAllNotifications = createAsyncThunk(
   "notifications/fetchAll",
   async (_, { rejectWithValue }) => {
     try {
       const response = await notificationsApi.fetchAllNotifications()
+      return response
+    } catch (error: any) {
+      return rejectWithValue(error.message || "Failed to fetch notifications")
+    }
+  }
+)
+
+export const fetchNotificationsByType = createAsyncThunk(
+  "notifications/fetchByType",
+  async (type: "NEW_ORDER" | "ORDER_UPDATED" | "CONTACT_MESSAGE" | "SYSTEM", { rejectWithValue }) => {
+    try {
+      const response = await notificationsApi.fetchNotificationsByType(type)
       return response
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to fetch notifications")
@@ -135,54 +147,61 @@ const notificationsSlice = createSlice({
         state.items.splice(index, 1)
       }
     },
-    clearAllNotifications: (state) => {
-      state.items = []
-      state.unreadCount = 0
-    },
-    setNotifications: (state, action: PayloadAction<{ items: Notification[]; unreadCount: number }>) => {
-      state.items = action.payload.items
-      state.unreadCount = action.payload.unreadCount
-    },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchNotifications.pending, (state) => {
+      // Fetch all notifications
+      .addCase(fetchAllNotifications.pending, (state) => {
         state.loading = true
         state.error = null
       })
-      .addCase(fetchNotifications.fulfilled, (state, action) => {
+      .addCase(fetchAllNotifications.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload.content.map((n) => ({
-          ...n,
-          id: n.id, // Keep as number from database
-        }))
-        state.unreadCount = action.payload.unreadCount
+        state.items = action.payload.content
+        state.unreadCount = action.payload.unreadCount || 0
       })
-      .addCase(fetchNotifications.rejected, (state, action) => {
+      .addCase(fetchAllNotifications.rejected, (state, action) => {
         state.loading = false
-        state.error = action.payload as string
+        state.error = action.error.message || "Failed to fetch notifications"
       })
+      // Fetch notifications by type
+      .addCase(fetchNotificationsByType.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchNotificationsByType.fulfilled, (state, action) => {
+        state.loading = false
+        state.items = action.payload.content
+        state.unreadCount = action.payload.unreadCount || 0
+      })
+      .addCase(fetchNotificationsByType.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.error.message || "Failed to fetch notifications"
+      })
+      // Mark notification as read
       .addCase(markNotificationAsReadAsync.fulfilled, (state, action) => {
-        const notification = state.items.find((n) => {
-          const nId = typeof n.id === 'number' ? n.id : parseInt(n.id.toString())
-          return nId === action.payload
-        })
+        const notification = state.items.find((n) => n.id === action.payload)
         if (notification && !notification.read) {
           notification.read = true
           state.unreadCount = Math.max(0, state.unreadCount - 1)
         }
       })
+      .addCase(markNotificationAsReadAsync.rejected, (state, action) => {
+        state.error = action.error.message || "Failed to mark notification as read"
+      })
+      // Mark all notifications as read
       .addCase(markAllNotificationsAsReadAsync.fulfilled, (state) => {
         state.items.forEach((notification) => {
           notification.read = true
         })
         state.unreadCount = 0
       })
+      .addCase(markAllNotificationsAsReadAsync.rejected, (state, action) => {
+        state.error = action.error.message || "Failed to mark all notifications as read"
+      })
+      // Delete notification
       .addCase(deleteNotificationAsync.fulfilled, (state, action) => {
-        const index = state.items.findIndex((n) => {
-          const nId = typeof n.id === 'number' ? n.id : parseInt(n.id.toString())
-          return nId === action.payload
-        })
+        const index = state.items.findIndex((n) => n.id === action.payload)
         if (index !== -1) {
           const notification = state.items[index]
           if (!notification.read) {
@@ -191,20 +210,27 @@ const notificationsSlice = createSlice({
           state.items.splice(index, 1)
         }
       })
+      .addCase(deleteNotificationAsync.rejected, (state, action) => {
+        state.error = action.error.message || "Failed to delete notification"
+      })
   },
 })
 
-export const { addNotification, markAsRead, markAllAsRead, removeNotification, clearAllNotifications, setNotifications } = notificationsSlice.actions
-
 // Selectors
-export const selectAllNotifications = (state: { notifications: NotificationsState }) => state.notifications.items
-export const selectUnreadNotifications = createSelector(
-  [selectAllNotifications],
-  (notifications) => notifications.filter((n) => !n.read)
+export const selectAllNotifications = createSelector(
+  (state: { notifications: NotificationsState }) => state.notifications.items,
+  (items) => items
 )
-export const selectUnreadCount = (state: { notifications: NotificationsState }) => state.notifications.unreadCount
-export const selectNotificationsByType = (type: Notification["type"]) =>
-  createSelector([selectAllNotifications], (notifications) => notifications.filter((n) => n.type === type))
 
+export const selectUnreadCount = createSelector(
+  (state: { notifications: NotificationsState }) => state.notifications.unreadCount,
+  (unreadCount) => unreadCount
+)
+
+export const selectNewOrderNotifications = createSelector(
+  (state: { notifications: NotificationsState }) => state.notifications.items,
+  (items) => items.filter(notification => notification.type === "NEW_ORDER")
+)
+
+export const { addNotification, markAsRead, markAllAsRead, removeNotification } = notificationsSlice.actions
 export default notificationsSlice.reducer
-
