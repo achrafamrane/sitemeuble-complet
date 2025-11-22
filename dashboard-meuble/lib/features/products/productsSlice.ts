@@ -32,6 +32,7 @@ export interface Product {
   deliveryCompany?: string
   deliveryCompanyId?: number
   createdAt?: string
+  availableColors?: Array<{ id?: number; name: string; hexCode: string }>
 }
 
 interface ProductsState {

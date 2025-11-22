@@ -58,7 +58,6 @@ public class WebSecurityConfig {
     }
 
 
-
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.cors().and()
@@ -69,6 +68,11 @@ public class WebSecurityConfig {
                 auth.requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                     .requestMatchers("/actuator/**").permitAll()
+                    // User management endpoints - require authentication
+                    .requestMatchers(HttpMethod.GET, "/api/users/**").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/users/**").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/api/users/**").authenticated()
+                    .requestMatchers(HttpMethod.DELETE, "/api/users/**").authenticated()
                     // Only require authentication for product and category operations
                     .requestMatchers(HttpMethod.POST, "/api/products").authenticated()
                     .requestMatchers(HttpMethod.PUT, "/api/products/**").authenticated()

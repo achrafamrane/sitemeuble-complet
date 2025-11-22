@@ -29,6 +29,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -64,6 +65,7 @@ import {
   X,
   Trash2,
   Clock,
+  User
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { motion } from "framer-motion"
@@ -85,6 +87,7 @@ const navigationItems = [
   { name: "Contacts", href: "/dashboard/contacts", icon: Mail },
   { name: "Service Client", href: "/dashboard/client-service", icon: Building2 },
   { name: "Réseaux Sociaux", href: "/dashboard/social-media", icon: Share2 },
+  { name: "Utilisateurs", href: "/dashboard/users", icon: User },
   { name: "Paramètres", href: "/dashboard/settings", icon: Settings },
 ]
 
@@ -245,49 +248,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </ul>
           </nav>
           
-          {/* User profile */}
+          {/* Sidebar footer - removed user profile and logout button */}
           <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center">
-              <Avatar className="h-10 w-10">
-                <AvatarFallback className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100">
-                  {user?.name?.charAt(0)?.toUpperCase() || "A"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="ml-3">
-                <p className="text-sm font-medium text-gray-900 dark:text-white">
-                  {user?.name || "Administrateur"}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Admin
-                </p>
-              </div>
-            </div>
-            
-            <div className="mt-4 flex space-x-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={toggleTheme}
-              >
-                {themeMode === "dark" ? (
-                  <Sun className="h-4 w-4 mr-2" />
-                ) : (
-                  <Moon className="h-4 w-4 mr-2" />
-                )}
-                {themeMode === "dark" ? "Jour" : "Nuit"}
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={handleLogout}
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Déconnexion
-              </Button>
-            </div>
+            {/* Placeholder for sidebar footer */}
           </div>
         </div>
       </aside>
@@ -323,6 +286,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             
             {/* Right side */}
             <div className="flex items-center space-x-4">
+              {/* Theme toggle */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                className="relative"
+              >
+                {themeMode === "dark" ? (
+                  <Sun className="h-5 w-5" />
+                ) : (
+                  <Moon className="h-5 w-5" />
+                )}
+                <span className="sr-only">Toggle theme</span>
+              </Button>
+              
               {/* Notifications */}
               <DropdownMenu open={notificationPanelOpen} onOpenChange={setNotificationPanelOpen}>
                 <DropdownMenuTrigger asChild>
@@ -397,6 +375,42 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       ))
                     )}
                   </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
+              {/* User profile dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100">
+                        {user?.name?.charAt(0)?.toUpperCase() || "A"}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {user?.name || "Administrateur"}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        Admin
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start"
+                      onClick={handleLogout}
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Déconnexion</span>
+                    </Button>
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               
