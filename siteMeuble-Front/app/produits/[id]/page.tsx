@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import type { RootState, AppDispatch } from "@/store/store"
 import ReviewsSection from "@/components/reviews/ReviewsSection"
-import { fetchProducts, selectProductById, fetchSimilarProducts, selectSimilarProducts, selectSimilarProductsLoading, selectSimilarProductsError, type Product } from "@/store/slices/productsSlice"
+import { fetchProducts, selectProductById, fetchSimilarProducts, selectSimilarProducts, selectSimilarProductsLoading, selectSimilarProductsError, type Product, fetchProductById } from "@/store/slices/productsSlice"
 import { fetchProductReviewStatistics, selectReviewStatistics } from "@/store/slices/reviewsSlice"
 import { addToCart } from "@/store/slices/cartSlice"
 import { fetchPromotions } from "@/store/slices/promotionsSlice"
@@ -48,6 +48,12 @@ export default function ProductDetailsPage() {
       console.log('Product Price:', product.price, 'DA')
       console.log('Delivery Company:', product.deliveryCompany)
       
+      console.group('🖼️ Images Information')
+      console.log('Main image:', product.image)
+      console.log('All images:', product.images)
+      console.log('Images count:', product.images?.length || 0)
+      console.groupEnd()
+      
       console.group('💰 Promotion Information')
       console.log('Has Promotion:', product.hasPromotion)
       if (product.hasPromotion) {
@@ -66,6 +72,15 @@ export default function ProductDetailsPage() {
       console.groupEnd()
     }
   }, [product])
+  
+  // Fetch individual product by ID if not already in store
+  useEffect(() => {
+    if (productId && !product) {
+      console.log('Product not found in store, fetching by ID:', productId)
+      dispatch(fetchProductById(productId))
+    }
+  }, [dispatch, productId, product])
+
   const reviewStatistics = useSelector((state: RootState) => selectReviewStatistics(state))
   const similarProducts = useSelector((state: RootState) => selectSimilarProducts(state))
   const similarProductsLoading = useSelector((state: RootState) => selectSimilarProductsLoading(state))

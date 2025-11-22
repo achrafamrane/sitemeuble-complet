@@ -270,6 +270,24 @@ const productsSlice = createSlice({
         state.loadingMore = false
         state.error = (action.payload as string) || "Failed to fetch products"
       })
+      .addCase(fetchProductById.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchProductById.fulfilled, (state, action) => {
+        state.loading = false;
+        // Add or update the product in the items array
+        const existingIndex = state.items.findIndex(p => p.id === action.payload.id);
+        if (existingIndex >= 0) {
+          state.items[existingIndex] = action.payload;
+        } else {
+          state.items.push(action.payload);
+        }
+      })
+      .addCase(fetchProductById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = (action.payload as string) || "Failed to fetch product";
+      })
       .addCase(fetchProductsByPromotionId.pending, (state) => {
         state.loading = true
         state.error = null
@@ -440,6 +458,76 @@ export const fetchSimilarProducts = createAsyncThunk(
       return frontendProducts;
     } catch (error) {
       console.error('💥 Error fetching similar products:', error);
+      return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+    }
+  }
+);
+
+// Async thunk for fetching a single product by ID
+export const fetchProductById = createAsyncThunk(
+  "products/fetchProductById",
+  async (productId: string, { rejectWithValue }) => {
+    try {
+      console.log('Fetching product by ID:', productId)
+      const response = await fetch(`${API_BASE_URL}/products/${productId}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to fetch product by ID:', response.status, response.statusText, errorText)
+        throw new Error(`Failed to fetch product: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const item: any = await response.json();
+      console.log('Product by ID response:', item)
+      
+      // Validate and sanitize price data
+      const price = typeof item.price === 'number' && item.price >= 0 ? item.price : 0
+      const discountPrice = typeof item.discountPrice === 'number' && item.discountPrice >= 0 ? item.discountPrice : undefined
+      const originalPrice = typeof item.originalPrice === 'number' && item.originalPrice >= 0 ? item.originalPrice : undefined
+      const rating = typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : 0
+      const reviewCount = typeof item.reviewCount === 'number' && item.reviewCount >= 0 ? item.reviewCount : 0
+      
+      // Convert backend data to frontend format
+      const product: Product = {
+        id: item?.id?.toString() || 'unknown',
+        name: item.name || 'Unknown Product',
+        description: item.description || '',
+        price,
+        discountPrice,
+        originalPrice,
+        image: item.image || '',
+        images: Array.isArray(item.images) ? item.images : [],
+        category: item.category || 'Uncategorized',
+        inStock: Boolean(item.inStock),
+        rating,
+        reviewCount,
+        featured: Boolean(item.featured),
+        availableColors: Array.isArray(item.availableColors) ? item.availableColors : [],
+        specifications: item.specifications || {},
+        features: Array.isArray(item.features) ? item.features : [],
+        dimensions: item.dimensions || '',
+        material: item.material || '',
+        doorsDrawers: item.doorsDrawers || '',
+        wardrobeType: item.wardrobeType || '',
+        additionalOptions: item.additionalOptions || '',
+        style: item.style || '',
+        storage: item.storage || '',
+        idealUse: item.idealUse || '',
+        conditionPaiement: item.conditionPaiement || '',
+        active: item.active !== undefined ? item.active : true,
+        deliveryCompany: item.deliveryCompany || undefined,
+        // Promotion fields
+        hasPromotion: item.hasPromotion || false,
+        promotionType: item.promotionType || undefined,
+        promotionDiscount: typeof item.promotionDiscount === 'number' ? item.promotionDiscount : undefined,
+        promotionAmount: typeof item.promotionAmount === 'number' ? item.promotionAmount : undefined,
+        promotionalPrice: typeof item.promotionalPrice === 'number' ? item.promotionalPrice : undefined,
+      };
+      
+      console.log('Processed product by ID:', product)
+      return product;
+    } catch (error) {
+      console.error('💥 Error fetching product by ID:', error);
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
     }
   }

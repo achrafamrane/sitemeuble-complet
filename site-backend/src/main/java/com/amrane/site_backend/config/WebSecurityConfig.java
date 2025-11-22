@@ -100,6 +100,9 @@ public class WebSecurityConfig {
                     .requestMatchers(HttpMethod.PUT, "/api/delivery-companies/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/api/delivery-companies/**").authenticated()
                     // Also require authentication for delivery price operations
+                    // But allow public access to delivery cost calculation endpoints
+                    .requestMatchers(HttpMethod.POST, "/api/delivery-prices/calculate").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/delivery-prices/calculate-body").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/delivery-prices/**").authenticated()
                     .requestMatchers(HttpMethod.PUT, "/api/delivery-prices/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/api/delivery-prices/**").authenticated()
@@ -112,6 +115,8 @@ public class WebSecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/order-items/top-selling-packs").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/promotions/active/count").authenticated()
                     // Also require authentication for order operations
+                    // But allow public access to order creation
+                    .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/orders/**").authenticated()
                     .requestMatchers(HttpMethod.PUT, "/api/orders/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/api/orders/**").authenticated()
