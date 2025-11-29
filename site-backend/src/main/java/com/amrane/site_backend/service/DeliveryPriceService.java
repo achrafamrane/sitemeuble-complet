@@ -218,6 +218,15 @@ public class DeliveryPriceService {
         return deliveryPriceRepository.findByProduct(product);
     }
     
+    // Get all delivery prices for a product with pagination
+    @Transactional(readOnly = true)
+    public Page<DeliveryPrice> getDeliveryPricesForProduct(Long productId, Pageable pageable) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + productId));
+        
+        return deliveryPriceRepository.findByProduct(product, pageable);
+    }
+    
     // Get all delivery prices for a pack
     @Transactional(readOnly = true)
     public List<DeliveryPrice> getDeliveryPricesForPack(Long packId) {
@@ -225,6 +234,15 @@ public class DeliveryPriceService {
                 .orElseThrow(() -> new IllegalArgumentException("Pack not found with id: " + packId));
         
         return deliveryPriceRepository.findByPack(pack);
+    }
+    
+    // Get all delivery prices for a pack with pagination
+    @Transactional(readOnly = true)
+    public Page<DeliveryPrice> getDeliveryPricesForPack(Long packId, Pageable pageable) {
+        Pack pack = packRepository.findById(packId)
+                .orElseThrow(() -> new IllegalArgumentException("Pack not found with id: " + packId));
+        
+        return deliveryPriceRepository.findByPack(pack, pageable);
     }
     
     // Get all delivery prices for a wilaya

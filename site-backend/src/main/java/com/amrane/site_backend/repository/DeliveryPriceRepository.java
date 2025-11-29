@@ -36,18 +36,32 @@ public interface DeliveryPriceRepository extends JpaRepository<DeliveryPrice, Lo
     Optional<DeliveryPrice> findByPackAndRegion(@Param("pack") Pack pack, @Param("region") Region region);
     
     // Find all delivery prices for a specific product
+    @EntityGraph(attributePaths = {"product", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.product = :product AND dp.active = true")
     List<DeliveryPrice> findByProduct(@Param("product") Product product);
     
+    // Find all delivery prices for a specific product with pagination
+    @EntityGraph(attributePaths = {"product", "wilaya"})
+    @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.product = :product AND dp.active = true")
+    Page<DeliveryPrice> findByProduct(@Param("product") Product product, Pageable pageable);
+    
     // Find all delivery prices for a specific pack
+    @EntityGraph(attributePaths = {"pack", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.pack = :pack AND dp.active = true")
     List<DeliveryPrice> findByPack(@Param("pack") Pack pack);
     
+    // Find all delivery prices for a specific pack with pagination
+    @EntityGraph(attributePaths = {"pack", "wilaya"})
+    @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.pack = :pack AND dp.active = true")
+    Page<DeliveryPrice> findByPack(@Param("pack") Pack pack, Pageable pageable);
+    
     // Find all delivery prices for a specific wilaya
+    @EntityGraph(attributePaths = {"product", "pack", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.wilaya = :wilaya AND dp.active = true")
     List<DeliveryPrice> findByWilaya(@Param("wilaya") Wilaya wilaya);
     
     // Find all delivery prices for a specific region
+    @EntityGraph(attributePaths = {"product", "pack"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.region = :region AND dp.active = true")
     List<DeliveryPrice> findByRegion(@Param("region") Region region);
     
@@ -82,18 +96,32 @@ public interface DeliveryPriceRepository extends JpaRepository<DeliveryPrice, Lo
     boolean existsByPackAndRegion(@Param("pack") Pack pack, @Param("region") Region region);
     
     // Find delivery prices by product ID
+    @EntityGraph(attributePaths = {"product", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.product.id = :productId AND dp.active = true")
     List<DeliveryPrice> findByProductId(@Param("productId") Long productId);
     
+    // Find delivery prices by product ID with pagination
+    @EntityGraph(attributePaths = {"product", "wilaya"})
+    @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.product.id = :productId AND dp.active = true")
+    Page<DeliveryPrice> findByProductId(@Param("productId") Long productId, Pageable pageable);
+    
     // Find delivery prices by pack ID
+    @EntityGraph(attributePaths = {"pack", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.pack.id = :packId AND dp.active = true")
     List<DeliveryPrice> findByPackId(@Param("packId") Long packId);
     
+    // Find delivery prices by pack ID with pagination
+    @EntityGraph(attributePaths = {"pack", "wilaya"})
+    @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.pack.id = :packId AND dp.active = true")
+    Page<DeliveryPrice> findByPackId(@Param("packId") Long packId, Pageable pageable);
+    
     // Find delivery prices by wilaya ID
+    @EntityGraph(attributePaths = {"product", "pack", "wilaya"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.wilaya.id = :wilayaId AND dp.active = true")
     List<DeliveryPrice> findByWilayaId(@Param("wilayaId") Long wilayaId);
     
     // Find delivery prices by region
+    @EntityGraph(attributePaths = {"product", "pack"})
     @Query("SELECT dp FROM DeliveryPrice dp WHERE dp.region = :region AND dp.active = true")
     List<DeliveryPrice> findByRegionName(@Param("region") Region region);
     

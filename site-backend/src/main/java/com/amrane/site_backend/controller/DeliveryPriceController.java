@@ -281,6 +281,35 @@ public class DeliveryPriceController {
         }
     }
     
+    @Operation(summary = "Get all delivery prices for a product with pagination", 
+               description = "Retrieves all delivery prices for a specific product with pagination support")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found"),
+        @ApiResponse(responseCode = "404", description = "Product not found")
+    })
+    @GetMapping("/product/{productId}/paginated")
+    public ResponseEntity<?> getDeliveryPricesForProductPaginated(
+            @Parameter(description = "Product ID") @PathVariable Long productId,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of items per page") @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Field to sort by") @RequestParam(defaultValue = "id") String sortBy,
+            @Parameter(description = "Sort direction (asc/desc)") @RequestParam(defaultValue = "desc") String sortDir) {
+        try {
+            Pageable pageable = PageRequest.of(page, size, 
+                sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending());
+            
+            Page<DeliveryPrice> deliveryPricePage = deliveryPriceService.getDeliveryPricesForProduct(productId, pageable);
+            
+            Page<DeliveryPriceDTO> dtoPage = deliveryPricePage.map(mappingService::toDeliveryPriceDTO);
+            
+            return ResponseEntity.ok(dtoPage);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
     @Operation(summary = "Get all delivery prices for a pack", 
                description = "Retrieves all delivery prices for a specific pack")
     @ApiResponses(value = {
@@ -296,6 +325,35 @@ public class DeliveryPriceController {
                     .map(mappingService::toDeliveryPriceDTO)
                     .collect(Collectors.toList());
             return ResponseEntity.ok(dtos);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Get all delivery prices for a pack with pagination", 
+               description = "Retrieves all delivery prices for a specific pack with pagination support")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices found"),
+        @ApiResponse(responseCode = "404", description = "Pack not found")
+    })
+    @GetMapping("/pack/{packId}/paginated")
+    public ResponseEntity<?> getDeliveryPricesForPackPaginated(
+            @Parameter(description = "Pack ID") @PathVariable Long packId,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Number of items per page") @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Field to sort by") @RequestParam(defaultValue = "id") String sortBy,
+            @Parameter(description = "Sort direction (asc/desc)") @RequestParam(defaultValue = "desc") String sortDir) {
+        try {
+            Pageable pageable = PageRequest.of(page, size, 
+                sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending());
+            
+            Page<DeliveryPrice> deliveryPricePage = deliveryPriceService.getDeliveryPricesForPack(packId, pageable);
+            
+            Page<DeliveryPriceDTO> dtoPage = deliveryPricePage.map(mappingService::toDeliveryPriceDTO);
+            
+            return ResponseEntity.ok(dtoPage);
         } catch (IllegalArgumentException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());

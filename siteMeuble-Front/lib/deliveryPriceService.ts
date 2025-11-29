@@ -25,6 +25,17 @@ export interface DeliveryPrice {
   estimationMaxDays: number
 }
 
+export interface PaginatedDeliveryPriceResponse {
+  content: DeliveryPrice[]
+  totalElements: number
+  totalPages: number
+  size: number
+  number: number
+  first: boolean
+  last: boolean
+  empty: boolean
+}
+
 class DeliveryPriceService {
   /**
    * Calculate delivery cost for multiple products and packs in a specific wilaya
@@ -184,6 +195,29 @@ class DeliveryPriceService {
   }
 
   /**
+   * Get all delivery prices for a specific product with pagination
+   */
+  async getDeliveryPricesForProductPaginated(
+    productId: number,
+    page: number = 0,
+    size: number = 10
+  ): Promise<PaginatedDeliveryPriceResponse> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/delivery-prices/product/${productId}/paginated?page=${page}&size=${size}`)
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to get delivery prices for product')
+      }
+
+      return await response.json()
+    } catch (error) {
+      console.error('Error getting delivery prices for product with pagination:', error)
+      throw error
+    }
+  }
+
+  /**
    * Get all delivery prices for a specific pack
    */
   async getDeliveryPricesForPack(packId: number): Promise<DeliveryPrice[]> {
@@ -199,6 +233,29 @@ class DeliveryPriceService {
     } catch (error) {
       console.error('Error getting delivery prices for pack:', error)
       return []
+    }
+  }
+
+  /**
+   * Get all delivery prices for a specific pack with pagination
+   */
+  async getDeliveryPricesForPackPaginated(
+    packId: number,
+    page: number = 0,
+    size: number = 10
+  ): Promise<PaginatedDeliveryPriceResponse> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/delivery-prices/pack/${packId}/paginated?page=${page}&size=${size}`)
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to get delivery prices for pack')
+      }
+
+      return await response.json()
+    } catch (error) {
+      console.error('Error getting delivery prices for pack with pagination:', error)
+      throw error
     }
   }
 }

@@ -111,8 +111,8 @@ const config: Config = {
         "scale-in": "scale-in 0.4s ease-out",
       },
       fontFamily: {
-        roboto: ["var(--font-roboto)", "Roboto", "sans-serif"],
-        sans: ["var(--font-roboto)", "Roboto", "system-ui", "sans-serif"],
+        poppins: ["var(--font-poppins)", "Poppins", "sans-serif"],
+        sans: ["var(--font-poppins)", "Poppins", "system-ui", "sans-serif"],
       },
     },
   },

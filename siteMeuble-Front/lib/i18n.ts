@@ -407,6 +407,11 @@ const resources = {
         quickView: "Aperçu rapide",
         features: "Caractéristiques",
         price: "Prix",
+        wilaya: "Wilaya",
+        region: "Région",
+        status: "Statut",
+        active: "Actif",
+        inactive: "Inactif",
         inStock: "En stock",
         outOfStock: "Rupture de stock",
         rating: "Note",
@@ -558,6 +563,20 @@ const resources = {
         day: "jour",
         days: "jours",
         selectWilaya: "Sélectionnez une wilaya",
+        deliveryInfo: "Infos livraison",
+        deliveryPricesFor: "Tarifs de livraison pour",
+        loadingPrices: "Chargement des tarifs de livraison...",
+        errorLoadingPrices: "Erreur lors du chargement des tarifs",
+        noDeliveryPrices: "Aucun tarif de livraison disponible pour ce produit",
+        pricesMayVary: "Les tarifs peuvent varier selon la période et les conditions spéciales.",
+      },
+      
+      // Regions
+      regions: {
+        north: "Nord",
+        east: "Est",
+        west: "Ouest",
+        south: "Sud",
       },
 
       // Order Form
@@ -965,7 +984,7 @@ const resources = {
         freeShipping: "التوصيل متوفر ",
         total: "المجموع",
         checkoutButton: "إتمام الطلب",
-        continueShoppingButton: "متابعة التسوق",
+        continueShoppingButton: "مواصلة التسوق",
         itemRemoved: "تمت إزالة {{productName}} من السلة",
         cartCleared: "تم إفراغ السلة",
         productRemoved: "تمت إزالة المنتج من السلة",
@@ -1111,6 +1130,11 @@ const resources = {
         quickView: "عرض سريع",
         features: "المميزات",
         price: "السعر",
+        wilaya: "الولاية",
+        region: "المنطقة",
+        status: "الحالة",
+        active: "نشط",
+        inactive: "غير نشط",
         inStock: "متوفر",
         outOfStock: "نفد المخزون",
         rating: "التقييم",
@@ -1254,14 +1278,28 @@ const resources = {
 
       // Delivery
       delivery: {
-        shippingCost: "تكلفة التوصيل",
-        freeShipping: "توصيل مجاني",
-        calculating: "جاري حساب تكلفة التوصيل...",
+        shippingCost: "تكلفة الشحن",
+        freeShipping: "التوصيل متوفر ",
+        calculating: "جاري حساب تكلفة الشحن...",
         error: "خطأ",
         estimatedDelivery: "التوصيل المتوقع",
         day: "يوم",
         days: "أيام",
         selectWilaya: "اختر الولاية",
+        deliveryInfo: "Infos livraison",
+        deliveryPricesFor: "Tarifs de livraison pour",
+        loadingPrices: "Chargement des tarifs de livraison...",
+        errorLoadingPrices: "Erreur lors du chargement des tarifs",
+        noDeliveryPrices: "Aucun tarif de livraison disponible pour ce produit",
+        pricesMayVary: "Les tarifs peuvent varier selon la période et les conditions spéciales.",
+      },
+      
+      // Regions
+      regions: {
+        north: "Nord",
+        east: "Est",
+        west: "Ouest",
+        south: "Sud",
       },
 
       // Order Form
@@ -1295,7 +1333,7 @@ const resources = {
         totalPrice: "السعر الإجمالي",
         quantity: "الكمية",
         selectedColor: "اللون المحدد",
-        continueShopping: "متابعة التسوق",
+        continueShopping: "مواصلة التسوق",
         viewOrders: "عرض طلباتي",
         backToProducts: "العودة إلى المنتجات",
         orderDirectly: "طلب مباشر",

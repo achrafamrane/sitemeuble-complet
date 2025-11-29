@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Roboto } from "next/font/google"
+import { Poppins } from "next/font/google"
 import "./globals.css"
 import { Providers } from "./providers"
 import Header from "@/components/layout/Header"
@@ -8,11 +8,11 @@ import Footer from "@/components/layout/Footer"
 import { Toaster } from "sonner"
 import { COMPANY_CONFIG } from "@/lib/config"
 
-const roboto = Roboto({
-  weight: ["300", "400", "500", "700"],
+const poppins = Poppins({
+  weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-roboto",
+  variable: "--font-poppins",
 })
 
 export const metadata: Metadata = {
@@ -102,14 +102,14 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" dir="ltr" className={roboto.variable}>
+    <html lang="fr" dir="ltr" className={poppins.variable}>
       <head>
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#EAB308" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body className={`${roboto.className} font-roboto`}>
+      <body className={`${poppins.className} font-poppins`}>
         <Providers>
           <div className="min-h-screen flex flex-col bg-white">
             <Header />

@@ -22,6 +22,9 @@ import { fetchPromotions } from "@/store/slices/promotionsSlice"
 import type { Promotion } from "@/store/slices/promotionsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
+import { Dialog, DialogTrigger } from "@/components/ui/dialog"
+import { Truck } from "lucide-react"
+import DeliveryPricePopup from "@/components/products/DeliveryPricePopup"
 
 export default function ProductDetailsPage() {
   const { t } = useTranslation()
@@ -94,6 +97,7 @@ export default function ProductDetailsPage() {
   const [isOrdering, setIsOrdering] = useState(false)
   const [viewingDetails, setViewingDetails] = useState<string | null>(null)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [isDeliveryPopupOpen, setIsDeliveryPopupOpen] = useState(false)
   const productsPerLoad = 4
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null)
 
@@ -563,34 +567,43 @@ export default function ProductDetailsPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-8">
-    {/* Add to Cart Button */}
-  <Button
-    className="flex-1"
-    onClick={handleAddToCart}
-    disabled={!product.inStock}
-  >
-    <ShoppingCart className="w-5 h-5 mr-2" />
-    {t("common.addToCart")}
-  </Button>
+              {/* Add to Cart Button */}
+              <Button
+                className="flex-1"
+                onClick={handleAddToCart}
+                disabled={!product.inStock}
+              >
+                <ShoppingCart className="w-5 h-5 mr-2" />
+                {t("common.addToCart")}
+              </Button>
 
-  {/* Order Now Button */}
-  <Button
-    variant="order"
-    className="flex-1"
-    onClick={handleOrderNow}
-    disabled={!product.inStock || isOrdering}
-  >
-    {isOrdering ? (
-      <span className="flex items-center">
-        <LoadingSpinner size="sm" className="mr-2" />
-        {t("common.loading")}...
-      </span>
-    ) : (
-      t("common.orderNow")
-    )}
-  </Button>
+              {/* Order Now Button */}
+              <Button
+                variant="order"
+                className="flex-1"
+                onClick={handleOrderNow}
+                disabled={!product.inStock || isOrdering}
+              >
+                {isOrdering ? (
+                  <span className="flex items-center">
+                    <LoadingSpinner size="sm" className="mr-2" />
+                    {t("common.loading")}...
+                  </span>
+                ) : (
+                  t("common.orderNow")
+                )}
+              </Button>
 
-</div>
+              {/* Delivery Price Button */}
+              <Dialog open={isDeliveryPopupOpen} onOpenChange={setIsDeliveryPopupOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="flex-1">
+                    <Truck className="w-5 h-5 mr-2" />
+                    {t("delivery.deliveryInfo")}
+                  </Button>
+                </DialogTrigger>
+              </Dialog>
+            </div>
 
 
 
@@ -814,6 +827,14 @@ export default function ProductDetailsPage() {
           <ReviewsSection productId={productId} productName={product.name} />
         </div>
       </div>
+      
+      {/* Delivery Price Popup */}
+      <DeliveryPricePopup
+        productId={parseInt(productId)}
+        productName={product.name}
+        isOpen={isDeliveryPopupOpen}
+        onClose={() => setIsDeliveryPopupOpen(false)}
+      />
     </div>
   )
 }
