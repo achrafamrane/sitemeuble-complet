@@ -19,6 +19,8 @@ import reviewsReducer from "./features/reviews/reviewsSlice"
 import dashboardReducer from "./features/dashboard/dashboardSlice"
 import notificationsReducer from "./features/notifications/notificationsSlice"
 
+import wilayasReducer from "./features/wilayas/wilayasSlice"
+
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -40,6 +42,7 @@ export const store = configureStore({
     reviews: reviewsReducer,
     dashboard: dashboardReducer,
     notifications: notificationsReducer,
+    wilayas: wilayasReducer,
   },
 })
 

@@ -1,11 +1,12 @@
 package com.amrane.site_backend.entity;
 
 public enum Region {
-    NORD("Nord"),
-    SUD("Sud"),
-    EST("Est"),
-    OUEST("Ouest");
-    
+    NORD("NORD"),
+    SUD("SUD"),
+    EST("EST"),
+    OUEST("OUEST"),
+    CENTRE("CENTRE");
+
     private final String displayName;
     
     Region(String displayName) {

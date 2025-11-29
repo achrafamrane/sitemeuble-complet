@@ -5,6 +5,8 @@ import com.amrane.site_backend.entity.Wilaya;
 import com.amrane.site_backend.entity.Region;
 import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,21 @@ public class WilayaService {
         return wilayas.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+    
+    /**
+     * Get all wilayas with pagination
+     */
+    @Transactional(readOnly = true)
+    public Page<WilayaDTO> getAllWilayasPaged(Pageable pageable) {
+        Page<Wilaya> wilayasPage = wilayaRepository.findAll(pageable);
+        // Force initialization of communes collection
+        wilayasPage.forEach(wilaya -> {
+            if (wilaya.getCommunes() != null) {
+                wilaya.getCommunes().size(); // This forces the collection to be loaded
+            }
+        });
+        return wilayasPage.map(this::convertToDTO);
     }
     
     /**
@@ -141,6 +158,13 @@ public class WilayaService {
                     existingWilaya.setCode(wilayaDTO.getCode());
                     existingWilaya.setName(wilayaDTO.getName());
                     existingWilaya.setCommunes(wilayaDTO.getCommunes());
+                    if (wilayaDTO.getRegion() != null) {
+                        try {
+                            existingWilaya.setRegion(Region.valueOf(wilayaDTO.getRegion().toUpperCase()));
+                        } catch (IllegalArgumentException e) {
+                            throw new IllegalArgumentException("Invalid region: " + wilayaDTO.getRegion());
+                        }
+                    }
                     Wilaya updatedWilaya = wilayaRepository.save(existingWilaya);
                     return convertToDTO(updatedWilaya);
                 });

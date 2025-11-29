@@ -120,6 +120,14 @@ export const moduleColors = {
     hover: "hover:bg-yellow-100 dark:hover:bg-yellow-900/30",
     gradient: "bg-gradient-to-br from-yellow-500/10 to-orange-600/10",
   },
+  wilayas: {
+    bg: "from-green-500 to-emerald-600",
+    light: "bg-green-50 dark:bg-green-950/20",
+    border: "border-green-200 dark:border-green-800",
+    text: "text-green-700 dark:text-green-300",
+    hover: "hover:bg-green-100 dark:hover:bg-green-900/30",
+    gradient: "bg-gradient-to-br from-green-500/10 to-emerald-600/10",
+  },
   settings: {
     bg: "from-slate-500 to-gray-600",
     light: "bg-slate-50 dark:bg-slate-950/20",
@@ -135,11 +143,11 @@ export type ModuleName = keyof typeof moduleColors
 export function getModuleColor(pathname: string): ModuleName {
   const segments = pathname.split("/").filter(Boolean)
   const module = segments[segments.length - 1] || "dashboard"
-  
+
   if (module in moduleColors) {
     return module as ModuleName
   }
-  
+
   return "dashboard"
 }
 

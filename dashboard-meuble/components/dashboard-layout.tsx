@@ -65,6 +65,7 @@ import {
   X,
   Trash2,
   Clock,
+  MapPin,
   User
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -82,6 +83,7 @@ const navigationItems = [
   { name: "Promotions", href: "/dashboard/promotions", icon: Tag },
   { name: "Jours de livraison", href: "/dashboard/delivery-days", icon: Calendar },
   { name: "Prix de livraison", href: "/dashboard/delivery-prices", icon: DollarSign },
+  { name: "Wilayas", href: "/dashboard/wilayas", icon: MapPin },
   { name: "Avis", href: "/dashboard/reviews", icon: Star },
   { name: "Campagnes", href: "/dashboard/campaigns", icon: Megaphone },
   { name: "Contacts", href: "/dashboard/contacts", icon: Mail },
@@ -175,6 +177,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     if (pathname?.startsWith("/dashboard/promotions")) return "promotions"
     if (pathname?.startsWith("/dashboard/delivery-days")) return "delivery-days"
     if (pathname?.startsWith("/dashboard/delivery-prices")) return "delivery-prices"
+    if (pathname?.startsWith("/dashboard/wilayas")) return "wilayas"
     if (pathname?.startsWith("/dashboard/reviews")) return "reviews"
     if (pathname?.startsWith("/dashboard/campaigns")) return "campaigns"
     if (pathname?.startsWith("/dashboard/contacts")) return "contacts"

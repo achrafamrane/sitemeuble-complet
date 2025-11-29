@@ -4,6 +4,10 @@ import com.amrane.site_backend.dto.WilayaDTO;
 import com.amrane.site_backend.service.WilayaService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +32,28 @@ public class WilayaController {
     public ResponseEntity<List<WilayaDTO>> getAllWilayas() {
         List<WilayaDTO> wilayas = wilayaService.getAllWilayas();
         return ResponseEntity.ok(wilayas);
+    }
+    
+    /**
+     * Get all wilayas with pagination
+     */
+    @GetMapping("/paged")
+    public ResponseEntity<Page<WilayaDTO>> getAllWilayasPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "code") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        try {
+            Sort sort = sortDir.equalsIgnoreCase("desc") ? 
+                       Sort.by(sortBy).descending() : 
+                       Sort.by(sortBy).ascending();
+            
+            Pageable pageable = PageRequest.of(page, size, sort);
+            Page<WilayaDTO> wilayas = wilayaService.getAllWilayasPaged(pageable);
+            return ResponseEntity.ok(wilayas);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
     
     /**
