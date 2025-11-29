@@ -103,11 +103,16 @@ export default function ProductsPage() {
       dispatch(fetchProductsByPromotionId(promotionId))
     } else {
       // Otherwise, fetch products normally
-      if (products.length === 0) {
-        dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
-      }
+      dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
     }
   }, [dispatch, promotionId, promotions.length])
+
+  // Fetch all products when promotionId is removed
+  useEffect(() => {
+    if (!promotionId) {
+      dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
+    }
+  }, [dispatch, promotionId])
 
   // Handle URL query parameter for category filtering
   useEffect(() => {
@@ -209,8 +214,6 @@ export default function ProductsPage() {
   const handleClearPromotionFilter = () => {
     // Clear any search params related to promotion
     router.push('/produits')
-    // Refetch all products
-    dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
     // Clear filters as well
     dispatch(clearFilters())
     setLocalCurrentPage(1)
