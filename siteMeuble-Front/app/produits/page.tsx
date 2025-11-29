@@ -76,9 +76,9 @@ export default function ProductsPage() {
   }
 
   // Infinite scroll hook
-  const { lastElementRef } = useInfiniteScroll({
+  const { loadingRef } = useInfiniteScroll({
     hasMore,
-    isLoading: loadingMore,
+    loading: loadingMore,
     onLoadMore: loadMoreProducts,
     threshold: 200
   })
@@ -205,6 +205,18 @@ export default function ProductsPage() {
     toast.success(t("common.success"))
   }
 
+  // New function to clear promotion filter and reload all products
+  const handleClearPromotionFilter = () => {
+    // Clear any search params related to promotion
+    router.push('/produits')
+    // Refetch all products
+    dispatch(fetchProducts({ page: 0, size: ITEMS_PER_PAGE, reset: true }))
+    // Clear filters as well
+    dispatch(clearFilters())
+    setLocalCurrentPage(1)
+    toast.success(t("common.success"))
+  }
+
   const handleQuickPreview = (product: Product) => {
     setSelectedProduct(product)
     setIsQuickPreviewOpen(true)
@@ -250,12 +262,10 @@ export default function ProductsPage() {
           <p className="text-gray-500 mb-4">
             Cette promotion ne s'applique actuellement à aucun produit disponible.
           </p>
-          <Link href="/produits">
-            <Button variant="outline">
-              <X className="w-4 h-4 mr-2" />
-              Voir tous les produits
-            </Button>
-          </Link>
+          <Button variant="outline" onClick={handleClearPromotionFilter}>
+            <X className="w-4 h-4 mr-2" />
+            Voir tous les produits
+          </Button>
         </motion.div>
       )
     }
@@ -275,12 +285,10 @@ export default function ProductsPage() {
           <p className="text-gray-500 mb-4">
             La promotion demandée n'existe pas ou n'est plus active.
           </p>
-          <Link href="/produits">
-            <Button variant="outline">
-              <X className="w-4 h-4 mr-2" />
-              Voir tous les produits
-            </Button>
-          </Link>
+          <Button variant="outline" onClick={handleClearPromotionFilter}>
+            <X className="w-4 h-4 mr-2" />
+            Voir tous les produits
+          </Button>
         </motion.div>
       )
     }
@@ -447,12 +455,10 @@ export default function ProductsPage() {
             </p>
           </div>
           {selectedPromotion && (
-            <Link href="/produits">
-              <Button variant="outline" size="sm">
-                <X className="w-4 h-4 mr-2" />
-                {t("common.clearFilter")}
-              </Button>
-            </Link>
+            <Button variant="outline" size="sm" onClick={handleClearPromotionFilter}>
+              <X className="w-4 h-4 mr-2" />
+              {t("common.clearFilter")}
+            </Button>
           )}
         </div>
         {selectedPromotion && (
@@ -611,7 +617,7 @@ export default function ProductsPage() {
 
               {/* Infinite Scroll for small datasets */}
               {!shouldUsePagination && hasMore && (
-                <div ref={lastElementRef} className="flex items-center justify-center py-8">
+                <div ref={loadingRef} className="flex items-center justify-center py-8">
                   {loadingMore ? (
                     <div className="flex flex-col items-center space-y-4">
                       <LoadingSpinner size="lg" />
