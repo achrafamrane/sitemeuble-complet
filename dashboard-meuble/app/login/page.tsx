@@ -368,14 +368,8 @@ export default function LoginPage() {
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/10 via-amber-500/10 to-yellow-500/10 rounded-xl blur" />
                     <div className="relative text-xs text-muted-foreground text-center px-4 py-3 bg-yellow-50/50 dark:bg-yellow-900/10 rounded-xl border border-yellow-200/50 dark:border-yellow-800/30">
-                      <span className="inline-flex items-center gap-2">
-                        <Sparkles className="w-3.5 h-3.5 text-primary animate-pulse" />
-                        <span className="font-medium text-yellow-800 dark:text-yellow-200">Mode démo actif</span>
-                      </span>
-                      <p className="mt-1 text-xs opacity-75">
-                        Utilisez n'importe quel email et mot de passe<br />
-                        <span className="font-medium">admin@example.com / admin123</span> pour le mode admin
-                      </p>
+                     
+                      
                     </div>
                   </motion.div>
                 </form>
