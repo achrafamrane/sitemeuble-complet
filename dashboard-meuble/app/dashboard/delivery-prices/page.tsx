@@ -14,6 +14,10 @@ import {
   deleteDeliveryPrice,
   activateDeliveryPrice,
   deactivateDeliveryPrice,
+  copyDeliveryPricesFromProductToProduct,
+  copyDeliveryPricesFromPackToPack,
+  copyDeliveryPricesFromProductToPack,
+  copyDeliveryPricesFromPackToProduct,
   type DeliveryPrice,
 } from "@/lib/features/delivery-prices/deliveryPricesSlice"
 import { fetchProducts } from "@/lib/features/products/productsSlice"
@@ -44,7 +48,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus, Pencil, Trash2, Search, Loader2, Power, Package, PackageOpen, MapPin, Globe, DollarSign, AlertCircle } from "lucide-react"
+import { Plus, Pencil, Trash2, Search, Loader2, Power, Package, PackageOpen, MapPin, Globe, DollarSign, AlertCircle, Copy } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { getProductsWithoutDeliveryPrices, getPacksWithoutDeliveryPrices, type ItemWithoutPrice } from "@/lib/api/delivery-prices"
 
@@ -89,6 +93,12 @@ export default function DeliveryPricesPage() {
   const [size, setSize] = useState(10)
   const [initialLoad, setInitialLoad] = useState(true)
   const [mounted, setMounted] = useState(false)
+
+  // State for copy functionality
+  const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false)
+  const [copySourceId, setCopySourceId] = useState<string>("")
+  const [copyTargetId, setCopyTargetId] = useState<string>("")
+  const [copyType, setCopyType] = useState<"productToProduct" | "packToPack" | "productToPack" | "packToProduct">("productToProduct")
 
   const [formData, setFormData] = useState({
     itemType: "product",
@@ -516,6 +526,83 @@ export default function DeliveryPricesPage() {
     setPage(0)
   }
 
+  // Copy functionality
+  const handleOpenCopyDialog = () => {
+    setIsCopyDialogOpen(true)
+    setCopySourceId("")
+    setCopyTargetId("")
+    setCopyType("productToProduct")
+  }
+
+  const handleCloseCopyDialog = () => {
+    setIsCopyDialogOpen(false)
+    setCopySourceId("")
+    setCopyTargetId("")
+    setCopyType("productToProduct")
+  }
+
+  const handleCopyPrices = async () => {
+    try {
+      if (!copySourceId || !copyTargetId) {
+        toast({
+          title: "Erreur",
+          description: "Veuillez sélectionner un élément source et un élément cible",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const sourceId = parseInt(copySourceId)
+      const targetId = parseInt(copyTargetId)
+
+      let result;
+      switch (copyType) {
+        case "productToProduct":
+          result = await dispatch(copyDeliveryPricesFromProductToProduct({
+            sourceProductId: sourceId,
+            targetProductId: targetId
+          })).unwrap()
+          break
+        case "packToPack":
+          result = await dispatch(copyDeliveryPricesFromPackToPack({
+            sourcePackId: sourceId,
+            targetPackId: targetId
+          })).unwrap()
+          break
+        case "productToPack":
+          result = await dispatch(copyDeliveryPricesFromProductToPack({
+            sourceProductId: sourceId,
+            targetPackId: targetId
+          })).unwrap()
+          break
+        case "packToProduct":
+          result = await dispatch(copyDeliveryPricesFromPackToProduct({
+            sourcePackId: sourceId,
+            targetProductId: targetId
+          })).unwrap()
+          break
+        default:
+          throw new Error("Type de copie invalide")
+      }
+
+      toast({
+        title: "Succès",
+        description: result.message || "Prix de livraison copiés avec succès",
+        variant: "default",
+      })
+
+      handleCloseCopyDialog()
+      // Refresh the delivery prices list
+      await dispatch(fetchAllActiveDeliveryPrices({ page, size }))
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Une erreur est survenue lors de la copie des prix",
+        variant: "destructive",
+      })
+    }
+  }
+
   // Memoize filtered prices to prevent unnecessary recalculations
   // Use debouncedSearchQuery for better performance
   const filteredPrices = useMemo(() => {
@@ -583,10 +670,16 @@ export default function DeliveryPricesPage() {
           <h1 className="text-3xl font-bold tracking-tight">Prix de livraison</h1>
           <p className="text-muted-foreground">Gérer les prix de livraison par produit/pack et localisation</p>
         </div>
-        <Button onClick={() => handleOpenDialog()}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nouveau Prix
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => handleOpenDialog()}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nouveau Prix
+          </Button>
+          <Button onClick={handleOpenCopyDialog} variant="outline">
+            <Copy className="mr-2 h-4 w-4" />
+            Copier Prix
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -1216,6 +1309,101 @@ export default function DeliveryPricesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Copy Delivery Prices Dialog */}
+      <Dialog open={isCopyDialogOpen} onOpenChange={setIsCopyDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Copier les prix de livraison</DialogTitle>
+            <DialogDescription>
+              Sélectionnez le type de copie et les éléments source et cible
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="copyType">Type de copie</Label>
+              <Select
+                value={copyType}
+                onValueChange={(value: "productToProduct" | "packToPack" | "productToPack" | "packToProduct") => setCopyType(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionner le type de copie" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="productToProduct">Produit vers Produit</SelectItem>
+                  <SelectItem value="packToPack">Pack vers Pack</SelectItem>
+                  <SelectItem value="productToPack">Produit vers Pack</SelectItem>
+                  <SelectItem value="packToProduct">Pack vers Produit</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="copySourceId">Élément source</Label>
+              <Select
+                value={copySourceId}
+                onValueChange={setCopySourceId}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionner l'élément source" />
+                </SelectTrigger>
+                <SelectContent>
+                  {copyType.startsWith("product") ? (
+                    products.map((product) => (
+                      <SelectItem key={product.id} value={product.id.toString()}>
+                        {product.name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    packs.map((pack) => (
+                      <SelectItem key={pack.id} value={pack.id.toString()}>
+                        {pack.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="copyTargetId">Élément cible</Label>
+              <Select
+                value={copyTargetId}
+                onValueChange={setCopyTargetId}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionner l'élément cible" />
+                </SelectTrigger>
+                <SelectContent>
+                  {copyType.endsWith("Product") ? (
+                    products.map((product) => (
+                      <SelectItem key={product.id} value={product.id.toString()}>
+                        {product.name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    packs.map((pack) => (
+                      <SelectItem key={pack.id} value={pack.id.toString()}>
+                        {pack.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseCopyDialog}>
+              Annuler
+            </Button>
+            <Button onClick={handleCopyPrices} disabled={!copySourceId || !copyTargetId}>
+              Copier
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

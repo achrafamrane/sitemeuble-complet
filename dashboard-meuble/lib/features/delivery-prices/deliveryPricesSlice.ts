@@ -171,6 +171,54 @@ export const deleteDeliveryPrice = createAsyncThunk(
   }
 )
 
+export const copyDeliveryPricesFromProductToProduct = createAsyncThunk(
+  'deliveryPrices/copyProductToProduct',
+  async ({ sourceProductId, targetProductId }: { sourceProductId: number; targetProductId: number }, { rejectWithValue }) => {
+    try {
+      const response = await deliveryPricesApi.copyDeliveryPricesFromProductToProduct(sourceProductId, targetProductId)
+      return response
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to copy delivery prices from product to product')
+    }
+  }
+)
+
+export const copyDeliveryPricesFromPackToPack = createAsyncThunk(
+  'deliveryPrices/copyPackToPack',
+  async ({ sourcePackId, targetPackId }: { sourcePackId: number; targetPackId: number }, { rejectWithValue }) => {
+    try {
+      const response = await deliveryPricesApi.copyDeliveryPricesFromPackToPack(sourcePackId, targetPackId)
+      return response
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to copy delivery prices from pack to pack')
+    }
+  }
+)
+
+export const copyDeliveryPricesFromProductToPack = createAsyncThunk(
+  'deliveryPrices/copyProductToPack',
+  async ({ sourceProductId, targetPackId }: { sourceProductId: number; targetPackId: number }, { rejectWithValue }) => {
+    try {
+      const response = await deliveryPricesApi.copyDeliveryPricesFromProductToPack(sourceProductId, targetPackId)
+      return response
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to copy delivery prices from product to pack')
+    }
+  }
+)
+
+export const copyDeliveryPricesFromPackToProduct = createAsyncThunk(
+  'deliveryPrices/copyPackToProduct',
+  async ({ sourcePackId, targetProductId }: { sourcePackId: number; targetProductId: number }, { rejectWithValue }) => {
+    try {
+      const response = await deliveryPricesApi.copyDeliveryPricesFromPackToProduct(sourcePackId, targetProductId)
+      return response
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to copy delivery prices from pack to product')
+    }
+  }
+)
+
 export const activateDeliveryPrice = createAsyncThunk(
   'deliveryPrices/activate',
   async (id: number, { rejectWithValue }) => {
@@ -363,6 +411,58 @@ const deliveryPricesSlice = createSlice({
         state.items = state.items.filter(item => item.id !== action.payload)
       })
       .addCase(deleteDeliveryPrice.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload as string
+      })
+      
+      // Copy delivery prices from product to product
+      .addCase(copyDeliveryPricesFromProductToProduct.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(copyDeliveryPricesFromProductToProduct.fulfilled, (state, action) => {
+        state.loading = false
+      })
+      .addCase(copyDeliveryPricesFromProductToProduct.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload as string
+      })
+      
+      // Copy delivery prices from pack to pack
+      .addCase(copyDeliveryPricesFromPackToPack.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(copyDeliveryPricesFromPackToPack.fulfilled, (state, action) => {
+        state.loading = false
+      })
+      .addCase(copyDeliveryPricesFromPackToPack.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload as string
+      })
+      
+      // Copy delivery prices from product to pack
+      .addCase(copyDeliveryPricesFromProductToPack.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(copyDeliveryPricesFromProductToPack.fulfilled, (state, action) => {
+        state.loading = false
+      })
+      .addCase(copyDeliveryPricesFromProductToPack.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload as string
+      })
+      
+      // Copy delivery prices from pack to product
+      .addCase(copyDeliveryPricesFromPackToProduct.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(copyDeliveryPricesFromPackToProduct.fulfilled, (state, action) => {
+        state.loading = false
+      })
+      .addCase(copyDeliveryPricesFromPackToProduct.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
       })

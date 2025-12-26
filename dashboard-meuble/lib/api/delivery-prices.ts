@@ -229,3 +229,43 @@ export async function getPacksWithoutDeliveryPrices(): Promise<ItemWithoutPrice[
   return apiFetch<ItemWithoutPrice[]>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/packs/without-prices`)
 }
 
+/**
+ * Copy delivery prices from product to product
+ */
+export async function copyDeliveryPricesFromProductToProduct(
+  sourceProductId: number,
+  targetProductId: number
+): Promise<{ message: string }> {
+  return apiClientPost<{ message: string }>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/copy/product/${sourceProductId}/to/${targetProductId}`, {})
+}
+
+/**
+ * Copy delivery prices from pack to pack
+ */
+export async function copyDeliveryPricesFromPackToPack(
+  sourcePackId: number,
+  targetPackId: number
+): Promise<{ message: string }> {
+  return apiClientPost<{ message: string }>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/copy/pack/${sourcePackId}/to/${targetPackId}`, {})
+}
+
+/**
+ * Copy delivery prices from product to pack
+ */
+export async function copyDeliveryPricesFromProductToPack(
+  sourceProductId: number,
+  targetPackId: number
+): Promise<{ message: string }> {
+  return apiClientPost<{ message: string }>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/copy/product/${sourceProductId}/to/pack/${targetPackId}`, {})
+}
+
+/**
+ * Copy delivery prices from pack to product
+ */
+export async function copyDeliveryPricesFromPackToProduct(
+  sourcePackId: number,
+  targetProductId: number
+): Promise<{ message: string }> {
+  return apiClientPost<{ message: string }>(`${API_CONFIG.ENDPOINTS.DELIVERY_PRICES}/copy/pack/${sourcePackId}/to/product/${targetProductId}`, {})
+}
+
