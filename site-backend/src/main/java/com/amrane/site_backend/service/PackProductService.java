@@ -57,8 +57,36 @@ public class PackProductService {
     /**
      * Get all products in a pack with product details
      */
+    @Transactional(readOnly = true)
     public List<PackProduct> getProductsByPackIdWithDetails(Long packId) {
-        return packProductRepository.findByPackIdWithProduct(packId);
+        List<PackProduct> packProducts = packProductRepository.findByPackIdWithProduct(packId);
+        
+        // Initialize lazy-loaded associations to avoid "no session" errors
+        for (PackProduct packProduct : packProducts) {
+            if (packProduct.getPack() != null) {
+                // Force initialization of pack's basic properties
+                packProduct.getPack().getId();
+                packProduct.getPack().getName();
+                packProduct.getPack().getImage();
+                packProduct.getPack().getOriginalPrice();
+                packProduct.getPack().getPackPrice();
+                packProduct.getPack().getSavings();
+                packProduct.getPack().getIsAvailable();
+            }
+            if (packProduct.getProduct() != null) {
+                // Force initialization of product's basic properties
+                packProduct.getProduct().getId();
+                packProduct.getProduct().getName();
+                packProduct.getProduct().getImage();
+                packProduct.getProduct().getPrice();
+                packProduct.getProduct().getInStock();
+                if (packProduct.getProduct().getCategory() != null) {
+                    packProduct.getProduct().getCategory().getSlug();
+                }
+            }
+        }
+        
+        return packProducts;
     }
     
     /**

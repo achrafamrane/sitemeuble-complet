@@ -525,4 +525,154 @@ public class DeliveryPriceService {
                 .filter(pack -> !packIdsWithPrices.contains(pack.getId()))
                 .toList();
     }
+    
+    // Copy all delivery prices from one product to another
+    @Transactional
+    public void copyDeliveryPricesFromProductToProduct(Long sourceProductId, Long targetProductId) {
+        Product sourceProduct = productRepository.findById(sourceProductId)
+                .orElseThrow(() -> new IllegalArgumentException("Source product not found with id: " + sourceProductId));
+        Product targetProduct = productRepository.findById(targetProductId)
+                .orElseThrow(() -> new IllegalArgumentException("Target product not found with id: " + targetProductId));
+        
+        // Get all delivery prices for the source product
+        List<DeliveryPrice> sourcePrices = getDeliveryPricesForProduct(sourceProductId);
+        
+        // Copy each delivery price to the target product
+        for (DeliveryPrice sourcePrice : sourcePrices) {
+            // Check if a delivery price already exists for the target product with the same wilaya/region
+            boolean exists = false;
+            if (sourcePrice.getWilaya() != null) {
+                exists = deliveryPriceRepository.existsByProductAndWilaya(targetProduct, sourcePrice.getWilaya());
+            } else if (sourcePrice.getRegion() != null) {
+                exists = deliveryPriceRepository.existsByProductAndRegion(targetProduct, sourcePrice.getRegion());
+            }
+            
+            if (!exists) {
+                DeliveryPrice newPrice = new DeliveryPrice();
+                newPrice.setProduct(targetProduct);
+                newPrice.setWilaya(sourcePrice.getWilaya());
+                newPrice.setRegion(sourcePrice.getRegion());
+                newPrice.setPrice(sourcePrice.getPrice());
+                newPrice.setActive(sourcePrice.getActive());
+                newPrice.setEstimationMinDays(sourcePrice.getEstimationMinDays());
+                newPrice.setEstimationMaxDays(sourcePrice.getEstimationMaxDays());
+                
+                // Save the new delivery price
+                deliveryPriceRepository.save(newPrice);
+            }
+        }
+    }
+    
+    // Copy all delivery prices from one pack to another
+    @Transactional
+    public void copyDeliveryPricesFromPackToPack(Long sourcePackId, Long targetPackId) {
+        Pack sourcePack = packRepository.findById(sourcePackId)
+                .orElseThrow(() -> new IllegalArgumentException("Source pack not found with id: " + sourcePackId));
+        Pack targetPack = packRepository.findById(targetPackId)
+                .orElseThrow(() -> new IllegalArgumentException("Target pack not found with id: " + targetPackId));
+        
+        // Get all delivery prices for the source pack
+        List<DeliveryPrice> sourcePrices = getDeliveryPricesForPack(sourcePackId);
+        
+        // Copy each delivery price to the target pack
+        for (DeliveryPrice sourcePrice : sourcePrices) {
+            // Check if a delivery price already exists for the target pack with the same wilaya/region
+            boolean exists = false;
+            if (sourcePrice.getWilaya() != null) {
+                exists = deliveryPriceRepository.existsByPackAndWilaya(targetPack, sourcePrice.getWilaya());
+            } else if (sourcePrice.getRegion() != null) {
+                exists = deliveryPriceRepository.existsByPackAndRegion(targetPack, sourcePrice.getRegion());
+            }
+            
+            if (!exists) {
+                DeliveryPrice newPrice = new DeliveryPrice();
+                newPrice.setPack(targetPack);
+                newPrice.setWilaya(sourcePrice.getWilaya());
+                newPrice.setRegion(sourcePrice.getRegion());
+                newPrice.setPrice(sourcePrice.getPrice());
+                newPrice.setActive(sourcePrice.getActive());
+                newPrice.setEstimationMinDays(sourcePrice.getEstimationMinDays());
+                newPrice.setEstimationMaxDays(sourcePrice.getEstimationMaxDays());
+                
+                // Save the new delivery price
+                deliveryPriceRepository.save(newPrice);
+            }
+        }
+    }
+    
+    // Copy all delivery prices from a product to a pack
+    @Transactional
+    public void copyDeliveryPricesFromProductToPack(Long sourceProductId, Long targetPackId) {
+        Product sourceProduct = productRepository.findById(sourceProductId)
+                .orElseThrow(() -> new IllegalArgumentException("Source product not found with id: " + sourceProductId));
+        Pack targetPack = packRepository.findById(targetPackId)
+                .orElseThrow(() -> new IllegalArgumentException("Target pack not found with id: " + targetPackId));
+        
+        // Get all delivery prices for the source product
+        List<DeliveryPrice> sourcePrices = getDeliveryPricesForProduct(sourceProductId);
+        
+        // Copy each delivery price to the target pack
+        for (DeliveryPrice sourcePrice : sourcePrices) {
+            // Check if a delivery price already exists for the target pack with the same wilaya/region
+            boolean exists = false;
+            if (sourcePrice.getWilaya() != null) {
+                exists = deliveryPriceRepository.existsByPackAndWilaya(targetPack, sourcePrice.getWilaya());
+            } else if (sourcePrice.getRegion() != null) {
+                exists = deliveryPriceRepository.existsByPackAndRegion(targetPack, sourcePrice.getRegion());
+            }
+            
+            if (!exists) {
+                DeliveryPrice newPrice = new DeliveryPrice();
+                newPrice.setProduct(null); // Clear product reference
+                newPrice.setPack(targetPack);
+                newPrice.setWilaya(sourcePrice.getWilaya());
+                newPrice.setRegion(sourcePrice.getRegion());
+                newPrice.setPrice(sourcePrice.getPrice());
+                newPrice.setActive(sourcePrice.getActive());
+                newPrice.setEstimationMinDays(sourcePrice.getEstimationMinDays());
+                newPrice.setEstimationMaxDays(sourcePrice.getEstimationMaxDays());
+                
+                // Save the new delivery price
+                deliveryPriceRepository.save(newPrice);
+            }
+        }
+    }
+    
+    // Copy all delivery prices from a pack to a product
+    @Transactional
+    public void copyDeliveryPricesFromPackToProduct(Long sourcePackId, Long targetProductId) {
+        Pack sourcePack = packRepository.findById(sourcePackId)
+                .orElseThrow(() -> new IllegalArgumentException("Source pack not found with id: " + sourcePackId));
+        Product targetProduct = productRepository.findById(targetProductId)
+                .orElseThrow(() -> new IllegalArgumentException("Target product not found with id: " + targetProductId));
+        
+        // Get all delivery prices for the source pack
+        List<DeliveryPrice> sourcePrices = getDeliveryPricesForPack(sourcePackId);
+        
+        // Copy each delivery price to the target product
+        for (DeliveryPrice sourcePrice : sourcePrices) {
+            // Check if a delivery price already exists for the target product with the same wilaya/region
+            boolean exists = false;
+            if (sourcePrice.getWilaya() != null) {
+                exists = deliveryPriceRepository.existsByProductAndWilaya(targetProduct, sourcePrice.getWilaya());
+            } else if (sourcePrice.getRegion() != null) {
+                exists = deliveryPriceRepository.existsByProductAndRegion(targetProduct, sourcePrice.getRegion());
+            }
+            
+            if (!exists) {
+                DeliveryPrice newPrice = new DeliveryPrice();
+                newPrice.setPack(null); // Clear pack reference
+                newPrice.setProduct(targetProduct);
+                newPrice.setWilaya(sourcePrice.getWilaya());
+                newPrice.setRegion(sourcePrice.getRegion());
+                newPrice.setPrice(sourcePrice.getPrice());
+                newPrice.setActive(sourcePrice.getActive());
+                newPrice.setEstimationMinDays(sourcePrice.getEstimationMinDays());
+                newPrice.setEstimationMaxDays(sourcePrice.getEstimationMaxDays());
+                
+                // Save the new delivery price
+                deliveryPriceRepository.save(newPrice);
+            }
+        }
+    }
 }

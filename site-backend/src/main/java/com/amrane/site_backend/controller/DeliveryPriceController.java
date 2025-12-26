@@ -700,4 +700,92 @@ public class DeliveryPriceController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
+    
+    @Operation(summary = "Copy delivery prices from product to product", 
+               description = "Copies all delivery prices from one product to another")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices copied successfully"),
+        @ApiResponse(responseCode = "404", description = "Source or target product not found")
+    })
+    @PostMapping("/copy/product/{sourceProductId}/to/{targetProductId}")
+    public ResponseEntity<?> copyDeliveryPricesFromProductToProduct(
+            @Parameter(description = "Source Product ID") @PathVariable Long sourceProductId,
+            @Parameter(description = "Target Product ID") @PathVariable Long targetProductId) {
+        try {
+            deliveryPriceService.copyDeliveryPricesFromProductToProduct(sourceProductId, targetProductId);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery prices copied successfully from product " + sourceProductId + " to product " + targetProductId);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Copy delivery prices from pack to pack", 
+               description = "Copies all delivery prices from one pack to another")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices copied successfully"),
+        @ApiResponse(responseCode = "404", description = "Source or target pack not found")
+    })
+    @PostMapping("/copy/pack/{sourcePackId}/to/{targetPackId}")
+    public ResponseEntity<?> copyDeliveryPricesFromPackToPack(
+            @Parameter(description = "Source Pack ID") @PathVariable Long sourcePackId,
+            @Parameter(description = "Target Pack ID") @PathVariable Long targetPackId) {
+        try {
+            deliveryPriceService.copyDeliveryPricesFromPackToPack(sourcePackId, targetPackId);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery prices copied successfully from pack " + sourcePackId + " to pack " + targetPackId);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Copy delivery prices from product to pack", 
+               description = "Copies all delivery prices from a product to a pack")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices copied successfully"),
+        @ApiResponse(responseCode = "404", description = "Source product or target pack not found")
+    })
+    @PostMapping("/copy/product/{sourceProductId}/to/pack/{targetPackId}")
+    public ResponseEntity<?> copyDeliveryPricesFromProductToPack(
+            @Parameter(description = "Source Product ID") @PathVariable Long sourceProductId,
+            @Parameter(description = "Target Pack ID") @PathVariable Long targetPackId) {
+        try {
+            deliveryPriceService.copyDeliveryPricesFromProductToPack(sourceProductId, targetPackId);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery prices copied successfully from product " + sourceProductId + " to pack " + targetPackId);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @Operation(summary = "Copy delivery prices from pack to product", 
+               description = "Copies all delivery prices from a pack to a product")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Delivery prices copied successfully"),
+        @ApiResponse(responseCode = "404", description = "Source pack or target product not found")
+    })
+    @PostMapping("/copy/pack/{sourcePackId}/to/product/{targetProductId}")
+    public ResponseEntity<?> copyDeliveryPricesFromPackToProduct(
+            @Parameter(description = "Source Pack ID") @PathVariable Long sourcePackId,
+            @Parameter(description = "Target Product ID") @PathVariable Long targetProductId) {
+        try {
+            deliveryPriceService.copyDeliveryPricesFromPackToProduct(sourcePackId, targetProductId);
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Delivery prices copied successfully from pack " + sourcePackId + " to product " + targetProductId);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
 }

@@ -248,6 +248,45 @@ public class PackService {
         return packs;
     }
     
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private PackProductService packProductService;
+    
+    /**
+     * Get all products in a pack with product details
+     */
+    @Transactional(readOnly = true)
+    public List<PackProduct> getProductsInPackWithDetails(Long packId) {
+        List<PackProduct> packProducts = packProductService.getProductsByPackIdWithDetails(packId);
+        
+        // Initialize lazy-loaded associations to avoid "no session" errors
+        for (PackProduct packProduct : packProducts) {
+            if (packProduct.getPack() != null) {
+                // Force initialization of pack's basic properties
+                packProduct.getPack().getId();
+                packProduct.getPack().getName();
+                packProduct.getPack().getImage();
+                packProduct.getPack().getOriginalPrice();
+                packProduct.getPack().getPackPrice();
+                packProduct.getPack().getSavings();
+                packProduct.getPack().getIsAvailable();
+            }
+            if (packProduct.getProduct() != null) {
+                // Force initialization of product's basic properties
+                packProduct.getProduct().getId();
+                packProduct.getProduct().getName();
+                packProduct.getProduct().getImage();
+                packProduct.getProduct().getPrice();
+                packProduct.getProduct().getInStock();
+                if (packProduct.getProduct().getCategory() != null) {
+                    packProduct.getProduct().getCategory().getSlug();
+                }
+            }
+        }
+        
+        return packProducts;
+    }
+    
     /**
      * Helper method to initialize lazy collections within the transaction
      */

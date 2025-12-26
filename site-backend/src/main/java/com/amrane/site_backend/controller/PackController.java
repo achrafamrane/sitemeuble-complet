@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -202,6 +203,20 @@ public class PackController {
                     .map(mappingService::toPackDTO)
                     .collect(Collectors.toList());
             return ResponseEntity.ok(packDTOs);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    @Operation(summary = "Get products in pack with details", description = "Returns all products in a specific pack with full product details")
+    @GetMapping("/pack-products/pack/{packId}/with-details")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<com.amrane.site_backend.entity.PackProduct>> getProductsInPackWithDetails(
+            @io.swagger.v3.oas.annotations.Parameter(description = "Pack ID") @PathVariable Long packId) {
+        try {
+            List<com.amrane.site_backend.entity.PackProduct> packProducts = packService.getProductsInPackWithDetails(packId);
+            return ResponseEntity.ok(packProducts);
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
