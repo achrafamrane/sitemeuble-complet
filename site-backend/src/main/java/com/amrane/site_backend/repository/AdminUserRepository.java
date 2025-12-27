@@ -17,4 +17,12 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
     
     // Find all active users
     List<AdminUser> findByActiveTrue();
+    
+    // Search users by username, email, firstName, or lastName
+    List<AdminUser> findByUsernameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+        String username, String email, String firstName, String lastName);
+    
+    // Search users by username, email, firstName, or lastName with pagination
+    org.springframework.data.domain.Page<AdminUser> findByUsernameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+        String username, String email, String firstName, String lastName, org.springframework.data.domain.Pageable pageable);
 }

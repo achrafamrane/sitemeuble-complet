@@ -15,7 +15,7 @@ spring:
   # JPA/Hibernate configuration
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create-drop
     show-sql: true
     properties:
       hibernate:
@@ -106,3 +106,4 @@ app:
   jwtSecret: QXpWM1czYlZ2cUR4ZHRUcG5PdVVjV0JkN3Z0Z1Z6Q3dXV2VXa2hXcVhZVnpZd1Z6Q3dXVw==
   jwtExpirationMs: 900000 # 15 minutes
   refreshTokenExpirationMs: 86400000 # 24 hours
+

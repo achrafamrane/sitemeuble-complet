@@ -1,559 +1,350 @@
 [
-    {
-      "code": "01",
-      "name": "أدرار",
-      "region": "SUD",
-      "communes": [
-        "أدرار","تسابيت","تامست","زاوية كنتة","أولف","تيمقتن","أقبلي",
-        "منصورة","تيط","فنوغيل","ريغان","سالي","عين قزام","برج باجي مختار",
-        "تيمياوين","تنركوك","تامنطيط","سبع","قصر قدور","شاروين"
-      ]
-    },
-    {
-      "code": "02",
-      "name": "الشلف",
-      "region": "CENTRE",
-      "communes": [
-        "الشلف","تنس","بني حواء","المرسى","سيدي عكاشة","أبو الحسن",
-        "جابرة","الكريمية","الهرانفة","الصبحة","حرشون","وادي الفضة",
-        "بني راشد","بوقادير","وادي سلات","أولاد فارس","عين مران"
-      ]
-    },
-    {
-      "code": "03",
-      "name": "الأغواط",
-      "region": "SUD",
-      "communes": [
-        "الأغواط","قلتة سيدي سعد","حاسي الرمل","سيدي مخلوف","تاجموت",
-        "قصر الحيران","سبقاق","العسافية","بن ناصر بن شهرة","بريدة",
-        "عين ماضي","حاسي الدلاعة"
-      ]
-    },
-    {
-      "code": "04",
-      "name": "أم البواقي",
-      "region": "EST",
-      "communes": [
-        "أم البواقي","عين فكرون","عين البيضاء","مسكيانة",
-        "فكرينة","سيقوس","قصر الصبيحي","الضلعة","بحير الشرقي",
-        "سوق نعمان","الجازية","هنشير تومغني","بريش","عين مليلة",
-        "حاسي فدول","أولاد قاسم","أولاد حملة"
-      ]
-    },
-    {
-      "code": "05",
-      "name": "باتنة",
-      "region": "EST",
-      "communes": [
-        "باتنة","سريانة","مروانة","عين ياقوت","تاكسلانت","إشمول",
-        "رأس العيون","الجزار","ثنية العابد","تيلاطو","أريس","كيمل",
-        "منعة","وادي الطاقة","بوزينة","ثنية النصر","عين التوتة",
-        "أولاد سلام","بيطام","الرحبات"
-      ]
-    },
-    {
-      "code": "06",
-      "name": "بجاية",
-      "region": "CENTRE",
-      "communes": [
-        "بجاية","أوقاس","درقينة","تاسكريوت","مجانة","خراطة","تيفرة",
-        "تيمزريت","أميزور","صدوق","فرعون","أكفادو","سيدي عيش",
-        "سمعون","القصر","تيشي","بوخليفة","املول","واد غير"
-      ]
-    },
-    {
-      "code": "07",
-      "name": "بسكرة",
-      "region": "SUD",
-      "communes": [
-        "بسكرة","الحاجب","مشونش","أورلال","زريبة الوادي","ليشانة",
-        "سيدي عقبة","جمورة","الفيض","خنقة سيدي ناجي","الدوسن",
-        "عين الناقة","فطامة","شتمة","بوشقرون","برج بن عزوز"
-      ]
-    },
-    {
-      "code": "08",
-      "name": "بشار",
-      "region": "SUD",
-      "communes": [
-        "بشار","القنادسة","العبادلة","عرق فراج","بوكايس",
-        "تاغيت","إقلي","تامترت","بني عباس","كرزاز","الواتة",
-        "بني ونيف","تبلبالة"
-      ]
-    },
-    {
-      "code": "09",
-      "name": "البليدة",
-      "region": "CENTRE",
-      "communes": [
-        "البليدة","بوعرفة","بوفاريك","بوعينان","العفرون","وادي العلايق",
-        "الشريعة","جبابرة","الصومعة","موزاية","عين الرمانة","مليانة",
-        "الأربعاء","بن خليل","أولاد السلامة","أولاد يعيش"
-      ]
-    },
-    {
-      "code": "10",
-      "name": "البويرة",
-      "region": "CENTRE",
-      "communes": [
-        "البويرة","الأخضرية","سور الغزلان","الأربعطاش","برج أخريص",
-        "عين بسام","أهل القصر","القادرية","الهاشمية","الأخضرية",
-        "الدشمية","حيزر","الجباحية","مشدا الله","بشلول","عين العلوي"
-      ]
-    },
+  {
+    "code": "01",
+    "name": "Adrar",
+    "region": "SUD",
+    "communes": ["Adrar", "Tsabit", "Tamest", "Zaouiet Kounta", "Aoulef", "Timimoune", "Akabli", "Metarfa", "Tit", "Fenoughil", "Reggane", "Sali", "Aïn Guettara", "Bordj Badji Mokhtar", "Timiaouine", "Tinerkouk", "Tamentit", "Sebaa", "Ksar Kaddour", "Charouine"]
+  },
+  {
+    "code": "02",
+    "name": "Chlef",
+    "region": "CENTRE",
+    "communes": ["Chlef", "Ténès", "Béni Haoua", "El Marsa", "Sidi Akkacha", "Abou El Hassan", "Djebra", "El Karimia", "Herenfa", "Sobha", "Harchoun", "Oued Fodda", "Béni Rached", "Boukadir", "Oued Sly", "Ouled Farès", "Aïn Merane"]
+  },
+  {
+    "code": "03",
+    "name": "Laghouat",
+    "region": "SUD",
+    "communes": ["Laghouat", "Gueltet Sidi Saâd", "Hassi R'Mel", "Sidi Makhlouf", "Tadjmout", "Ksar El Hirane", "Sebgag", "El Assafia", "Bennacer Benchohra", "Brida", "Aïn Madhi", "Hassi Delaâ"]
+  },
+  {
+    "code": "04",
+    "name": "Oum El Bouaghi",
+    "region": "EST",
+    "communes": ["Oum El Bouaghi", "Aïn Fakroun", "Aïn Beïda", "Meskiana", "Fkirina", "Sigus", "Ksar Sbahi", "Dhalâa", "Bahiret Chergui", "Souk Naâmane", "El Djazia", "Hanchir Toumghani", "Berriche", "Aïn M'lila", "Hassi Fedoul", "Ouled Gacem", "Ouled Hamla"]
+  },
+  {
+    "code": "05",
+    "name": "Batna",
+    "region": "EST",
+    "communes": ["Batna", "Seriana", "Merouana", "Aïn Yagout", "Taxlent", "Ichemoul", "Râs El Aioun", "Djezzar", "Thénia El Abed", "Tilatou", "Arris", "Kimmel", "Menaâ", "Oued Taga", "Bouzina", "Théniet En Nasr", "Aïn Touta", "Ouled Si Slimane", "Bitam", "El Habbat"]
+  },
+  {
+    "code": "06",
+    "name": "Béjaïa",
+    "region": "CENTRE",
+    "communes": ["Béjaïa", "Oued Ghir", "Darguina", "Taskriout", "Medjana", "Kherrata", "Tifra", "Timezrit", "Amizour", "Seddouk", "Feraoun", "Akfadou", "Sidi Aïch", "Smaoun", "El Kseur", "Tichy", "Boukhlef", "Amalou", "Oued Ghir"]
+  },
+  {
+    "code": "07",
+    "name": "Biskra",
+    "region": "SUD",
+    "communes": ["Biskra", "El Hadjab", "Mechouneche", "Ouled Djellal", "Zeribet El Oued", "Lichana", "Sidi Okba", "Djemorah", "El Feidh", "Khenguet Sidi Nadji", "El Outaya", "Aïn Naga", "Foumane", "Chetma", "Bouchagroun", "Bordj Ben Azzouz"]
+  },
+  {
+    "code": "08",
+    "name": "Béchar",
+    "region": "SUD",
+    "communes": ["Béchar", "Kenadsa", "Abadla", "Erg Ferradj", "Boukaïs", "Taghit", "Igli", "Tamtert", "Béni Abbès", "Kerzaz", "Ouata", "Béni Ounif", "Tabelbala"]
+  },
+  {
+    "code": "09",
+    "name": "Blida",
+    "region": "CENTRE",
+    "communes": ["Blida", "Bouarfa", "Boufarik", "Bouinan", "El Affroun", "Oued El Alleug", "Chréa", "Djebabra", "Soumaâ", "Mouzaïa", "Aïn Romana", "Larbaâ", "Ben Khellil", "Ouled Slama", "Ouled Yaïch"]
+  },
+  {
+    "code": "10",
+    "name": "Bouira",
+    "region": "CENTRE",
+    "communes": ["Bouira", "El Kheiter", "Sour El Ghozlane", "El Arbaâta", "Bordj Okhriss", "Aïn Bessem", "Ahl El Ksar", "El Kaderia", "El Hachimia", "Aghbalou", "Dechmia", "Haïzer", "El Djbahia", "M'chedallah", "Bechloul", "Aïn El Aloui"]
+  },
   {
     "code": "11",
-    "name": "تمنراست",
+    "name": "Tamanrasset",
     "region": "SUD",
-    "communes": [
-      "تمنراست","تاظروك","أبلسة","تين زاوتين","عين صالح",
-      "فركلة","عين قزام","إينغر","طاوسست","أوهانت"
-    ]
+    "communes": ["Tamanrasset", "Tazrouk", "Abalessa", "Tin Zaouatine", "In Salah", "Foggaret Ezzaouia", "Aïn Guezzam", "Inghar", "Taouessit", "Ouhanet"]
   },
   {
     "code": "12",
-    "name": "تبسة",
+    "name": "Tébessa",
     "region": "EST",
-    "communes": [
-      "تبسة","العقلة","العوينات","نقرين","بئر العاتر","الشريعة",
-      "الماء الأبيض","بكارية","صفصاف الوسرى","الحمامات","صفصاف",
-      "ثليجان","العقلة أحمد","بولحاف الدير","المزرعة","مرسط"
-    ]
+    "communes": ["Tébessa", "El Ogla", "El Aouinet", "Negrine", "Bir El Ater", "Cheria", "El Ma Labiodh", "Boukhadra", "Safsaf El Ouesra", "El Houidjbet", "Safsel", "Thlidjene", "El Ogla Ahmed", "Boulefha Ed Dir", "El Mezeraa", "Morsott"]
   },
   {
     "code": "13",
-    "name": "تلمسان",
+    "name": "Tlemcen",
     "region": "OUEST",
-    "communes": [
-      "تلمسان","منصورة","شتوان","الرمشي","سبدو","باب العسة",
-      "ندرومة","الغزوات","مرسى بن مهيدي","الفلاوسن","عين تالوت",
-      "صبرة","الهنين","بني بوسعيد","عين فتاح"
-    ]
+    "communes": ["Tlemcen", "Mansourah", "Chetouane", "Remchi", "Sebdou", "Bab El Assa", "Nédroma", "Ghazaouet", "Marsa Ben M'Hidi", "Fellaoucene", "Aïn Tallout", "Sabra", "Hennaya", "Béni Boussaïd", "Aïn Fetah"]
   },
   {
     "code": "14",
-    "name": "تيارت",
+    "name": "Tiaret",
     "region": "OUEST",
-    "communes": [
-      "تيارت","مدريسة","قصر الشلالة","فرندة","مهدية","دحموني",
-      "عين الذهب","رحوية","تخمارت","زمالة الأمير عبد القادر",
-      "واد ليلي","عين كرمس","جمة","مدروسة"
-    ]
+    "communes": ["Tiaret", "Medrissa", "Ksar Chellala", "Frenda", "Mahdia", "Dahmouni", "Aïn Deheb", "Rahouia", "Takhemaret", "Zmalet El Emir Abdelkader", "Oued Lili", "Aïn Kermes", "Djemaa", "Medroussa"]
   },
   {
     "code": "15",
-    "name": "تيزي وزو",
+    "name": "Tizi Ouzou",
     "region": "CENTRE",
-    "communes": [
-      "تيزي وزو","معاتقة","أزفون","أبي يوسف","عين الحمام",
-      "تيقزيرت","ذراع الميزان","واقنون","بني دوالة","بوزقان",
-      "إفرحونان","فريحة","أيت يحيى","أبو علي"
-    ]
+    "communes": ["Tizi Ouzou", "Maâtkas", "Azazga", "Aït Yahia", "Aïn El Hammam", "Tigzirt", "Draâ El Mizan", "Ouaguenoun", "Béni Douala", "Bouzeguène", "Ifigha", "Freha", "Aït Yahia Moussa", "Abou Ali"]
   },
   {
     "code": "16",
-    "name": "الجزائر",
+    "name": "Alger",
     "region": "CENTRE",
-    "communes": [
-      "الجزائر الوسطى","باب الوادي","القصبة","بلوزداد","المرادية",
-      "حيدرة","بئر مراد رايس","باش جراح","الحراش","براقي",
-      "خرايسية","باب الزوار","رويبة","هراوة","الدار البيضاء",
-      "زرالدة","سطاوالي","الشراقة","الدويرة","عين بنيان"
-    ]
+    "communes": ["Alger Centre", "Bab El Oued", "Casbah", "Belouizdad", "El Mouradia", "Hydra", "Bir Mourad Raïs", "Bachdjerrah", "El Harrach", "Baraki", "Kharrouba", "Bab Ezzouar", "Rouïba", "Heraoua", "Dar El Beïda", "Zéralda", "Staouéli", "Cheraga", "Draria", "Aïn Benian"]
   },
   {
     "code": "17",
-    "name": "الجلفة",
+    "name": "Djelfa",
     "region": "SUD",
-    "communes": [
-      "الجلفة","حاسي بحبح","عين وسارة","دار الشيوخ","فيض البطمة",
-      "الشارف","سيدي لعجال","القديد","مسعد","قطارة","سد الرحال",
-      "سيدي بايزيد","عين افقة","عين الشهداء"
-    ]
+    "communes": ["Djelfa", "Hassi Bahbah", "Aïn Oussara", "Dar Chioukh", "Faidh El Botma", "Charef", "Sidi Laadjel", "El Guedid", "Messaâd", "Guettara", "Sedd Rahal", "Sidi Baizid", "Aïn Fekka", "Aïn Chouhada"]
   },
   {
     "code": "18",
-    "name": "جيجل",
+    "name": "Jijel",
     "region": "EST",
-    "communes": [
-      "جيجل","العوانة","بوسيف أولاد عمار","زيامة منصورية","تاكسنة",
-      "العنصر","السنافرة","أولاد رابح","الطاهير","الشقفة","القنار",
-      "جيملة","الجمعة بني حبيبي"
-    ]
+    "communes": ["Jijel", "El Aouana", "Boussif Ouled Askeur", "Ziama Mansouriah", "Texenna", "El Ancer", "Sidi Marouf", "Ouled Rabah", "Taher", "Chekfa", "El Kennar", "Djemila", "Djemaâ Beni Habibi"]
   },
   {
     "code": "19",
-    "name": "سطيف",
+    "name": "Sétif",
     "region": "EST",
-    "communes": [
-      "سطيف","العلمة","عين ولمان","بوقاعة","قجال","أوريسيا",
-      "القلعة","عموشة","جميلة","قنزات","بابور","بوطالب",
-      "عين الروى","سيدي أحمد","الحامة","عين أرنات"
-    ]
+    "communes": ["Sétif", "El Eulma", "Aïn Oulmene", "Bougaâ", "Guidjel", "Ouricia", "El Kalaâ", "Ammoucha", "Djemila", "Guenzet", "Babor", "Boutaleb", "Aïn Er Roua", "Sidi Ahmed", "El Hamma", "Aïn Arnat"]
   },
   {
     "code": "20",
-    "name": "سعيدة",
+    "name": "Saïda",
     "region": "OUEST",
-    "communes": [
-      "سعيدة","أولاد إبراهيم","الحساسنة","عين السلطان","سيدي أحمد",
-      "يونشريس","سيدي بوبكر","مولاي العربي","وادى السبع"
-    ]
+    "communes": ["Saïda", "Ouled Brahim", "El Hassasna", "Aïn El Hadjar", "Sidi Ahmed", "Youb", "Sidi Boubekeur", "Moulay Larbi", "Ouled Sebbah"]
   },
   {
     "code": "21",
-    "name": "سكيكدة",
+    "name": "Skikda",
     "region": "EST",
-    "communes": [
-      "سكيكدة","الحروش","بن عزوز","الميلية","القل","عين قشرة",
-      "أولاد حبابة","أم الطوب","بوشطاطة","رمضان جمال","صالح بو الشعور",
-      "تمالوس","الزيتونة","قنواع"
-    ]
+    "communes": ["Skikda", "El Harrouch", "Ben Azzouz", "El Milia", "Collo", "Aïn Kechra", "Ouled Hbaba", "Oum Toub", "Bouchtata", "Ramadan Jamal", "Salah Bouchaour", "Tamalous", "Zitouna", "Kanoua"]
   },
   {
     "code": "22",
-    "name": "سيدي بلعباس",
+    "name": "Sidi Bel Abbès",
     "region": "OUEST",
-    "communes": [
-      "سيدي بلعباس","تلاغ","مرحوم","تنيرة","مولاي سليسن","عين البرد",
-      "سيدي علي بوسيدي","رجم دموش","سيدي حمادوش","سفيزف","عين أدن",
-      "عين الثريد","لمطار","سيدي خالد","بوجبهة"
-    ]
+    "communes": ["Sidi Bel Abbès", "Telagh", "Merhoum", "Ténira", "Moulay Slissen", "Aïn El Berd", "Sidi Ali Boussidi", "Redjem Demouche", "Sidi Hamadouche", "Sfisef", "Aïn Adden", "Aïn Thrid", "Lamtar", "Sidi Khaled", "Boujebha"]
   },
   {
     "code": "23",
-    "name": "عنابة",
+    "name": "Annaba",
     "region": "EST",
-    "communes": [
-      "عنابة","الحجار","البونعامة","البوني","العلمة","الشرفة",
-      "سرايدي","برحال","عين الباردة","التريعات"
-    ]
+    "communes": ["Annaba", "El Hadjar", "El Bouni", "Bounouama", "El Eulma", "Cheurfa", "Séraïdi", "Berrahal", "Aïn El Berda", "Treat"]
   },
   {
     "code": "24",
-    "name": "قالمة",
+    "name": "Guelma",
     "region": "EST",
-    "communes": [
-      "قالمة","وادي الزناتي","بوشقوف","عين مخلوف","هيليوبوليس",
-      "عين العربي","حمام النبائل","حمام دباغ","سد بومعزة",
-      "الرأس القاطع","تاملوكة"
-    ]
+    "communes": ["Guelma", "Oued Zenati", "Bouchegouf", "Aïn Makhlouf", "Héliopolis", "Aïn Larbi", "Hammam N'Bails", "Hammam Debagh", "Sed Boumaïza", "Ras El Agba", "Tamlouka"]
   },
   {
     "code": "25",
-    "name": "قسنطينة",
+    "name": "Constantine",
     "region": "EST",
-    "communes": [
-      "قسنطينة","ديدوش مراد","حامة بوزيان","زيغود يوسف",
-      "عين عبيد","ابن باديس","ابن زياد","الخروب","المحمدية"
-    ]
+    "communes": ["Constantine", "Didouche Mourad", "Hamma Bouziane", "Zighoud Youcef", "Aïn Abid", "Ibn Badis", "Ibn Ziad", "El Khroub", "El Mohamedia"]
   },
   {
     "code": "26",
-    "name": "المدية",
+    "name": "Médéa",
     "region": "CENTRE",
-    "communes": [
-      "المدية","البرواقية","وزرة","عين بوسيف","سي المحجوب",
-      "بن شكاو","عزيز","سويدانية","سغوان","شلالة العذاورة",
-      "قصر البخاري","بوغزول","بني سليمان","حناشة","أولاد عنتر",
-      "مفاتسة","مغراوة"
-    ]
+    "communes": ["Médéa", "Berrouaghia", "Ouled Antar", "Aïn Boucif", "Si Mahdjoub", "Beni Chaker", "Aziz", "Souagui", "Seghouane", "Chellalet El Adhaoura", "Ksar El Boukhari", "Boghar", "Béni Slimane", "Hannacha", "Ouled Antar", "M'fatha", "Maghraoua"]
   },
   {
     "code": "27",
-    "name": "مستغانم",
+    "name": "Mostaganem",
     "region": "OUEST",
-    "communes": [
-      "مستغانم","عشعاشة","سيدي لخضر","خضرة","حاسي ماماش",
-      "عين النويصي","حاسي مماش","ماسرة","الصفصاف","بوتليليس",
-      "بوقيراط","عين تزجنانت","برج الأمير عبد القادر"
-    ]
+    "communes": ["Mostaganem", "Achaacha", "Sidi Lakhdar", "Khadra", "Hassi Mameche", "Aïn Nouïssy", "Hassi Mamèche", "Mazagran", "Safsaf", "Bouguirat", "Aïn Tédelès", "Aïn Tadles", "Berger Emir Abdelkader"]
   },
   {
     "code": "28",
-    "name": "المسيلة",
+    "name": "M'Sila",
     "region": "CENTRE",
-    "communes": [
-      "المسيلة","سيدي عيسى","سيدي عامر","بوسعادة","جبل مساعد",
-      "الهامل","اولاد سيدي إبراهيم","بني يلمان","معاريف",
-      "اولاد عطية","تارمونت","خطوطي سد الجير","ونقة","أولاد دراج"
-    ]
+    "communes": ["M'Sila", "Sidi Aïssa", "Sidi Amer", "Bou Saâda", "Djebel Messaâd", "El Hamel", "Ouled Sidi Brahim", "Beni Ilmane", "Maarif", "Ouled Attia", "Tarmount", "Khottoufi Sed El Djerid", "Ouled Derradj"]
   },
   {
     "code": "29",
-    "name": "معسكر",
+    "name": "Mascara",
     "region": "OUEST",
-    "communes": [
-      "معسكر","سيق","البرج","المامونية","غريس","زهانة","وادي الأبطال",
-      "عين فراح","تيغنيف","العمارنة","الحشم","سيدي قادة",
-      "القعدة","عقاز","رباحية"
-    ]
+    "communes": ["Mascara", "Sig", "El Bordj", "Mamounia", "Ghriss", "Zahana", "Oued El Abtal", "Aïn Fares", "Tighennif", "Ammi Moussa", "El Hachem", "Sidi Kada", "El Gaâda", "Aouf", "Rabahia"]
   },
   {
     "code": "30",
-    "name": "ورقلة",
+    "name": "Ouargla",
     "region": "SUD",
-    "communes": [
-      "ورقلة","حاسي مسعود","نقوسة","الرويسات","عين البيضاء",
-      "بلدة عمر","سيدي خويلد","الطفراوي","تماسين","تقرت",
-      "الطيبات","مقارين","الحجيرة"
-    ]
+    "communes": ["Ouargla", "Hassi Messaoud", "Ngoussa", "Rouissat", "Aïn Beïda", "Balidat Ameur", "Sidi Khouiled", "Taïbet", "Témacine", "Touggourt", "Tebest", "Meggarine", "El Hadjira"]
   },
   {
     "code": "31",
-    "name": "وهران",
+    "name": "Oran",
     "region": "OUEST",
-    "communes": [
-      "وهران","السانية","عين الترك","بئر الجير","المرسى الكبير",
-      "الكرمة","البركي","قديل","بوفاطيس","بوتليليس",
-      "العنصر","أرزيو","برج بوعريريج"
-    ]
+    "communes": ["Oran", "Es Sénia", "Aïn Turk", "Bir El Djir", "Mers El Kébir", "El Karma", "El Braya", "Gdyel", "Bou Sfer", "Boutlélis", "El Ançor", "Arzew"]
   },
   {
     "code": "32",
-    "name": "البيض",
+    "name": "El Bayadh",
     "region": "SUD",
-    "communes": [
-      "البيض","الأبيض سيدي الشيخ","رقاصة","بريزينة","الرقاصة",
-      "بوعلام","سيدي عمر","الكاف الأحمر","المعمورة","شلالة",
-      "الغاسول","المحاسن"
-    ]
+    "communes": ["El Bayadh", "El Abiodh Sidi Cheikh", "Rogassa", "Brézina", "El Reggassa", "Boualem", "Sidi Ameur", "El Kheiter", "El Mehara", "Chellala", "El Ghassoul", "El Mehassene"]
   },
   {
     "code": "33",
-    "name": "إليزي",
+    "name": "Illizi",
     "region": "SUD",
-    "communes": [
-      "إليزي","جانت","برج الحواس","برج عمر إدريس",
-      "دبداب","إن أمناس","تيمياوين"
-    ]
+    "communes": ["Illizi", "Djanet", "Bordj El Haouas", "Bordj Omar Driss", "Debdeb", "In Amenas", "Timiaouine"]
   },
   {
     "code": "34",
-    "name": "برج بوعريريج",
+    "name": "Bordj Bou Arréridj",
     "region": "CENTRE",
-    "communes": [
-      "برج بوعريريج","المنصورة","الرابطة","القلة","المهير",
-      "بئر قصد علي","تسلغونت","بليمور","الحامة","عين تاغروت",
-      "غيلاسة","برج الغدير","الجعافرة"
-    ]
+    "communes": ["Bordj Bou Arréridj", "El Mansoura", "El Ach", "El Kalaâ", "El Mahir", "Bir Kasdali", "Teslghount", "Belimour", "El Hammadia", "Aïn Taghrout", "Ghailassa", "Bordj Ghedir", "Djaâfra"]
   },
   {
     "code": "35",
-    "name": "بومرداس",
+    "name": "Boumerdès",
     "region": "CENTRE",
-    "communes": [
-      "بومرداس","الثنية","بودواو","تيجلابين","خميستي","جنات",
-      "سوق الحد","بن شود","برج منايل","لقاطة","الناصرية",
-      "يسر","أولاد عيسى","أولاد هداج","زموري"
-    ]
+    "communes": ["Boumerdès", "Thenia", "Boudouaou", "Tidjelabine", "Khemis El Khechna", "Djinet", "Souk El Had", "Ben Choud", "Bordj Menaïel", "Legata", "Naciria", "Isser", "Ouled Aïssa", "Ouled Hedadj", "Zemmouri"]
   },
   {
     "code": "36",
-    "name": "الطارف",
+    "name": "El Tarf",
     "region": "EST",
-    "communes": [
-      "الطارف","بوحجار","البسباس","بن مهيدي","الذرعان","عين الكرمة",
-      "حمام بني صالح","العيون","الشط","السوارخ","رمل السوق",
-      "بحيرة الطيور"
-    ]
+    "communes": ["El Tarf", "Bouhadjar", "Besbes", "Ben M'Hidi", "Zitouna", "Aïn Kerma", "Hammam Beni Salah", "El Aioun", "Chatt", "Souarekh", "Raml Souk", "Lac des Oiseaux"]
   },
   {
     "code": "37",
-    "name": "تندوف",
+    "name": "Tindouf",
     "region": "SUD",
-    "communes": [
-      "تندوف","أم العسل","حاسي خبي","حويران","الزويرات"
-    ]
+    "communes": ["Tindouf", "Oum El Assel", "Hassi Khebi", "Houirane", "Zouirate"]
   },
   {
     "code": "38",
-    "name": "تيسمسيلت",
+    "name": "Tissemsilt",
     "region": "OUEST",
-    "communes": [
-      "تيسمسيلت","برج بونعامة","ثنية الحد","لرجام",
-      "سيدي عابد","سيدي سليمان","المعاصم","العماري",
-      "الملعب","الأزهرية","أولاد بسام","الأربعاء"
-    ]
+    "communes": ["Tissemsilt", "Bordj Bounaama", "Theniet El Had", "Lardjem", "Sidi Abed", "Sidi Slimane", "Maassem", "Ammari", "Melaab", "El Azharia", "Ouled Bessam", "Larbaâ"]
   },
   {
     "code": "39",
-    "name": "الوادي",
+    "name": "El Oued",
     "region": "SUD",
-    "communes": [
-      "الوادي","قمار","الرباح","الطالب العربي","ورماس",
-      "حاسي خليفة","الدبيلة","الطريفاوي","بن عمر",
-      "عين البيضاء","تماسين","المغير","سيدي عمران"
-    ]
+    "communes": ["El Oued", "Guemar", "Reguiba", "El Taleb Larbi", "Oum Touyour", "Hassi Khalifa", "Debila", "Trifaoui", "Ben Guecha", "Aïn Beïda", "Témacine", "Maghayer", "Sidi Amrane"]
   },
   {
     "code": "40",
-    "name": "خنشلة",
+    "name": "Khenchela",
     "region": "EST",
-    "communes": [
-      "خنشلة","طامزة","قايس","ششار","الحامة","بوبكر","أولاد رشاش",
-      "بابار","جلال","الرميلة","متوسة","عين الطويلة"
-    ]
+    "communes": ["Khenchela", "Tamza", "Kaïs", "Chechar", "El Hamma", "Bouhmama", "Ouled Rechache", "Babar", "Djellal", "Remila", "M'Toussa", "Aïn Touila"]
   },
   {
     "code": "41",
-    "name": "سوق أهراس",
+    "name": "Souk Ahras",
     "region": "EST",
-    "communes": [
-      "سوق أهراس","المراهنة","بئر بوحوش","سدراتة","الراقوبة",
-      "أولاد إدريس","واد الكبريت","تاورة","عين الزانة","الحدادة",
-      "خميسة","الحنانشة","الزعرورية"
-    ]
+    "communes": ["Souk Ahras", "M'daourouch", "Bir Bouhouche", "Sedrata", "Ragouba", "Ouled Driss", "Oued Keberit", "Taoura", "Aïn Zana", "Haddada", "Khemissa", "Hanancha", "Zaârouria"]
   },
   {
     "code": "42",
-    "name": "تيبازة",
+    "name": "Tipaza",
     "region": "CENTRE",
-    "communes": [
-      "تيبازة","بوإسماعيل","القليعة","بورقيقة","الداموس","حجوط",
-      "شرشال","سيدي غيلاس","قوراية","حجرة النص","فوكة","بواسماعيل",
-      "مراد","الناظور","عين تاقورايت"
-    ]
+    "communes": ["Tipaza", "Bou Ismaïl", "Khemisti", "Bou Haroun", "Damous", "Hadjeret Ennous", "Cherchell", "Sidi Ghiles", "Gouraya", "Hadjeret Ennous", "Fouka", "Bou Ismaïl", "Merad", "Nador", "Aïn Tagourait"]
   },
   {
     "code": "43",
-    "name": "ميلة",
+    "name": "Mila",
     "region": "EST",
-    "communes": [
-      "ميلة","شلغوم العيد","فرجيوة","تاجنانت","عين البيضاء احريش",
-      "الوادي العثماني","بودواو","القرارم قوقة","عميرة أراس",
-      "مينار زارزة","المشاملة","سيدي مروان","تزكان"
-    ]
+    "communes": ["Mila", "Chelghoum Laïd", "Ferdjioua", "Tadjenanet", "Aïn Beïda Harriche", "Oued Athmania", "Boudouaou", "Grarem Gouga", "Amira Arrès", "Minar Zarza", "Mechamel", "Sidi Merouane", "Tassadane Haddada"]
   },
   {
     "code": "44",
-    "name": "عين الدفلى",
+    "name": "Aïn Defla",
     "region": "CENTRE",
-    "communes": [
-      "عين الدفلى","العامرة","العطاف","خميس مليانة","جليدة",
-      "عريب","بوراشد","بطحية","تاشتة زقاغة","عين التركي",
-      "جمعة ولاد الشيخ","وادي الشرفاء","الماين"
-    ]
+    "communes": ["Aïn Defla", "El Amra", "El Attaf", "Khemis Miliana", "Djelida", "Arib", "Bourached", "Bathia", "Tachta Zegagha", "Aïn Torki", "Djemaa Ouled Cheikh", "Oued Chorfa", "El Maine"]
   },
   {
     "code": "45",
-    "name": "النعامة",
+    "name": "Naâma",
     "region": "SUD",
-    "communes": [
-      "النعامة","عين الصفراء","مغرار","المشرية","البيض الصغير",
-      "جنين بورزق","تيوت","القصدير","عسلة","بني ونيف"
-    ]
+    "communes": ["Naâma", "Aïn Sefra", "Moghrar", "Mecheria", "El Biod", "Djénienne Bourezg", "Tiout", "El Kasdir", "Asla", "Beni Ounif"]
   },
   {
     "code": "46",
-    "name": "عين تموشنت",
+    "name": "Aïn Témouchent",
     "region": "OUEST",
-    "communes": [
-      "عين تموشنت","حمام بوحجار","المالح","شعبة اللحم",
-      "العامرية","تمزوغة","تارقة","ولهاصة","سيدي الصافي",
-      "ولهاصة البحرية","أولاد بوجمعة","بني صاف"
-    ]
+    "communes": ["Aïn Témouchent", "Hammam Bou Hadjar", "El Malah", "Chaabet El Ham", "Emir Abdelkader", "Témouchent", "Aghlal", "Oulhassa", "Sidi Safi", "Oulhassa Gheraba", "Ouled Boudjemâa", "Béni Saf"]
   },
   {
     "code": "47",
-    "name": "غرداية",
+    "name": "Ghardaïa",
     "region": "SUD",
-    "communes": [
-      "غرداية","بريان","متليلي","بنورة","العطف","المنصورة",
-      "القرارة","سبسب","ضواحي المنصورة","الدواودة"
-    ]
+    "communes": ["Ghardaïa", "Berriane", "Metlili", "Bounoura", "El Atteuf", "El Meniaa", "El Guerrara", "Sebseb", "Dhayet Bendhahoua", "Dhayet El Douaouda"]
   },
   {
     "code": "48",
-    "name": "غليزان",
+    "name": "Relizane",
     "region": "OUEST",
-    "communes": [
-      "غليزان","وادي رهيو","زمورة","جديوية","الحمادنة",
-      "عين طارق","اليوسفية","مازونة","القطارنة","بني درقن",
-      "الحاسي","سيدي خطاب","يلل"
-    ]
+    "communes": ["Relizane", "Oued Rhiou", "Zemmoura", "Djidioua", "Hamadna", "Aïn Tarek", "Yellel", "Mazouna", "El Guettar", "Beni Dergoun", "El Hassi", "Sidi Khettab", "Yellel"]
   },
   {
     "code": "49",
-    "name": "تيميمون",
+    "name": "Timimoun",
     "region": "SUD",
-    "communes": [
-      "تيميمون","أوقروت","شروين","دلدول","تالمين",
-      "تيلولين","أولاد سعيد","فيفري"
-    ]
+    "communes": ["Timimoun", "Ouakda", "Charouine", "Deldoul", "Tala", "Tilouline", "Ouled Saïd", "Fifi"]
   },
   {
     "code": "50",
-    "name": "برج باجي مختار",
+    "name": "Bordj Badji Mokhtar",
     "region": "SUD",
-    "communes": [
-      "برج باجي مختار","البرج","تيمياوين","تنركوك","فقارة الزاوية"
-    ]
+    "communes": ["Bordj Badji Mokhtar", "Timiaouine", "Tinerkouk"]
   },
   {
     "code": "51",
-    "name": "توقرت",
+    "name": "Touggourt",
     "region": "SUD",
-    "communes": [
-      "تقرت","الطيبات","تماسين","النزلة","الزاوية العابدية",
-      "المقرن","مقارين","سيدي سليمان"
-    ]
+    "communes": ["Touggourt", "Tebest", "Témacine", "Nezla", "Zaouia El Abidia", "Meggarine", "M'ghair", "Sidi Slimane"]
   },
   {
     "code": "52",
-    "name": "جانت",
+    "name": "Djanet",
     "region": "SUD",
-    "communes": [
-      "جانت","إهرير","تامغيدت","برج الحواس","وادي إيهرير"
-    ]
+    "communes": ["Djanet", "Ihérir", "Tamguidet", "Bordj El Haouas", "Oued Ihérir"]
   },
   {
     "code": "53",
-    "name": "المغير",
+    "name": "El M'Ghair",
     "region": "SUD",
-    "communes": [
-      "المغير","جامعة","سيدي عمران","مرارة","سيدي خليل",
-      "البعاج","الدبداب"
-    ]
+    "communes": ["El M'Ghair", "Djamaâ", "Sidi Amrane", "M'rara", "Sidi Khelil", "El Baaadj", "Debdeb"]
   },
   {
     "code": "54",
-    "name": "المنيعة",
+    "name": "El Meniaa",
     "region": "SUD",
-    "communes": [
-      "المنيعة","حاسي غانم","البرج","الحمادة","حاسي الفحل"
-    ]
+    "communes": ["El Meniaa", "Hassi Ghanem", "El Bordj", "El Hamada", "Hassi El Fehal"]
   },
   {
     "code": "55",
-    "name": "عين صالح",
+    "name": "In Salah",
     "region": "SUD",
-    "communes": [
-      "عين صالح","فقارة الزاوية","تالمين","تيفرت ن أوقروت"
-    ]
+    "communes": ["In Salah", "Foggaret Ezzouia", "Talmine", "Tifert n'Ouakda"]
   },
   {
     "code": "56",
-    "name": "عين قزام",
+    "name": "In Guezzam",
     "region": "SUD",
-    "communes": [
-      "عين قزام","تين زاوتين","تازروك"
-    ]
+    "communes": ["In Guezzam", "Tin Zaouatine", "Tazrouk"]
   },
   {
     "code": "57",
-    "name": "برج باجي مختار (موسع)",
+    "name": "Béni Abbès",
     "region": "SUD",
-    "communes": [
-      "برج باجي مختار","تيمياوين"
-    ]
+    "communes": ["Béni Abbès", "Tamtert", "Igli", "Kerzaz", "Ouata"]
   },
   {
     "code": "58",
-    "name": "تقرت الجنوبية",
+    "name": "Ouled Djellal",
     "region": "SUD",
-    "communes": [
-      "الطيبات","تماسين","مزيرعة","سيدي سليمان"
-    ]
+    "communes": ["Ouled Djellal", "Doucen", "Chaïba", "Sidi Khaled", "Besbes", "Ras El Miâad"]
   }
 ]

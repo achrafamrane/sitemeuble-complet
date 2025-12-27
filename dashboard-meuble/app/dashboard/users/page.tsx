@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo } from "react"
 import { useAppDispatch, useAppSelector } from "@/lib/hooks"
-import { fetchUsersPaginated, createUser, updateUser, deleteUser, setCurrentPage, setPageSize } from "@/lib/features/users/usersSlice"
+import { fetchUsersPaginated, searchUsersPaginated, createUser, updateUser, deleteUser, setCurrentPage, setPageSize } from "@/lib/features/users/usersSlice"
+import { User as UserType } from "@/lib/api/users"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,7 +34,7 @@ export default function UsersPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [userToDelete, setUserToDelete] = useState<number | null>(null)
-  const [editingUser, setEditingUser] = useState<any>(null)
+  const [editingUser, setEditingUser] = useState<UserType | null>(null)
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -57,13 +58,21 @@ export default function UsersPage() {
     return () => clearTimeout(timer)
   }, [searchQuery, dispatch])
   
-  // Fetch users with pagination
+  // Fetch users with pagination (with search if query exists)
   useEffect(() => {
-    dispatch(fetchUsersPaginated({ 
-      page: currentPage, 
-      size: pageSize 
-    }))
-  }, [dispatch, currentPage, pageSize])
+    if (debouncedSearchQuery) {
+      dispatch(searchUsersPaginated({ 
+        q: debouncedSearchQuery,
+        page: currentPage, 
+        size: pageSize 
+      }))
+    } else {
+      dispatch(fetchUsersPaginated({ 
+        page: currentPage, 
+        size: pageSize 
+      }))
+    }
+  }, [dispatch, currentPage, pageSize, debouncedSearchQuery])
   
   // Memoize statistics
   const statistics = useMemo(() => {
@@ -86,7 +95,7 @@ export default function UsersPage() {
     setIsDialogOpen(true)
   }
   
-  const handleEditUser = (user: any) => {
+  const handleEditUser = (user: UserType) => {
     setEditingUser(user)
     setFormData({
       username: user.username,
@@ -131,7 +140,7 @@ export default function UsersPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (editingUser) {
+    if (editingUser && editingUser.id) {
       // Update existing user
       dispatch(updateUser({ id: editingUser.id, userData: formData }))
         .unwrap()
@@ -426,7 +435,7 @@ export default function UsersPage() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      users.map((user) => (
+                      users.map((user: UserType) => (
                         <TableRow key={user.id}>
                           <TableCell className="font-medium">{user.username}</TableCell>
                           <TableCell>{user.email}</TableCell>

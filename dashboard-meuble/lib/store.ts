@@ -18,6 +18,7 @@ import clientServiceReducer from "./features/client-service/clientServiceSlice"
 import reviewsReducer from "./features/reviews/reviewsSlice"
 import dashboardReducer from "./features/dashboard/dashboardSlice"
 import notificationsReducer from "./features/notifications/notificationsSlice"
+import usersReducer from "./features/users/usersSlice"
 
 import wilayasReducer from "./features/wilayas/wilayasSlice"
 
@@ -42,6 +43,7 @@ export const store = configureStore({
     reviews: reviewsReducer,
     dashboard: dashboardReducer,
     notifications: notificationsReducer,
+    users: usersReducer,
     wilayas: wilayasReducer,
   },
 })

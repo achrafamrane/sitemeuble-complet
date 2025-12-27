@@ -71,4 +71,22 @@ public class UserService {
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmail(email);
     }
+    
+    // Search users
+    public List<AdminUser> searchUsers(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return userRepository.findAll();
+        }
+        return userRepository.findByUsernameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            query, query, query, query);
+    }
+    
+    // Search users with pagination
+    public Page<AdminUser> searchUsers(String query, Pageable pageable) {
+        if (query == null || query.trim().isEmpty()) {
+            return userRepository.findAll(pageable);
+        }
+        return userRepository.findByUsernameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            query, query, query, query, pageable);
+    }
 }

@@ -60,6 +60,37 @@ export async function getAllUsers(): Promise<User[]> {
   return apiClientGet<User[]>(`${API_CONFIG.ENDPOINTS.USERS}`)
 }
 
+// Search users with pagination
+export interface SearchUsersParams {
+  q: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+}
+
+export async function searchUsersPaginated(params: SearchUsersParams): Promise<UsersPageResponse> {
+  const queryParams = new URLSearchParams();
+  
+  queryParams.append('q', params.q);
+  queryParams.append('page', (params.page ?? 0).toString());
+  queryParams.append('size', (params.size ?? 10).toString());
+  
+  if (params.sortBy) {
+    const sortValue = params.sortDir ? `${params.sortBy},${params.sortDir}` : params.sortBy;
+    queryParams.append('sort', sortValue);
+  }
+
+  const endpoint = `${API_CONFIG.ENDPOINTS.USERS}/search?${queryParams.toString()}`;
+  return apiClientGet<UsersPageResponse>(endpoint);
+}
+
+// Search all users (without pagination)
+export async function searchAllUsers(query: string): Promise<User[]> {
+  const endpoint = `${API_CONFIG.ENDPOINTS.USERS}/search-all?q=${encodeURIComponent(query)}`;
+  return apiClientGet<User[]>(endpoint);
+}
+
 // Get user by ID
 export async function getUserById(id: number): Promise<User> {
   return apiClientGet<User>(`${API_CONFIG.ENDPOINTS.USERS}/${id}`)

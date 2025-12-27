@@ -18,6 +18,21 @@ export const fetchAllUsers = createAsyncThunk(
   }
 )
 
+export const searchUsersPaginated = createAsyncThunk(
+  'users/searchPaginated',
+  async (params: usersApi.SearchUsersParams, { rejectWithValue }) => {
+    try {
+      const response = await usersApi.searchUsersPaginated(params)
+      return response
+    } catch (error) {
+      if (error instanceof ApiError) {
+        return rejectWithValue(error.message)
+      }
+      return rejectWithValue('Failed to search users')
+    }
+  }
+)
+
 export const fetchUsersPaginated = createAsyncThunk(
   'users/fetchPaginated',
   async (params: usersApi.UsersQueryParams = {}, { rejectWithValue }) => {
@@ -138,6 +153,23 @@ const usersSlice = createSlice({
         state.pageSize = action.payload.size
       })
       .addCase(fetchUsersPaginated.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload as string
+      })
+      // Search users with pagination
+      .addCase(searchUsersPaginated.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(searchUsersPaginated.fulfilled, (state, action: PayloadAction<usersApi.UsersPageResponse>) => {
+        state.loading = false
+        state.items = action.payload.content
+        state.currentPage = action.payload.number
+        state.totalPages = action.payload.totalPages
+        state.totalElements = action.payload.totalElements
+        state.pageSize = action.payload.size
+      })
+      .addCase(searchUsersPaginated.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
       })

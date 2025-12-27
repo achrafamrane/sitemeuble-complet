@@ -1,24 +1,16 @@
 package com.amrane.site_backend.config;
 
 import com.amrane.site_backend.entity.*;
-import com.amrane.site_backend.dto.*;
 import com.amrane.site_backend.repository.AdminUserRepository;
-import com.amrane.site_backend.service.*;
-import com.amrane.site_backend.repository.DeliveryCompanyRepository;
-import com.amrane.site_backend.repository.ProductColorRepository;
 import com.amrane.site_backend.repository.WilayaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
+
 import java.util.List;
-import java.util.Optional;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.io.InputStream;
@@ -37,21 +29,37 @@ public class DataInitializer implements CommandLineRunner {
 
     @Autowired
     private ObjectMapper objectMapper;
+    
+    @Value("${APP_ADMIN_USERNAME}")
+    private String adminUsername;
+    
+    @Value("${APP_ADMIN_EMAIL}")
+    private String adminEmail;
+    
+    @Value("${APP_ADMIN_PASSWORD}")
+    private String adminPassword;
+    
+    @Value("${APP_ADMIN_FIRSTNAME}")
+    private String adminFirstName;
+    
+    @Value("${APP_ADMIN_LASTNAME}")
+    private String adminLastName;
+    
     @Override
     public void run(String... args) throws Exception {
         System.out.println("DataInitializer: Starting initialization...");
         
         // Create default admin user if not exists
-        if (adminUserRepository.findByUsername("admin").isEmpty()) {
+        if (adminUserRepository.findByUsername(adminUsername).isEmpty()) {
             AdminUser adminUser = new AdminUser();
-            adminUser.setUsername("admin");
-            adminUser.setEmail("admin@example.com");
-            adminUser.setPassword(passwordEncoder.encode("admin123"));
-            adminUser.setFirstName("Admin");
-            adminUser.setLastName("User");
+            adminUser.setUsername(adminUsername);
+            adminUser.setEmail(adminEmail);
+            adminUser.setPassword(passwordEncoder.encode(adminPassword));
+            adminUser.setFirstName(adminFirstName);
+            adminUser.setLastName(adminLastName);
             adminUser.setActive(true);
             adminUserRepository.save(adminUser);
-            System.out.println("Default admin user created: admin/admin123");
+            System.out.println("Default admin user created: " + adminUsername + "/" + adminPassword);
         }
 
         // Load Wilayas if not exists
@@ -70,5 +78,4 @@ public class DataInitializer implements CommandLineRunner {
                 e.printStackTrace();
             }
         }
-    }
-        }
+    }}

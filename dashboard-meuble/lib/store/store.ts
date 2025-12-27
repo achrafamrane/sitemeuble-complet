@@ -4,6 +4,7 @@ import productsReducer from "../features/products/productsSlice";
 import packsReducer from "../features/packs/packsSlice";
 import ordersReducer from "../features/orders/ordersSlice";
 import authReducer from "../features/auth/authSlice";
+import usersReducer from "../features/users/usersSlice";
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     packs: packsReducer,
     orders: ordersReducer,
     auth: authReducer,
+    users: usersReducer,
   },
 });
 

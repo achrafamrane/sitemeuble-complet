@@ -77,4 +77,23 @@ public class UserController {
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();
     }
+    
+    // Search users with pagination
+    @GetMapping("/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<AdminUser>> searchUsers(
+            @RequestParam String q,
+            Pageable pageable) {
+        Page<AdminUser> users = userService.searchUsers(q, pageable);
+        return ResponseEntity.ok(users);
+    }
+    
+    // Search users without pagination
+    @GetMapping("/search-all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<AdminUser>> searchAllUsers(
+            @RequestParam String q) {
+        List<AdminUser> users = userService.searchUsers(q);
+        return ResponseEntity.ok(users);
+    }
 }
