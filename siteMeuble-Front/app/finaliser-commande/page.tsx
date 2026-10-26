@@ -25,6 +25,7 @@ import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
 import useDeliveryPrice from "@/hooks/useDeliveryPrice"
 import { downloadOrdersPdf, openOrdersInNewTab } from "@/lib/utils"
+import { trackInitiateCheckout, trackPurchase } from "@/lib/pixel"
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -38,6 +39,24 @@ export default function CheckoutPage() {
   const [availableCommunes, setAvailableCommunes] = useState<string[]>([])
   const [orderSuccess, setOrderSuccess] = useState(false)
   const [redirectCountdown, setRedirectCountdown] = useState(1)
+
+  // Track InitiateCheckout when checkout page loads with items
+  const hasTrackedCheckout = React.useRef(false)
+  React.useEffect(() => {
+    if (items.length > 0 && !hasTrackedCheckout.current) {
+      hasTrackedCheckout.current = true
+      trackInitiateCheckout({
+        items: items.map((item) => ({
+          id: (item.type === "product" ? item.product?.id : item.pack?.id) || "",
+          name: (item.type === "product" ? item.product?.name : item.pack?.name) || "",
+          category: item.type === "product" ? item.product?.category : "Pack",
+          price: (item.type === "product" ? item.product?.price : item.pack?.packPrice) || 0,
+          quantity: item.quantity,
+        })),
+        total,
+      })
+    }
+  }, [items, total])
 
   // Get product IDs and pack IDs for delivery price calculation
   const productIds = items
@@ -135,6 +154,19 @@ export default function CheckoutPage() {
         }),
       ).unwrap()
 
+      // Track Purchase event for Meta and TikTok pixels
+      const orderTotal = total + (deliveryCost || 0)
+      trackPurchase({
+        orderId: (result as any)?.orderNumber || (result as any)?.id,
+        items: items.map((item) => ({
+          id: (item.type === "product" ? item.product?.id : item.pack?.id) || "",
+          name: (item.type === "product" ? item.product?.name : item.pack?.name) || "",
+          category: item.type === "product" ? item.product?.category : "Pack",
+          price: (item.type === "product" ? item.product?.price : item.pack?.packPrice) || 0,
+          quantity: item.quantity,
+        })),
+        total: orderTotal,
+      })
 
       dispatch(clearCart())
       setOrderSuccess(true)

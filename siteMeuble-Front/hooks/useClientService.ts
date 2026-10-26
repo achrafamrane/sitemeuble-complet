@@ -20,6 +20,9 @@ export interface ClientServiceData {
   youtubeUrl?: string;
   tiktokUrl?: string;
   websiteUrl?: string;
+  facebookPixelId?: string;
+  metaPixelId?: string;
+  tiktokPixelId?: string;
   active: boolean;
   createdAt: string;
   updatedAt: string;

@@ -23,6 +23,7 @@ import { addToCart } from "@/store/slices/cartSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { PACKS_COLORS, PACKS_TW_CLASSES } from "@/lib/packsColors"
+import { trackViewContent } from "@/lib/pixel"
 
 export default function PackDetailsPage() {
   const { t, i18n } = useTranslation()
@@ -67,9 +68,17 @@ export default function PackDetailsPage() {
     }
   }, [dispatch, allProducts.length])
 
-  // Debug logging for pack data
+  // Debug logging and Pixel ViewContent tracking for pack data
   useEffect(() => {
     if (pack) {
+      trackViewContent({
+        id: pack.id,
+        name: pack.name,
+        category: "Pack",
+        price: pack.packPrice,
+        adFacebookPixelId: pack.facebookPixelId,
+        adTiktokPixelId: pack.tiktokPixelId,
+      })
       console.log('Pack delivery company:', pack.deliveryCompany)
       console.log('Full pack data:', pack)
     }

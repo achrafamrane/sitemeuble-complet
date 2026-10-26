@@ -1,0 +1,212 @@
+import { ReviewsService } from './reviews.service';
+export declare class ReviewsController {
+    private readonly reviewsService;
+    constructor(reviewsService: ReviewsService);
+    createReview(data: any): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    getAllReviews(page?: string, size?: string): Promise<{
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        empty: boolean;
+    }>;
+    getPendingReviews(): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[]>;
+    getCustomerReviews(email: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[]>;
+    getProductReviews(productId: string, page?: string, size?: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[] | {
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        empty: boolean;
+    }>;
+    getProductReviewsPaged(productId: string, page?: string, size?: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[] | {
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        empty: boolean;
+    }>;
+    getProductReviewsByRating(productId: string, rating: string, page?: string, size?: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[] | {
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+    }>;
+    getProductReviewStatistics(productId: string): Promise<{
+        productId: number;
+        totalReviews: number;
+        averageRating: number;
+        ratingDistribution: Record<number, number>;
+    }>;
+    getReviewById(reviewId: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    approveReview(reviewId: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    rejectReview(reviewId: string): Promise<void>;
+    updateReview(reviewId: string, data: any): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    deleteReview(reviewId: string): Promise<void>;
+}

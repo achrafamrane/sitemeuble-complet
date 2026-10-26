@@ -18,10 +18,12 @@ import clientServiceReducer from "./features/client-service/clientServiceSlice"
 import reviewsReducer from "./features/reviews/reviewsSlice"
 import dashboardReducer from "./features/dashboard/dashboardSlice"
 import notificationsReducer from "./features/notifications/notificationsSlice"
+import usersReducer from "./features/users/usersSlice"
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
+    users: usersReducer,
     products: productsReducer,
     categories: categoriesReducer,
     colors: colorsReducer,

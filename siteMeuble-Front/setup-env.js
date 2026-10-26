@@ -14,6 +14,10 @@ NEXT_PUBLIC_COMPANY_WATERMARK=AMRANE MEUBLE
 # Delivery Configuration
 NEXT_PUBLIC_DELIVERY_MIN_DAYS=5
 NEXT_PUBLIC_DELIVERY_MAX_DAYS=15
+
+# Tracking & Analytics Pixels
+NEXT_PUBLIC_FACEBOOK_PIXEL_ID=
+NEXT_PUBLIC_TIKTOK_PIXEL_ID=
 `;
 
 const envPath = path.join(__dirname, '.env.local');

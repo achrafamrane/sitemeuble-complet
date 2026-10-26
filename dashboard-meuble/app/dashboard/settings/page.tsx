@@ -10,7 +10,17 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ModuleHeader } from "@/components/ui/modern-card"
 import { Separator } from "@/components/ui/separator"
-import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star, AlertCircle, X } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { moduleColors } from "@/lib/moduleColors"
 import { getHeroImages, uploadHeroImages, uploadHeroImage, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
@@ -38,6 +48,8 @@ export default function SettingsPage() {
   const [heroImageDeleting, setHeroImageDeleting] = useState<{ [key: number]: boolean }>({})
   const [selectedHeroFiles, setSelectedHeroFiles] = useState<File[]>([])
   const [heroPreviews, setHeroPreviews] = useState<string[]>([])
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [heroImageToDelete, setHeroImageToDelete] = useState<number | null>(null)
 
   useEffect(() => {
     dispatch(fetchActiveSettings())
@@ -155,11 +167,15 @@ export default function SettingsPage() {
     }
   }
 
-  const handleHeroDelete = async (id: number) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer cette image hero ?")) {
-      return
-    }
+  const handleHeroDelete = (id: number) => {
+    setHeroImageToDelete(id)
+    setIsDeleteDialogOpen(true)
+  }
 
+  const handleConfirmDeleteHeroImage = async () => {
+    if (!heroImageToDelete) return
+
+    const id = heroImageToDelete
     setHeroImageDeleting(prev => ({ ...prev, [id]: true }))
     try {
       await deleteHeroImage(id)
@@ -168,6 +184,8 @@ export default function SettingsPage() {
         title: "Image hero supprimée",
         description: "L'image hero a été supprimée avec succès.",
       })
+      setIsDeleteDialogOpen(false)
+      setHeroImageToDelete(null)
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -521,8 +539,21 @@ export default function SettingsPage() {
               {heroPreviews.length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
                   {heroPreviews.map((preview, index) => (
-                    <div key={index} className="relative aspect-video rounded-lg overflow-hidden border-2 border-slate-200 dark:border-slate-700">
+                    <div key={index} className="relative aspect-video rounded-lg overflow-hidden border-2 border-slate-200 dark:border-slate-700 group">
                       <img src={preview} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newFiles = selectedHeroFiles.filter((_, i) => i !== index)
+                          const newPreviews = heroPreviews.filter((_, i) => i !== index)
+                          setSelectedHeroFiles(newFiles)
+                          setHeroPreviews(newPreviews)
+                        }}
+                        className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow"
+                        title="Supprimer cette image"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -535,6 +566,47 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Hero Image Delete Confirmation Dialog */}
+      <AlertDialog 
+        open={isDeleteDialogOpen} 
+        onOpenChange={(open) => {
+          setIsDeleteDialogOpen(open)
+          if (!open) {
+            setHeroImageToDelete(null)
+          }
+        }}
+      >
+        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              Confirmer la suppression de l'image hero
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+              Cette action est irréversible. L'image hero sera définitivement supprimée et ne sera plus affichée sur la page d'accueil.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800"
+              onClick={() => {
+                setIsDeleteDialogOpen(false)
+                setHeroImageToDelete(null)
+              }}
+            >
+              Annuler
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDeleteHeroImage}
+              disabled={heroImageToDelete ? heroImageDeleting[heroImageToDelete] : false}
+              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+            >
+              {heroImageToDelete && heroImageDeleting[heroImageToDelete] ? "Suppression..." : "Supprimer"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

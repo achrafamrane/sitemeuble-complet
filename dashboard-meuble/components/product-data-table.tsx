@@ -144,19 +144,20 @@ export function ProductDataTable({
               >
                 <TableCell className="font-medium whitespace-nowrap py-4">
                   <div className="flex items-center gap-3">
-                    {product.image ? (
+                    {product.image && !product.image.includes('placeholder.svg') ? (
                       <div className="h-12 w-12 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 shadow-sm ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-blue-400 dark:group-hover:ring-blue-600 transition-all">
                         <img 
                           src={product.image} 
                           alt={product.name}
                           className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-200"
                           onError={(e) => {
-                            e.currentTarget.src = '/placeholder.svg?height=48&width=48'
+                            e.currentTarget.onerror = null
+                            e.currentTarget.src = '/placeholder.svg'
                           }}
                         />
                       </div>
                     ) : (
-                      <div className="h-12 w-12 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                      <div className="h-12 w-12 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-slate-700 flex-shrink-0">
                         <Package className="h-6 w-6 text-slate-400" />
                       </div>
                     )}

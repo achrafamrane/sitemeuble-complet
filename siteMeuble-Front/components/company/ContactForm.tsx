@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "sonner"
 import { API_CONFIG } from "@/lib/config"
+import { trackContact } from "@/lib/pixel"
 
 interface ContactFormData {
   name: string
@@ -142,6 +143,14 @@ export default function ContactForm({
 
       const result = await response.json()
       
+      // Track Contact event for Meta and TikTok pixels
+      trackContact({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || undefined,
+        subject: formData.subject.trim() || undefined,
+      })
+
       toast.success(t("contact.successToast"))
       setSubmitted(true)
 

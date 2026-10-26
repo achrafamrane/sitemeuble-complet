@@ -19,6 +19,9 @@ export interface Pack {
   promotionDiscount?: number
   promotionAmount?: number
   promotionalPrice?: number
+  // Ad Pixel fields
+  facebookPixelId?: string
+  tiktokPixelId?: string
 }
 
 interface PacksState {

@@ -37,6 +37,9 @@ export interface Product {
   promotionDiscount?: number
   promotionAmount?: number
   promotionalPrice?: number
+  // Ad Pixel fields
+  facebookPixelId?: string
+  tiktokPixelId?: string
 }
 
 interface ProductsState {

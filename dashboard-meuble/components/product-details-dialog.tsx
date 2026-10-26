@@ -59,14 +59,15 @@ export function ProductDetailsDialog({
           {/* Product Header */}
           <div className="flex flex-col md:flex-row gap-6">
             <div className="flex-shrink-0">
-              {product.image ? (
+              {product.image && !product.image.includes('placeholder.svg') ? (
                 <div className="h-32 w-32 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md">
                   <img 
                     src={product.image} 
                     alt={product.name}
                     className="h-full w-full object-cover"
                     onError={(e) => {
-                      e.currentTarget.src = '/placeholder.svg?height=128&width=128'
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src = '/placeholder.svg'
                     }}
                   />
                 </div>

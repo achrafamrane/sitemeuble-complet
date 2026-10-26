@@ -16,17 +16,7 @@ const nextConfig = {
   },
   // Disable React strict mode warnings overlay
   reactStrictMode: false,
-  // Transpile packages that use CommonJS
-  transpilePackages: ['sockjs-client', '@stomp/stompjs'],
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        net: false,
-        tls: false,
-        fs: false,
-      }
-    }
+  webpack: (config) => {
     // Handle CommonJS modules
     config.resolve.extensionAlias = {
       '.js': ['.ts', '.tsx', '.js', '.jsx'],

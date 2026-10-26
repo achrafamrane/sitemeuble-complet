@@ -236,7 +236,7 @@ export default function ProductsPage() {
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const primaryImageUrl = uploadedImages.length > 0 ? uploadedImages[0] : (formData.image || "/placeholder.svg?height=200&width=200")
+    const primaryImageUrl = uploadedImages.length > 0 ? uploadedImages[0] : (formData.image || "")
     
     const featuresArray = formData.features ? formData.features.split('\n').filter(f => f.trim()) : []
 
@@ -247,8 +247,8 @@ export default function ProductsPage() {
       price: Number.parseFloat(formData.price),
       discountPrice: formData.discountPrice ? Number.parseFloat(formData.discountPrice) : null,
       originalPrice: formData.originalPrice ? Number.parseFloat(formData.originalPrice) : null,
-      image: primaryImageUrl,
-      images: uploadedImages.length > 0 ? uploadedImages : [primaryImageUrl],
+      image: primaryImageUrl || null,
+      images: uploadedImages.length > 0 ? uploadedImages : (primaryImageUrl ? [primaryImageUrl] : []),
       inStock: formData.inStock,
       featured: formData.featured,
       rating: formData.rating ? Number.parseFloat(formData.rating) : 0,

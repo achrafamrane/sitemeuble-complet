@@ -7,6 +7,7 @@ import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import { Toaster } from "sonner"
 import { COMPANY_CONFIG } from "@/lib/config"
+import PixelProvider from "@/components/analytics/PixelProvider"
 
 const roboto = Roboto({
   weight: ["300", "400", "500", "700"],
@@ -110,6 +111,7 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body className={`${roboto.className} font-roboto`}>
+        <PixelProvider />
         <Providers>
           <div className="min-h-screen flex flex-col bg-white">
             <Header />

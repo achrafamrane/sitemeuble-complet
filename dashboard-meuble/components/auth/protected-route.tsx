@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader2 } from "lucide-react";
@@ -8,16 +8,21 @@ import { Loader2 } from "lucide-react";
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, loading } = useAuth();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // If not authenticated and not loading, redirect to login
-    if (!isAuthenticated && !loading) {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    // If not authenticated and not loading after mount, redirect to login
+    if (mounted && !isAuthenticated && !loading) {
       router.push("/login");
     }
-  }, [isAuthenticated, loading, router]);
+  }, [mounted, isAuthenticated, loading, router]);
 
-  // Show loading spinner while checking auth status
-  if (loading || (!isAuthenticated && typeof window !== "undefined")) {
+  // Show loading spinner while mounting or checking auth status
+  if (!mounted || loading || !isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -26,10 +31,5 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   // If authenticated, render children
-  if (isAuthenticated) {
-    return <>{children}</>;
-  }
-
-  // This should never be reached, but just in case
-  return null;
+  return <>{children}</>;
 }

@@ -9,8 +9,8 @@ interface ModernCardProps {
   value: string | number
   icon?: LucideIcon
   trend?: {
-    value: number
-    isPositive: boolean
+    value?: number | null
+    isPositive?: boolean
   }
   gradient?: string
   className?: string
@@ -89,7 +89,7 @@ export function ModernCard({
             </div>
           )}
         </div>
-        {trend && (
+        {trend && trend.value !== undefined && trend.value !== null && !isNaN(Number(trend.value)) && (
           <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
             <div className={cn(
               "flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold",
@@ -99,7 +99,7 @@ export function ModernCard({
                 : "bg-red-50/80 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200/50 dark:border-red-800/30"
             )}>
               <span className="text-xs font-bold">{trend.isPositive ? "↑" : "↓"}</span>
-              <span>{trend.value.toFixed(1)}%</span>
+              <span>{Number(trend.value).toFixed(1)}%</span>
             </div>
             <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
               {title.includes("Année") ? "vs année dernière" : title.includes("Mois") ? "vs mois dernier" : "vs mois dernier"}

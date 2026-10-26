@@ -24,6 +24,7 @@ import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
 import useDeliveryPrice from "@/hooks/useDeliveryPrice"
 import { downloadOrdersPdf, openOrdersInNewTab } from "@/lib/utils"
+import { trackInitiateCheckout, trackPurchase } from "@/lib/pixel"
 
 function OrderFormContent() {
   const { t, i18n } = useTranslation()
@@ -53,6 +54,28 @@ function OrderFormContent() {
   const product = productId ? products.find((p) => p.id === productId) : null
   const pack = packId ? packs.find((p) => p.id === packId) : null
   const item = product || pack
+
+  // Track InitiateCheckout when item is loaded
+  const hasTrackedCheckout = React.useRef(false)
+  React.useEffect(() => {
+    if (item && !hasTrackedCheckout.current) {
+      hasTrackedCheckout.current = true
+      const price = getItemPrice(item)
+      const qty = parseInt(quantity || "1")
+      trackInitiateCheckout({
+        items: [
+          {
+            id: item.id,
+            name: item.name,
+            category: "category" in item ? (item as any).category : "Pack",
+            price: price,
+            quantity: qty,
+          },
+        ],
+        total: price * qty,
+      })
+    }
+  }, [item, quantity])
 
   // Get product/pack IDs for delivery price calculation
   const productIds = product ? [parseInt(product.id)] : []
@@ -217,6 +240,24 @@ function OrderFormContent() {
       }
 
       const result = await response.json()
+
+      // Track Purchase event for Meta and TikTok pixels
+      const price = getItemPrice(item)
+      const qty = parseInt(quantity || "1")
+      const orderTotal = (orderData.totalPrice || price * qty) + (deliveryCost || 0)
+      trackPurchase({
+        orderId: result?.orderNumber || result?.id,
+        items: [
+          {
+            id: item.id,
+            name: item.name,
+            category: "category" in item ? (item as any).category : "Pack",
+            price: price,
+            quantity: qty,
+          },
+        ],
+        total: orderTotal,
+      })
 
       setOrderSuccess(true)
       toast.success(t("orderForm.orderSuccess"))

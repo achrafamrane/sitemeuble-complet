@@ -51,14 +51,15 @@ export function ProductCard({
             </CardDescription>
           </div>
           <div className="ml-2 flex-shrink-0">
-            {product.image ? (
+            {product.image && !product.image.includes('placeholder.svg') ? (
               <div className="h-12 w-12 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 shadow-sm ring-1 ring-slate-200 dark:ring-slate-700">
                 <img 
                   src={product.image} 
                   alt={product.name}
                   className="h-full w-full object-cover"
                   onError={(e) => {
-                    e.currentTarget.src = '/placeholder.svg?height=48&width=48'
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = '/placeholder.svg'
                   }}
                 />
               </div>

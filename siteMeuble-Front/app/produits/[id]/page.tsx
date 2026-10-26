@@ -22,6 +22,7 @@ import { fetchPromotions } from "@/store/slices/promotionsSlice"
 import type { Promotion } from "@/store/slices/promotionsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
+import { trackViewContent } from "@/lib/pixel"
 
 export default function ProductDetailsPage() {
   const { t } = useTranslation()
@@ -39,9 +40,18 @@ export default function ProductDetailsPage() {
   const promotionId = searchParams.get('promotionId')
   const selectedPromotion = promotionId ? promotions.find(p => p.id === promotionId || p.id.toString() === promotionId) : null
   
-  // Debug logging for product data including promotions
+  // Debug logging and Pixel ViewContent tracking for product data including promotions
   useEffect(() => {
     if (product) {
+      trackViewContent({
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        price: product.hasPromotion && product.promotionalPrice ? product.promotionalPrice : product.price,
+        adFacebookPixelId: product.facebookPixelId,
+        adTiktokPixelId: product.tiktokPixelId,
+      })
+
       console.group('🔍 Product Debug Information')
       console.log('Product ID:', product.id)
       console.log('Product Name:', product.name)

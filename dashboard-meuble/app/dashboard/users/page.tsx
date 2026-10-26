@@ -20,14 +20,14 @@ import { moduleColors } from "@/lib/moduleColors"
 export default function UsersPage() {
   const dispatch = useAppDispatch()
   const { 
-    items: users, 
-    loading, 
-    error,
-    currentPage,
-    totalPages,
-    totalElements,
-    pageSize
-  } = useAppSelector((state) => state.users)
+    items: users = [], 
+    loading = false, 
+    error = null,
+    currentPage = 0,
+    totalPages = 0,
+    totalElements = 0,
+    pageSize = 10
+  } = useAppSelector((state) => state.users || {})
   const { toast } = useToast()
   
   const [isDialogOpen, setIsDialogOpen] = useState(false)

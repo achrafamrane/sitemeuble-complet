@@ -60,30 +60,30 @@ export default function DashboardPage() {
   const totalProducts = useMemo(() => statistics?.productsStatistics?.totalProducts ?? 0, [statistics?.productsStatistics?.totalProducts])
   const activeProducts = useMemo(() => statistics?.productsStatistics?.activeProducts ?? 0, [statistics?.productsStatistics?.activeProducts])
   const productsTrend = useMemo(() => statistics?.productsStatistics ? {
-    value: statistics.productsStatistics.trendPercentage,
-    isPositive: statistics.productsStatistics.isPositive
+    value: statistics.productsStatistics.trendPercentage ?? 0,
+    isPositive: statistics.productsStatistics.isPositive ?? true
   } : { value: 0, isPositive: true }, [statistics?.productsStatistics])
   const totalCategories = useMemo(() => categories.filter((c) => c.active).length, [categories])
 
   const totalOrdersToday = useMemo(() => statistics?.todayStatistics?.ordersCount ?? 0, [statistics?.todayStatistics?.ordersCount])
   const revenueToday = useMemo(() => statistics?.todayStatistics?.revenue ?? 0, [statistics?.todayStatistics?.revenue])
   const todayOrdersTrend = useMemo(() => statistics?.todayStatistics ? {
-    value: statistics.todayStatistics.trendPercentage,
-    isPositive: statistics.todayStatistics.isPositive
+    value: statistics.todayStatistics.trendPercentage ?? 0,
+    isPositive: statistics.todayStatistics.isPositive ?? true
   } : { value: 0, isPositive: true }, [statistics?.todayStatistics])
 
   const confirmedOrdersMonth = useMemo(() => statistics?.monthStatistics?.ordersCount ?? 0, [statistics?.monthStatistics?.ordersCount])
   const revenueMonth = useMemo(() => statistics?.monthStatistics?.revenue ?? 0, [statistics?.monthStatistics?.revenue])
   const monthRevenueTrend = useMemo(() => statistics?.monthStatistics ? {
-    value: statistics.monthStatistics.trendPercentage,
-    isPositive: statistics.monthStatistics.isPositive
+    value: statistics.monthStatistics.trendPercentage ?? 0,
+    isPositive: statistics.monthStatistics.isPositive ?? true
   } : { value: 0, isPositive: true }, [statistics?.monthStatistics])
 
   const confirmedOrdersYear = useMemo(() => statistics?.yearStatistics?.ordersCount ?? 0, [statistics?.yearStatistics?.ordersCount])
   const revenueYear = useMemo(() => statistics?.yearStatistics?.revenue ?? 0, [statistics?.yearStatistics?.revenue])
   const yearRevenueTrend = useMemo(() => statistics?.yearStatistics ? {
-    value: statistics.yearStatistics.trendPercentage,
-    isPositive: statistics.yearStatistics.isPositive
+    value: statistics.yearStatistics.trendPercentage ?? 0,
+    isPositive: statistics.yearStatistics.isPositive ?? true
   } : { value: 0, isPositive: true }, [statistics?.yearStatistics])
 
   // Memoize sales by month to prevent recalculation

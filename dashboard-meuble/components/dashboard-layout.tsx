@@ -114,9 +114,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   useOrderNotifications()
   useBrowserNotifications()
   
+  const [mounted, setMounted] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [notificationPanelOpen, setNotificationPanelOpen] = useState(false)
+  
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   
   // Fetch active client service on mount
   useEffect(() => {
@@ -292,8 +297,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 onClick={toggleTheme}
                 className="relative"
+                suppressHydrationWarning
               >
-                {themeMode === "dark" ? (
+                {mounted && themeMode === "dark" ? (
                   <Sun className="h-5 w-5" />
                 ) : (
                   <Moon className="h-5 w-5" />
@@ -368,7 +374,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                             {notification.message}
                           </p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1" suppressHydrationWarning>
                             {new Date(notification.createdAt).toLocaleString('fr-FR')}
                           </p>
                         </DropdownMenuItem>

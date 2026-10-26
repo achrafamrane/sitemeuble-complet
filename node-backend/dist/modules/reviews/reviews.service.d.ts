@@ -1,0 +1,191 @@
+import { PrismaService } from '../../prisma/prisma.service';
+export declare class ReviewsService {
+    private readonly prisma;
+    constructor(prisma: PrismaService);
+    toReviewDTO(r: any): {
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    };
+    createReview(data: any): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    getProductReviews(productId: string | number | bigint, page?: number, size?: number): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[] | {
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        empty: boolean;
+    }>;
+    getProductReviewsByRating(productId: string | number | bigint, rating: number, page?: number, size?: number): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[] | {
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+    }>;
+    getAllReviews(page?: number, size?: number): Promise<{
+        content: {
+            id: number;
+            productId: number;
+            productName: any;
+            customerName: any;
+            customerEmail: any;
+            rating: any;
+            comment: any;
+            verified: any;
+            approved: any;
+            createdAt: any;
+            updatedAt: any;
+        }[];
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        empty: boolean;
+    }>;
+    getPendingReviews(): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[]>;
+    getReviewById(id: string | number | bigint): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    updateReview(id: string | number | bigint, data: any): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    getCustomerReviews(email: string): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }[]>;
+    approveReview(id: string | number | bigint): Promise<{
+        id: number;
+        productId: number;
+        productName: any;
+        customerName: any;
+        customerEmail: any;
+        rating: any;
+        comment: any;
+        verified: any;
+        approved: any;
+        createdAt: any;
+        updatedAt: any;
+    }>;
+    rejectReview(id: string | number | bigint): Promise<void>;
+    deleteReview(id: string | number | bigint): Promise<void>;
+    getProductReviewStatistics(productId: string | number | bigint): Promise<{
+        productId: number;
+        totalReviews: number;
+        averageRating: number;
+        ratingDistribution: Record<number, number>;
+    }>;
+}

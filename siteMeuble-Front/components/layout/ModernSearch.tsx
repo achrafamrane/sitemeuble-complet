@@ -14,6 +14,7 @@ import { setFilters } from "@/store/slices/productsSlice"
 import type { RootState, AppDispatch } from "@/store/store"
 import type { Product } from "@/store/slices/productsSlice"
 import { cn } from "@/lib/utils"
+import { trackSearch } from "@/lib/pixel"
 
 interface ModernSearchProps {
   isMobile?: boolean
@@ -112,6 +113,7 @@ export default function ModernSearch({ isMobile = false, onClose }: ModernSearch
     const searchValue = term || searchTerm.trim()
     if (!searchValue) return
 
+    trackSearch(searchValue)
     setIsLoading(true)
     addToHistory(searchValue)
     dispatch(setFilters({ search: searchValue }))

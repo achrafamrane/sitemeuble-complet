@@ -27,3 +27,9 @@ export const API_CONFIG = {
   }
 } as const;
 
+// Pixel & Analytics Configuration
+export const PIXEL_CONFIG = {
+  facebookPixelId: process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID || '',
+  tiktokPixelId: process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID || '',
+} as const;
+

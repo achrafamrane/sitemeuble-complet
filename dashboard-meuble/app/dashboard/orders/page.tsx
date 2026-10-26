@@ -728,14 +728,15 @@ export default function OrdersPage() {
                     return (
                       <div key={index} className="p-4 flex items-start gap-4 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors rounded-lg">
                         {/* Product/Pack Image */}
-                        {itemImage ? (
+                        {itemImage && !itemImage.includes('placeholder.svg') ? (
                           <div className="w-20 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md hover:shadow-lg transition-shadow group">
                             <img 
                               src={itemImage} 
                               alt={itemName}
                               className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-200"
                               onError={(e) => {
-                                e.currentTarget.src = '/placeholder.svg?height=80&width=80'
+                                e.currentTarget.onerror = null
+                                e.currentTarget.src = '/placeholder.svg'
                               }}
                             />
                           </div>

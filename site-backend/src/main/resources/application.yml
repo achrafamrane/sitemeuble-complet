@@ -7,9 +7,9 @@ spring:
   
   # Database configuration
   datasource:
-    url: jdbc:postgresql://localhost:5432/sitemeuble_db
+    url: jdbc:postgresql://localhost:5433/postgres
     username: postgres
-    password: password
+    password: admin
     driver-class-name: org.postgresql.Driver
   
   # JPA/Hibernate configuration

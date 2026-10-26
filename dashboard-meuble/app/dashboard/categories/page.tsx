@@ -242,7 +242,7 @@ export default function CategoriesPage() {
       const categoryData = {
         name: formData.name,
         description: formData.description,
-        image: imageUrl || (editingCategory ? "" : "/placeholder.svg?height=200&width=200"),
+        image: imageUrl || "",
         icon: iconUrl || "",
         slug: formData.slug || generateSlug(formData.name),
         active: formData.active,
