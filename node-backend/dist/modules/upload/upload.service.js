@@ -43,17 +43,36 @@ let UploadService = class UploadService {
         };
     }
     deleteFile(filePath) {
+        if (!filePath || typeof filePath !== 'string') {
+            return { message: 'No file path provided' };
+        }
+        if (filePath.includes('placeholder') || filePath.startsWith('data:')) {
+            return { message: 'Ignored placeholder or data URI' };
+        }
         let cleanPath = filePath;
-        if (cleanPath.startsWith('http')) {
-            const idx = cleanPath.indexOf('/uploads');
-            if (idx !== -1) {
-                cleanPath = cleanPath.substring(idx + '/uploads'.length);
+        const uploadsIdx = cleanPath.indexOf('/uploads/');
+        if (uploadsIdx !== -1) {
+            cleanPath = cleanPath.substring(uploadsIdx + '/uploads/'.length);
+        }
+        else if (cleanPath.startsWith('uploads/')) {
+            cleanPath = cleanPath.substring('uploads/'.length);
+        }
+        else if (cleanPath.startsWith('/uploads/')) {
+            cleanPath = cleanPath.substring('/uploads/'.length);
+        }
+        else if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
+            return { message: 'External URL not on local server' };
+        }
+        cleanPath = cleanPath.replace(/^\/+/, '');
+        const fullPath = path.resolve(this.uploadDir, cleanPath);
+        try {
+            if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+                fs.unlinkSync(fullPath);
+                return { message: 'File deleted successfully', path: fullPath };
             }
         }
-        const fullPath = path.resolve(this.uploadDir, cleanPath.replace(/^\//, ''));
-        if (fs.existsSync(fullPath)) {
-            fs.unlinkSync(fullPath);
-            return { message: 'File deleted successfully' };
+        catch (err) {
+            console.error(`Error deleting file at ${fullPath}:`, err);
         }
         return { message: 'File not found on disk, no action taken' };
     }

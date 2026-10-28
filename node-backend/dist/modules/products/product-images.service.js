@@ -12,9 +12,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProductImagesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../prisma/prisma.service");
+const upload_service_1 = require("../upload/upload.service");
 let ProductImagesService = class ProductImagesService {
-    constructor(prisma) {
+    constructor(prisma, uploadService) {
         this.prisma = prisma;
+        this.uploadService = uploadService;
     }
     async getAll() {
         return this.prisma.productImage.findMany();
@@ -93,15 +95,36 @@ let ProductImagesService = class ProductImagesService {
         return updated;
     }
     async delete(id) {
-        await this.getById(id);
+        const img = await this.getById(id);
         await this.prisma.productImage.delete({
             where: { id: BigInt(id) },
         });
+        if (img && img.imageUrl) {
+            try {
+                this.uploadService.deleteFile(img.imageUrl);
+            }
+            catch (err) {
+                console.error(`Failed to delete image file ${img.imageUrl}:`, err);
+            }
+        }
     }
     async deleteByProductId(productId) {
+        const images = await this.prisma.productImage.findMany({
+            where: { productId: BigInt(productId) },
+        });
         await this.prisma.productImage.deleteMany({
             where: { productId: BigInt(productId) },
         });
+        for (const img of images) {
+            if (img.imageUrl) {
+                try {
+                    this.uploadService.deleteFile(img.imageUrl);
+                }
+                catch (err) {
+                    console.error(`Failed to delete image file ${img.imageUrl}:`, err);
+                }
+            }
+        }
     }
     async countByProductId(productId) {
         return this.prisma.productImage.count({
@@ -275,6 +298,7 @@ let ProductImagesService = class ProductImagesService {
 exports.ProductImagesService = ProductImagesService;
 exports.ProductImagesService = ProductImagesService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        upload_service_1.UploadService])
 ], ProductImagesService);
 //# sourceMappingURL=product-images.service.js.map

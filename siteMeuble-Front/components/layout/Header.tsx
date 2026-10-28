@@ -14,6 +14,7 @@ import LanguageSwitcher from "@/components/ui/LanguageSwitcher"
 import { useClientService } from "@/hooks/useClientService"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import ModernSearch from "@/components/layout/ModernSearch"
+import { COMPANY_CONFIG } from "@/lib/config"
 
 export default function Header() {
   const { t, i18n } = useTranslation()
@@ -88,43 +89,60 @@ export default function Header() {
       >
         <div className="w-full px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
           <div className="flex justify-between items-center h-20 lg:h-24">
-            {/* Logo */}
+            {/* Logo & Company Name */}
             <Link 
               href="/" 
-              className={`flex items-center group ${isRTL ? "space-x-reverse space-x-3" : "space-x-3"}`}
+              className={`flex items-center shrink-0 group ${isRTL ? "space-x-reverse space-x-3.5" : "space-x-3.5"}`}
             >
               <motion.div
-                whileHover={{ scale: 1.05, rotate: 5 }}
-                whileTap={{ scale: 0.95 }}
-                className="relative"
+                whileHover={{ scale: 1.04, rotate: 2 }}
+                whileTap={{ scale: 0.96 }}
+                className="relative shrink-0"
               >
                 {mounted && clientService?.logoUrl ? (
-                  <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl overflow-hidden shadow-xl ring-2 ring-yellow-200/50 group-hover:ring-yellow-400/70 transition-all duration-300">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl overflow-hidden shadow-lg shadow-yellow-500/10 ring-2 ring-yellow-300/70 group-hover:ring-yellow-500 group-hover:shadow-xl group-hover:shadow-yellow-500/20 transition-all duration-300 bg-white p-1">
                     <img 
                       src={clientService.logoUrl} 
-                      alt={clientService.logoAltText || clientService.companyName}
-                      className="w-full h-full object-cover"
+                      alt={clientService.logoAltText || clientService.companyName || COMPANY_CONFIG.name}
+                      className="w-full h-full object-contain rounded-xl"
                     />
                   </div>
                 ) : (
-                  <div className="w-14 h-14 lg:w-16 lg:h-16 bg-gradient-to-br from-yellow-400 via-yellow-500 to-amber-600 rounded-2xl flex items-center justify-center shadow-xl ring-2 ring-yellow-200/50 group-hover:ring-yellow-400/70 transition-all duration-300">
-                    <span className="text-white font-bold text-xl lg:text-2xl">AM</span>
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-gradient-to-br from-yellow-400 via-amber-500 to-amber-600 rounded-2xl flex items-center justify-center shadow-lg shadow-yellow-500/15 ring-2 ring-yellow-300/70 group-hover:ring-yellow-400 group-hover:shadow-xl transition-all duration-300">
+                    <span className="text-white font-playfair font-bold text-xl sm:text-2xl lg:text-3xl drop-shadow">AM</span>
                   </div>
                 )}
                 <motion.div
-                  className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                  animate={{ scale: [1, 1.2, 1] }}
+                  className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-yellow-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-sm shadow-yellow-400/80"
+                  animate={{ scale: [1, 1.25, 1] }}
                   transition={{ duration: 2, repeat: Infinity }}
                 />
               </motion.div>
-              {mounted && clientService?.companyName && (
-                <div className="hidden sm:block">
-                  <span className="text-xl lg:text-xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent group-hover:from-yellow-600 group-hover:to-amber-600 transition-all duration-300 pr-5">
-                    {clientService.companyName}
-                  </span>
-                 
-                </div>
-              )}
+              {(() => {
+                const name = (clientService?.companyName || COMPANY_CONFIG.name || "").trim()
+                const parts = name.split(/\s+/)
+                const firstWord = parts[0]
+                const restWords = parts.slice(1).join(" ")
+
+                return (
+                  <div className="flex items-center whitespace-nowrap select-none pl-0.5">
+                    {restWords ? (
+                      <span className="font-playfair text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight leading-none flex items-center">
+                        <span className="text-gray-950 group-hover:text-amber-950 transition-colors duration-300">
+                          {firstWord}
+                        </span>
+                        <span className={`${isRTL ? "mr-2.5" : "ml-2.5"} bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 bg-clip-text text-transparent font-medium group-hover:from-amber-500 group-hover:via-yellow-500 group-hover:to-amber-600 transition-all duration-300`}>
+                          {restWords}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="font-playfair text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight leading-none text-gray-950 group-hover:text-amber-700 transition-colors duration-300">
+                        {name}
+                      </span>
+                    )}
+                  </div>
+                )
+              })()}
             </Link>
 
             {/* Desktop Navigation */}

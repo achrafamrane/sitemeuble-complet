@@ -8,6 +8,7 @@ import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 export interface ClientServiceDTO {
   id?: number
   companyName: string
+  subtitle?: string
   address: string
   phone: string
   email: string

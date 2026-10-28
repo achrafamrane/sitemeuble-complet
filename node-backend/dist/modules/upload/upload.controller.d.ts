@@ -46,5 +46,9 @@ export declare class UploadController {
     }[];
     deleteFile(filePath?: string, bodyPath?: string): {
         message: string;
+        path?: undefined;
+    } | {
+        message: string;
+        path: string;
     };
 }

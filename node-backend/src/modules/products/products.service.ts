@@ -1,9 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
+  ) {}
 
   toProductDTO(product: any) {
     if (!product) return null;
@@ -240,49 +244,128 @@ export class ProductsService {
   async createProduct(data: any) {
     let categoryId = data.categoryId;
     if (!categoryId && data.category) {
-      const cat = await this.prisma.category.findFirst({
-        where: { OR: [{ slug: data.category }, { name: data.category }] },
-      });
-      if (cat) categoryId = cat.id;
+      if (typeof data.category === 'object' && data.category?.id) {
+        categoryId = data.category.id;
+      } else if (!isNaN(Number(data.category)) && String(data.category).trim() !== '') {
+        categoryId = Number(data.category);
+      } else {
+        const cat = await this.prisma.category.findFirst({
+          where: { OR: [{ slug: String(data.category) }, { name: String(data.category) }] },
+        });
+        if (cat) categoryId = cat.id;
+      }
     }
 
-    const features = Array.isArray(data.features) ? data.features.join(', ') : data.features;
+    if (!categoryId) {
+      const firstCat = await this.prisma.category.findFirst();
+      if (firstCat) {
+        categoryId = firstCat.id;
+      } else {
+        throw new BadRequestException('Category is required and no categories exist in database');
+      }
+    }
+
+    const categoryExists = await this.prisma.category.findUnique({
+      where: { id: BigInt(categoryId) },
+    });
+    if (!categoryExists) {
+      throw new BadRequestException(`Category with ID ${categoryId} not found`);
+    }
+
+    let deliveryCompanyConnect: any = undefined;
+    if (data.deliveryCompanyId) {
+      const dc = await this.prisma.deliveryCompany.findUnique({
+        where: { id: BigInt(data.deliveryCompanyId) },
+      });
+      if (dc) {
+        deliveryCompanyConnect = { connect: { id: dc.id } };
+      }
+    }
+
+    let mainImage = data.image;
+    if (!mainImage && Array.isArray(data.images) && data.images.length > 0) {
+      mainImage = typeof data.images[0] === 'string' ? data.images[0] : data.images[0]?.imageUrl;
+    }
+    if (!mainImage || typeof mainImage !== 'string' || mainImage.trim() === '') {
+      mainImage = '/placeholder.svg';
+    }
+
+    const features = Array.isArray(data.features) ? data.features.join(', ') : (data.features || null);
+    const price = data.price !== undefined && data.price !== null && data.price !== '' ? Number(data.price) : 0;
+    const discountPrice =
+      data.discountPrice !== undefined && data.discountPrice !== null && data.discountPrice !== ''
+        ? Number(data.discountPrice)
+        : null;
+    const originalPrice =
+      data.originalPrice !== undefined && data.originalPrice !== null && data.originalPrice !== ''
+        ? Number(data.originalPrice)
+        : null;
 
     const product = await this.prisma.product.create({
       data: {
-        name: data.name,
-        description: data.description,
-        price: data.price,
-        discountPrice: data.discountPrice,
-        originalPrice: data.originalPrice,
-        image: data.image,
-        inStock: data.inStock !== undefined ? data.inStock : true,
-        featured: data.featured !== undefined ? data.featured : false,
-        specifications: data.specifications,
+        name: data.name || 'Produit sans nom',
+        description: data.description || '',
+        price,
+        discountPrice,
+        originalPrice,
+        image: mainImage,
+        inStock: data.inStock !== undefined ? Boolean(data.inStock) : true,
+        featured: data.featured !== undefined ? Boolean(data.featured) : false,
+        specifications: data.specifications || null,
         features,
-        dimensions: data.dimensions,
-        material: data.material,
-        doorsDrawers: data.doorsDrawers,
-        wardrobeType: data.wardrobeType,
-        additionalOptions: data.additionalOptions,
-        style: data.style,
-        storage: data.storage,
-        idealUse: data.idealUse,
+        dimensions: data.dimensions || null,
+        material: data.material || null,
+        doorsDrawers: data.doorsDrawers || null,
+        wardrobeType: data.wardrobeType || null,
+        additionalOptions: data.additionalOptions || null,
+        style: data.style || null,
+        storage: data.storage || null,
+        idealUse: data.idealUse || null,
         conditionPaiement: data.conditionPaiement || 'APRES_LIVRAISON',
-        active: data.active !== undefined ? data.active : true,
-        categoryId: BigInt(categoryId),
-        deliveryCompanyId: data.deliveryCompanyId ? BigInt(data.deliveryCompanyId) : null,
+        active: data.active !== undefined ? Boolean(data.active) : true,
+        category: {
+          connect: { id: BigInt(categoryId) },
+        },
+        ...(deliveryCompanyConnect ? { deliveryCompany: deliveryCompanyConnect } : {}),
       },
       include: { category: true, deliveryCompany: true, images: true, availableColors: true },
     });
 
+    // If additional images were provided in data.images, save them
+    if (Array.isArray(data.images) && data.images.length > 0) {
+      for (let i = 0; i < data.images.length; i++) {
+        const imgItem = data.images[i];
+        const url = typeof imgItem === 'string' ? imgItem : imgItem?.imageUrl;
+        if (url && typeof url === 'string' && url.trim() !== '') {
+          await this.prisma.productImage
+            .create({
+              data: {
+                productId: product.id,
+                imageUrl: url,
+                isPrimary: i === 0,
+                sortOrder: i,
+              },
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
     // Update category product count
-    await this.prisma.category.update({
-      where: { id: BigInt(categoryId) },
-      data: { productCount: { increment: 1 } },
+    await this.prisma.category
+      .update({
+        where: { id: BigInt(categoryId) },
+        data: { productCount: { increment: 1 } },
+      })
+      .catch(() => {});
+
+    // Re-fetch product to include any newly created images
+    const createdProduct = await this.prisma.product.findUnique({
+      where: { id: product.id },
+      include: { category: true, deliveryCompany: true, images: true, availableColors: true },
     });
 
-    return this.toProductDTO(product);
+    return this.toProductDTO(createdProduct || product);
   }
 
   async updateProduct(id: string | number | bigint, data: any) {
@@ -290,13 +373,19 @@ export class ProductsService {
 
     const updateData: any = {};
     if (data.name !== undefined) updateData.name = data.name;
-    if (data.description !== undefined) updateData.description = data.description;
-    if (data.price !== undefined) updateData.price = data.price;
-    if (data.discountPrice !== undefined) updateData.discountPrice = data.discountPrice;
-    if (data.originalPrice !== undefined) updateData.originalPrice = data.originalPrice;
-    if (data.image !== undefined) updateData.image = data.image;
-    if (data.inStock !== undefined) updateData.inStock = data.inStock;
-    if (data.featured !== undefined) updateData.featured = data.featured;
+    if (data.description !== undefined) updateData.description = data.description || '';
+    if (data.price !== undefined && data.price !== null) updateData.price = Number(data.price);
+    if (data.discountPrice !== undefined) {
+      updateData.discountPrice =
+        data.discountPrice !== null && data.discountPrice !== '' ? Number(data.discountPrice) : null;
+    }
+    if (data.originalPrice !== undefined) {
+      updateData.originalPrice =
+        data.originalPrice !== null && data.originalPrice !== '' ? Number(data.originalPrice) : null;
+    }
+    if (data.image !== undefined) updateData.image = data.image || '/placeholder.svg';
+    if (data.inStock !== undefined) updateData.inStock = Boolean(data.inStock);
+    if (data.featured !== undefined) updateData.featured = Boolean(data.featured);
     if (data.specifications !== undefined) updateData.specifications = data.specifications;
     if (data.features !== undefined) {
       updateData.features = Array.isArray(data.features) ? data.features.join(', ') : data.features;
@@ -310,10 +399,33 @@ export class ProductsService {
     if (data.storage !== undefined) updateData.storage = data.storage;
     if (data.idealUse !== undefined) updateData.idealUse = data.idealUse;
     if (data.conditionPaiement !== undefined) updateData.conditionPaiement = data.conditionPaiement;
-    if (data.active !== undefined) updateData.active = data.active;
-    if (data.categoryId !== undefined) updateData.categoryId = BigInt(data.categoryId);
+    if (data.active !== undefined) updateData.active = Boolean(data.active);
+
+    if (data.categoryId !== undefined) {
+      updateData.category = { connect: { id: BigInt(data.categoryId) } };
+    } else if (data.category) {
+      let catId: any = null;
+      if (typeof data.category === 'object' && data.category?.id) {
+        catId = data.category.id;
+      } else if (!isNaN(Number(data.category)) && String(data.category).trim() !== '') {
+        catId = Number(data.category);
+      } else {
+        const cat = await this.prisma.category.findFirst({
+          where: { OR: [{ slug: String(data.category) }, { name: String(data.category) }] },
+        });
+        if (cat) catId = cat.id;
+      }
+      if (catId) {
+        updateData.category = { connect: { id: BigInt(catId) } };
+      }
+    }
+
     if (data.deliveryCompanyId !== undefined) {
-      updateData.deliveryCompanyId = data.deliveryCompanyId ? BigInt(data.deliveryCompanyId) : null;
+      if (data.deliveryCompanyId) {
+        updateData.deliveryCompany = { connect: { id: BigInt(data.deliveryCompanyId) } };
+      } else {
+        updateData.deliveryCompany = { disconnect: true };
+      }
     }
 
     const updated = await this.prisma.product.update({
@@ -327,14 +439,55 @@ export class ProductsService {
 
   async deleteProduct(id: string | number | bigint) {
     const product = await this.getProductById(id);
+
+    // Collect all image paths associated with this product before deletion
+    const imagesToDelete = new Set<string>();
+    if (product.image) {
+      imagesToDelete.add(product.image);
+    }
+    if (Array.isArray(product.images)) {
+      for (const img of product.images) {
+        if (img) imagesToDelete.add(img);
+      }
+    }
+
+    const dbImages = await this.prisma.productImage.findMany({
+      where: { productId: BigInt(id) },
+    });
+    for (const dbi of dbImages) {
+      if (dbi.imageUrl) imagesToDelete.add(dbi.imageUrl);
+    }
+
+    // Clean up dependent child records in DB to prevent foreign key errors
+    await this.prisma.productImage.deleteMany({ where: { productId: BigInt(id) } }).catch(() => {});
+    await this.prisma.productColor.deleteMany({ where: { productId: BigInt(id) } }).catch(() => {});
+    await this.prisma.deliveryPrice.deleteMany({ where: { productId: BigInt(id) } }).catch(() => {});
+    await this.prisma.promotionProduct.deleteMany({ where: { productId: BigInt(id) } }).catch(() => {});
+    await this.prisma.review.deleteMany({ where: { productId: BigInt(id) } }).catch(() => {});
+    await this.prisma.packProduct.deleteMany({ where: { productId: BigInt(id) } }).catch(() => {});
+
+    // Delete product from database
     await this.prisma.product.delete({
       where: { id: BigInt(id) },
     });
+
+    // Update category count
     if (product.categoryId) {
-      await this.prisma.category.update({
-        where: { id: BigInt(product.categoryId) },
-        data: { productCount: { decrement: 1 } },
-      });
+      await this.prisma.category
+        .update({
+          where: { id: BigInt(product.categoryId) },
+          data: { productCount: { decrement: 1 } },
+        })
+        .catch(() => {});
+    }
+
+    // Delete image files from disk on server
+    for (const imgUrl of imagesToDelete) {
+      try {
+        this.uploadService.deleteFile(imgUrl);
+      } catch (err) {
+        console.error(`Failed to delete product image file ${imgUrl}:`, err);
+      }
     }
   }
 
@@ -545,12 +698,25 @@ export class ProductsService {
   }
 
   async removeImageFromProduct(productId: string | number | bigint, imageId: string | number | bigint) {
+    const img = await this.prisma.productImage.findFirst({
+      where: {
+        id: BigInt(imageId),
+        productId: BigInt(productId),
+      },
+    });
     await this.prisma.productImage.deleteMany({
       where: {
         id: BigInt(imageId),
         productId: BigInt(productId),
       },
     });
+    if (img && img.imageUrl) {
+      try {
+        this.uploadService.deleteFile(img.imageUrl);
+      } catch (err) {
+        console.error(`Failed to delete product image file ${img.imageUrl}:`, err);
+      }
+    }
   }
 
   async removeColorFromProduct(productId: string | number | bigint, colorId: string | number | bigint) {

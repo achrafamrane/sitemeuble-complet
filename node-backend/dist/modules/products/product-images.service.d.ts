@@ -1,7 +1,9 @@
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 export declare class ProductImagesService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly uploadService;
+    constructor(prisma: PrismaService, uploadService: UploadService);
     getAll(): Promise<{
         id: bigint;
         sortOrder: number | null;

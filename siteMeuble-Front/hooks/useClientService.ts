@@ -4,6 +4,7 @@ import { API_CONFIG } from '@/lib/config';
 export interface ClientServiceData {
   id: number;
   companyName: string;
+  subtitle?: string;
   address: string;
   phone: string;
   email: string;

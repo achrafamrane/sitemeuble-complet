@@ -26,6 +26,13 @@ export function getImageUrl(imagePath: string | null | undefined, fallback: stri
     const SERVER_BASE_URL = API_BASE_URL.replace('/api', '')
     return `${SERVER_BASE_URL}${imagePath}`
   }
+
+  // If it starts with uploads/ (without leading slash)
+  if (imagePath.startsWith("uploads/")) {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api'
+    const SERVER_BASE_URL = API_BASE_URL.replace('/api', '')
+    return `${SERVER_BASE_URL}/${imagePath}`
+  }
   
   // If it's a relative path starting with /, return as is (will be relative to the site)
   if (imagePath.startsWith("/")) {
@@ -119,5 +126,39 @@ export async function downloadOrdersPdf(email?: string, phone?: string): Promise
     console.error('Error downloading PDF:', error)
     // Don't throw error to avoid breaking the order flow
     // The user can manually download the PDF later if needed
+  }
+}
+
+/**
+ * Downloads a single order PDF by order number or ID
+ */
+export async function downloadSingleOrderPdf(orderNumber?: string, orderId?: number | string): Promise<void> {
+  if (!orderNumber && !orderId) {
+    console.error('Either orderNumber or orderId must be provided')
+    return
+  }
+
+  try {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api'
+    const endpoint = orderNumber
+      ? `${API_BASE_URL}/orders/pdf/order/${encodeURIComponent(orderNumber.trim())}`
+      : `${API_BASE_URL}/orders/${orderId}/pdf`
+
+    const response = await fetch(endpoint)
+    if (!response.ok) {
+      throw new Error('Erreur lors du téléchargement du bon de commande PDF')
+    }
+
+    const blob = await response.blob()
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `bon_de_commande_${orderNumber || orderId}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+  } catch (error) {
+    console.error('Error downloading single order PDF:', error)
   }
 }

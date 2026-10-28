@@ -140,7 +140,7 @@ export default function HeroSection() {
                   <br />
                 </>
               )}
-              <span className="text-gradient text-4xl lg:text-5xl">{t("hero.subtitle")}</span>
+              <span className="text-gradient text-4xl lg:text-5xl">{clientService?.subtitle || t("hero.subtitle")}</span>
             </h1>
 
             {isRTL ? (
@@ -254,7 +254,7 @@ export default function HeroSection() {
                           <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
                             <motion.img
                               src={image.imageUrl}
-                              alt={`${t("hero.subtitle")} - ${index + 1}`}
+                              alt={`${clientService?.subtitle || t("hero.subtitle")} - ${index + 1}`}
                               className="w-full h-full object-cover rounded-2xl transition-transform duration-300 ease-in-out hover:scale-105"
                               initial={{ opacity: 0, scale: 1.02 }}
                               animate={{ opacity: 1, scale: 1 }}
@@ -282,7 +282,7 @@ export default function HeroSection() {
                 <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
                   <motion.img
                     src={displayImages[0].imageUrl}
-                    alt={t("hero.subtitle")}
+                    alt={clientService?.subtitle || t("hero.subtitle")}
                     className="w-full h-full object-cover rounded-2xl card-hover"
                     initial={{ opacity: 0, scale: 1.05 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -297,7 +297,7 @@ export default function HeroSection() {
                 <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
                   <img
                     src={fallbackImage}
-                    alt={t("hero.subtitle")}
+                    alt={clientService?.subtitle || t("hero.subtitle")}
                     className="w-full h-full object-cover rounded-2xl card-hover"
                   />
                 </div>

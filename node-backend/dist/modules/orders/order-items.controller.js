@@ -44,7 +44,7 @@ let OrderItemsController = class OrderItemsController {
     }
     async getCountByOrder(orderId) {
         const count = await this.orderItemsService.getCountByOrder(orderId);
-        return { orderId, count };
+        return { orderId, count, itemCount: count };
     }
     async getTotalQuantityByProduct(productId) {
         const totalQuantity = await this.orderItemsService.getTotalQuantityByProduct(productId);
@@ -73,14 +73,14 @@ let OrderItemsController = class OrderItemsController {
     update(id, data) {
         return this.orderItemsService.update(id, data);
     }
-    delete(id) {
-        return this.orderItemsService.delete(id);
-    }
     deleteAllFromOrder(orderId) {
         return this.orderItemsService.deleteAllFromOrder(orderId);
     }
     deleteProductFromOrder(orderId, productId) {
         return this.orderItemsService.deleteProductFromOrder(orderId, productId);
+    }
+    delete(id) {
+        return this.orderItemsService.delete(id);
     }
 };
 exports.OrderItemsController = OrderItemsController;
@@ -217,15 +217,6 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], OrderItemsController.prototype, "update", null);
 __decorate([
-    (0, swagger_1.ApiOperation)({ summary: 'Delete order item' }),
-    (0, common_1.Delete)(':id'),
-    (0, common_1.HttpCode)(common_1.HttpStatus.NO_CONTENT),
-    __param(0, (0, common_1.Param)('id')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
-    __metadata("design:returntype", void 0)
-], OrderItemsController.prototype, "delete", null);
-__decorate([
     (0, swagger_1.ApiOperation)({ summary: 'Delete all items from order' }),
     (0, common_1.Delete)('order/:orderId/all'),
     (0, common_1.HttpCode)(common_1.HttpStatus.NO_CONTENT),
@@ -244,6 +235,15 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", void 0)
 ], OrderItemsController.prototype, "deleteProductFromOrder", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Delete order item' }),
+    (0, common_1.Delete)(':id'),
+    (0, common_1.HttpCode)(common_1.HttpStatus.NO_CONTENT),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], OrderItemsController.prototype, "delete", null);
 exports.OrderItemsController = OrderItemsController = __decorate([
     (0, swagger_1.ApiTags)('Order Items'),
     (0, common_1.Controller)('api/order-items'),

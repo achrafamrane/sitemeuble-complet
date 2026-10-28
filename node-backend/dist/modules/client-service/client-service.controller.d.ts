@@ -5,6 +5,7 @@ export declare class ClientServiceController {
     getAll(): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -24,10 +25,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }[]>;
     getActive(): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -47,10 +57,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     search(query: string): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -70,10 +89,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }[]>;
     getByCompany(companyName: string): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -93,10 +121,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     getByExperience(experienceYears: string): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -116,10 +153,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }[]>;
     getById(id: string): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -139,10 +185,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     create(data: any): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -162,10 +217,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     deactivate(id: string): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -185,10 +249,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     activate(id: string): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -208,10 +281,19 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     update(id: string, data: any): Promise<{
         id: number;
         companyName: any;
+        subtitle: any;
         address: any;
         phone: any;
         email: any;
@@ -231,6 +313,14 @@ export declare class ClientServiceController {
         active: any;
         createdAt: any;
         updatedAt: any;
+        companyEmail: any;
+        companyPhone: any;
+        companyAddress: any;
+        companyDescription: any;
+        supportHours: any;
+        isActive: any;
+        facebookPixelId: string;
+        tiktokPixelId: string;
     }>;
     delete(id: string): Promise<void>;
 }

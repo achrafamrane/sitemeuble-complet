@@ -10,9 +10,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     };
     getAll(): Promise<{
         id: number;
@@ -22,9 +37,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }[]>;
     getById(id: string | number | bigint): Promise<{
         id: number;
@@ -34,9 +64,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }>;
     getByOrderId(orderId: string | number | bigint): Promise<{
         id: number;
@@ -46,9 +91,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }[]>;
     getByOrderIdWithDetails(orderId: string | number | bigint): Promise<{
         id: number;
@@ -58,9 +118,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }[]>;
     getByProductId(productId: string | number | bigint): Promise<{
         id: number;
@@ -70,9 +145,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }[]>;
     create(data: any): Promise<{
         id: number;
@@ -82,9 +172,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }>;
     update(id: string | number | bigint, data: any): Promise<{
         id: number;
@@ -94,9 +199,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }>;
     updateQuantity(id: string | number | bigint, quantity: number): Promise<{
         id: number;
@@ -106,9 +226,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }>;
     updateUnitPrice(id: string | number | bigint, unitPrice: number): Promise<{
         id: number;
@@ -118,9 +253,24 @@ export declare class OrderItemsService {
         orderId: number;
         productId: number;
         productName: any;
+        productImage: any;
         packId: number;
         packName: any;
+        packImage: any;
         selectedColor: any;
+        product: {
+            id: number;
+            name: any;
+            price: number;
+            description: any;
+            image: any;
+        };
+        pack: {
+            id: number;
+            name: any;
+            packPrice: number;
+            image: any;
+        };
     }>;
     delete(id: string | number | bigint): Promise<void>;
     deleteAllFromOrder(orderId: string | number | bigint): Promise<void>;

@@ -9,6 +9,7 @@ const CLIENT_SERVICE_ENDPOINT = '/api/client-service'
 export interface ClientServiceDTO {
   id?: number
   companyName: string
+  subtitle?: string
   companyEmail: string
   companyPhone: string
   companyAddress?: string

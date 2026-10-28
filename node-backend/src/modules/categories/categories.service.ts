@@ -1,9 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 
 @Injectable()
 export class CategoriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
+  ) {}
 
   private generateSlug(name: string): string {
     return name
@@ -72,10 +76,10 @@ export class CategoriesService {
   }
 
   async updateCategory(id: string | number | bigint, data: any) {
-    await this.getCategoryById(id);
+    const existing = await this.getCategoryById(id);
     const slug = data.slug || (data.name ? this.generateSlug(data.name) : undefined);
 
-    return this.prisma.category.update({
+    const updated = await this.prisma.category.update({
       where: { id: BigInt(id) },
       data: {
         name: data.name,
@@ -87,13 +91,66 @@ export class CategoriesService {
         active: data.active !== undefined ? data.active : undefined,
       },
     });
+
+    // Delete old image from disk if updated with a different one
+    if (data.image !== undefined && existing.image && existing.image !== data.image) {
+      try {
+        this.uploadService.deleteFile(existing.image);
+      } catch (err) {}
+    }
+
+    // Delete old icon from disk if updated with a different one
+    if (data.icon !== undefined && existing.icon && existing.icon !== data.icon) {
+      try {
+        this.uploadService.deleteFile(existing.icon);
+      } catch (err) {}
+    }
+
+    return updated;
   }
 
   async deleteCategory(id: string | number | bigint) {
-    await this.getCategoryById(id);
+    const category = await this.getCategoryById(id);
+
+    // Prevent deletion if category still has associated products
+    const productCount = await this.prisma.product.count({
+      where: { categoryId: BigInt(id) },
+    });
+    if (productCount > 0) {
+      throw new BadRequestException(
+        `Cannot delete category "${category.name}" because it contains ${productCount} product(s). Please move or delete the products first.`,
+      );
+    }
+
+    // Clean up promotion categories relation
+    await this.prisma.promotionCategory
+      .deleteMany({
+        where: { categoryId: BigInt(id) },
+      })
+      .catch(() => {});
+
+    // Delete category from database
     await this.prisma.category.delete({
       where: { id: BigInt(id) },
     });
+
+    // Delete category image from disk
+    if (category.image) {
+      try {
+        this.uploadService.deleteFile(category.image);
+      } catch (err) {
+        console.error(`Failed to delete category image file ${category.image}:`, err);
+      }
+    }
+
+    // Delete category icon from disk
+    if (category.icon) {
+      try {
+        this.uploadService.deleteFile(category.icon);
+      } catch (err) {
+        console.error(`Failed to delete category icon file ${category.icon}:`, err);
+      }
+    }
   }
 
   async getCategoriesCount() {

@@ -113,6 +113,10 @@ const config: Config = {
       fontFamily: {
         roboto: ["var(--font-roboto)", "Roboto", "sans-serif"],
         sans: ["var(--font-roboto)", "Roboto", "system-ui", "sans-serif"],
+        playfair: ["'Playfair Display'", "Georgia", "serif"],
+        cinzel: ["'Cinzel'", "'Playfair Display'", "Georgia", "serif"],
+        serif: ["'Playfair Display'", "Didot", "'Bodoni MT'", "'Amiri'", "Georgia", "serif"],
+        brand: ["'Playfair Display'", "'Cinzel'", "'Amiri'", "Georgia", "serif"],
       },
     },
   },

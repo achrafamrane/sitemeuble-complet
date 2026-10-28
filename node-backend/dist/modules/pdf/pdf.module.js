@@ -9,11 +9,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PdfModule = void 0;
 const common_1 = require("@nestjs/common");
 const pdf_service_1 = require("./pdf.service");
+const prisma_module_1 = require("../../prisma/prisma.module");
 let PdfModule = class PdfModule {
 };
 exports.PdfModule = PdfModule;
 exports.PdfModule = PdfModule = __decorate([
     (0, common_1.Module)({
+        imports: [prisma_module_1.PrismaModule],
         providers: [pdf_service_1.PdfService],
         exports: [pdf_service_1.PdfService],
     })

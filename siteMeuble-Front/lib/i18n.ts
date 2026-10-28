@@ -568,6 +568,10 @@ const resources = {
         customerInfo: "Vos informations",
         personalInfo: "Informations personnelles",
         deliveryInfo: "Informations de livraison",
+        fullName: "Nom et Prénom",
+        fullNamePlaceholder: "Votre nom et prénom (ex. Mohamed Benali)",
+        contact: "Email ou Téléphone",
+        contactPlaceholder: "0550 12 34 56 ou contact@example.com",
         firstName: "Prénom",
         lastName: "Nom",
         email: "Email",
@@ -575,6 +579,7 @@ const resources = {
         wilaya: "Wilaya",
         commune: "Commune",
         address: "Adresse complète",
+        addressPlaceholder: "Adresse complète de livraison (numéro, rue, quartier...)",
         selectWilaya: "Sélectionner une wilaya",
         selectCommune: "Sélectionner une commune",
         paymentMethod: "Mode de paiement",
@@ -599,7 +604,6 @@ const resources = {
         addToCartFirst: "Ajouter au panier d'abord",
         emailPlaceholder: "votre@email.com",
         phonePlaceholder: "0555 123 456",
-        addressPlaceholder: "Numéro, rue, quartier...",
       },
 
       // Footer
@@ -1272,6 +1276,10 @@ const resources = {
         customerInfo: "معلوماتك الشخصية",
         personalInfo: "المعلومات الشخصية",
         deliveryInfo: "معلومات التوصيل",
+        fullName: "الاسم واللقب",
+        fullNamePlaceholder: "اسمك الكامل (مثال: محمد بن علي)",
+        contact: "البريد الإلكتروني أو الهاتف",
+        contactPlaceholder: "0550 12 34 56 أو contact@example.com",
         firstName: "الاسم الأول",
         lastName: "اسم العائلة",
         email: "البريد الإلكتروني",
@@ -1279,6 +1287,7 @@ const resources = {
         wilaya: "الولاية",
         commune: "البلدية",
         address: "العنوان الكامل",
+        addressPlaceholder: "العنوان الكامل للتوصيل (رقم، شارع، حي...)",
         selectWilaya: "اختر ولاية",
         selectCommune: "اختر بلدية",
         paymentMethod: "الدفع بعد الاستلام",
@@ -1303,7 +1312,6 @@ const resources = {
         addToCartFirst: "إضافة إلى السلة أولاً",
         emailPlaceholder: "بريدك@الإلكتروني.com",
         phonePlaceholder: "0555 123 456",
-        addressPlaceholder: "الرقم، الشارع، الحي...",
       },
 
       // Footer

@@ -297,6 +297,7 @@ model ClientService {
   active                Boolean   @map("is_active")
   address               String
   companyName           String    @map("company_name") @db.VarChar(200)
+  subtitle              String?   @map("subtitle") @db.VarChar(255)
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
   email                 String    @db.VarChar(255)
   experienceDescription String?   @map("experience_description")

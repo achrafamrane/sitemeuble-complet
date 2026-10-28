@@ -15,9 +15,28 @@ export class OrderItemsService {
       orderId: Number(item.orderId),
       productId: item.productId ? Number(item.productId) : null,
       productName: item.product?.name || null,
+      productImage: item.product?.image || null,
       packId: item.packId ? Number(item.packId) : null,
       packName: item.pack?.name || null,
+      packImage: item.pack?.image || null,
       selectedColor: item.selectedColor || null,
+      product: item.product
+        ? {
+            id: Number(item.product.id),
+            name: item.product.name,
+            price: Number(item.product.price),
+            description: item.product.description || '',
+            image: item.product.image || null,
+          }
+        : null,
+      pack: item.pack
+        ? {
+            id: Number(item.pack.id),
+            name: item.pack.name,
+            packPrice: Number(item.pack.packPrice),
+            image: item.pack.image || null,
+          }
+        : null,
     };
   }
 

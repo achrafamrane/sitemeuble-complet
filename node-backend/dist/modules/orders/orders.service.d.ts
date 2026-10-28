@@ -6,7 +6,9 @@ export declare class OrdersService {
     private readonly logger;
     constructor(prisma: PrismaService, notificationsService: NotificationsService);
     private generateOrderNumber;
-    toOrderDTO(order: any): {
+    private wilayasMap;
+    private getWilayasMap;
+    toOrderDTO(order: any, wilayaMap?: Map<string, string>): {
         id: number;
         orderNumber: any;
         total: number;
@@ -17,6 +19,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -38,6 +41,7 @@ export declare class OrdersService {
             deliveryEmail: any;
             deliveryTelephone: any;
             deliveryWilaya: any;
+            deliveryWilayaName: any;
             deliveryCommune: any;
             deliveryAdresse: any;
             deliveryDays: any;
@@ -47,12 +51,18 @@ export declare class OrdersService {
             updatedAt: any;
             items: any;
         }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
         totalElements: number;
         totalPages: number;
         size: number;
         number: number;
         first: boolean;
         last: boolean;
+        numberOfElements: number;
         empty: boolean;
     }>;
     getOrderById(id: string | number | bigint): Promise<{
@@ -66,6 +76,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -86,6 +97,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -95,7 +107,43 @@ export declare class OrdersService {
         updatedAt: any;
         items: any;
     }>;
-    getOrdersByEmail(email: string): Promise<{
+    getOrdersByEmail(email: string, page?: number, size?: number): Promise<{
+        content: {
+            id: number;
+            orderNumber: any;
+            total: number;
+            shippingCost: number;
+            status: any;
+            deliveryNom: any;
+            deliveryPrenom: any;
+            deliveryEmail: any;
+            deliveryTelephone: any;
+            deliveryWilaya: any;
+            deliveryWilayaName: any;
+            deliveryCommune: any;
+            deliveryAdresse: any;
+            deliveryDays: any;
+            deliveryCompany: any;
+            deliveryCompanyId: number;
+            createdAt: any;
+            updatedAt: any;
+            items: any;
+        }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        numberOfElements: number;
+        empty: boolean;
+    }>;
+    getOrdersByEmailList(email: string): Promise<{
         id: number;
         orderNumber: any;
         total: number;
@@ -106,6 +154,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -115,7 +164,43 @@ export declare class OrdersService {
         updatedAt: any;
         items: any;
     }[]>;
-    getOrdersByPhone(phone: string): Promise<{
+    getOrdersByPhone(phone: string, page?: number, size?: number): Promise<{
+        content: {
+            id: number;
+            orderNumber: any;
+            total: number;
+            shippingCost: number;
+            status: any;
+            deliveryNom: any;
+            deliveryPrenom: any;
+            deliveryEmail: any;
+            deliveryTelephone: any;
+            deliveryWilaya: any;
+            deliveryWilayaName: any;
+            deliveryCommune: any;
+            deliveryAdresse: any;
+            deliveryDays: any;
+            deliveryCompany: any;
+            deliveryCompanyId: number;
+            createdAt: any;
+            updatedAt: any;
+            items: any;
+        }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        numberOfElements: number;
+        empty: boolean;
+    }>;
+    getOrdersByPhoneList(phone: string): Promise<{
         id: number;
         orderNumber: any;
         total: number;
@@ -126,6 +211,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -147,6 +233,7 @@ export declare class OrdersService {
             deliveryEmail: any;
             deliveryTelephone: any;
             deliveryWilaya: any;
+            deliveryWilayaName: any;
             deliveryCommune: any;
             deliveryAdresse: any;
             deliveryDays: any;
@@ -156,14 +243,62 @@ export declare class OrdersService {
             updatedAt: any;
             items: any;
         }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
         totalElements: number;
         totalPages: number;
         size: number;
         number: number;
         first: boolean;
         last: boolean;
+        numberOfElements: number;
         empty: boolean;
     }>;
+    getOrdersByDateRange(startDate: string, endDate: string): Promise<{
+        id: number;
+        orderNumber: any;
+        total: number;
+        shippingCost: number;
+        status: any;
+        deliveryNom: any;
+        deliveryPrenom: any;
+        deliveryEmail: any;
+        deliveryTelephone: any;
+        deliveryWilaya: any;
+        deliveryWilayaName: any;
+        deliveryCommune: any;
+        deliveryAdresse: any;
+        deliveryDays: any;
+        deliveryCompany: any;
+        deliveryCompanyId: number;
+        createdAt: any;
+        updatedAt: any;
+        items: any;
+    }[]>;
+    getOrdersByEmailAndStatus(email: string, status: string): Promise<{
+        id: number;
+        orderNumber: any;
+        total: number;
+        shippingCost: number;
+        status: any;
+        deliveryNom: any;
+        deliveryPrenom: any;
+        deliveryEmail: any;
+        deliveryTelephone: any;
+        deliveryWilaya: any;
+        deliveryWilayaName: any;
+        deliveryCommune: any;
+        deliveryAdresse: any;
+        deliveryDays: any;
+        deliveryCompany: any;
+        deliveryCompanyId: number;
+        createdAt: any;
+        updatedAt: any;
+        items: any;
+    }[]>;
     getCountByStatus(status: string): Promise<number>;
     createOrder(data: any): Promise<{
         success: boolean;
@@ -181,8 +316,22 @@ export declare class OrdersService {
             selectedColor: string;
             productId: number;
             productName: string;
+            productImage: string;
             packId: number;
             packName: string;
+            packImage: string;
+            product: {
+                id: number;
+                name: string;
+                price: number;
+                image: string;
+            };
+            pack: {
+                id: number;
+                name: string;
+                packPrice: number;
+                image: string;
+            };
         }[];
     }>;
     updateOrderStatus(id: string | number | bigint, status: string): Promise<{
@@ -196,6 +345,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -216,6 +366,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -236,6 +387,7 @@ export declare class OrdersService {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;

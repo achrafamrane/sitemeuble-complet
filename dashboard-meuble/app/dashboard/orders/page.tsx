@@ -26,9 +26,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle } from "lucide-react"
+import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle, FileText } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
-import { downloadOrdersPdfByEmail, downloadOrdersPdfByPhone } from "@/lib/api/orders"
+import { downloadOrdersPdfByEmail, downloadOrdersPdfByPhone, downloadOrderPdf, downloadOrdersReportPdf } from "@/lib/api/orders"
 import { useOrderNotifications } from "@/hooks/useOrderNotifications"
 
 export default function OrdersPage() {
@@ -60,7 +60,7 @@ export default function OrdersPage() {
   const [orderToDelete, setOrderToDelete] = useState<string | null>(null)
   const [today, setToday] = useState("")
   const [thisMonth, setThisMonth] = useState("")
-  const [loadingPdf, setLoadingPdf] = useState<{ type: 'email' | 'phone'; value: string } | null>(null)
+  const [loadingPdf, setLoadingPdf] = useState<{ type: 'email' | 'phone' | 'single' | 'report'; value: string } | null>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -301,6 +301,62 @@ export default function OrdersPage() {
     }
   }
 
+  const handleDownloadSingleOrderPdf = async (order: any) => {
+    if (!order?.id) return
+
+    setLoadingPdf({ type: 'single', value: String(order.id) })
+    try {
+      const blob = await downloadOrderPdf(order.id, order.orderNumber)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `bon_de_commande_${order.orderNumber || order.id}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast({
+        title: "PDF téléchargé",
+        description: `Le bon de commande ${order.orderNumber || order.id} a été téléchargé avec succès.`,
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error?.message || "Impossible de générer le bon de commande PDF.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingPdf(null)
+    }
+  }
+
+  const handleDownloadReportPdf = async () => {
+    setLoadingPdf({ type: 'report', value: 'all' })
+    try {
+      const blob = await downloadOrdersReportPdf(filterStatus, searchQuery)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = "rapport_commandes.pdf"
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast({
+        title: "Rapport PDF téléchargé",
+        description: "Le rapport consolidé des commandes a été généré avec succès.",
+      })
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error?.message || "Impossible de générer le rapport PDF.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingPdf(null)
+    }
+  }
+
   const getStatusBadge = (status: Order["status"]) => {
     switch (status) {
       case "PENDING":
@@ -342,6 +398,19 @@ export default function OrdersPage() {
           <Button variant="outline" onClick={exportToCSV}>
             <Download className="h-4 w-4 mr-2" />
             Exporter CSV
+          </Button>
+          <Button
+            variant="default"
+            className="bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white shadow-md"
+            onClick={handleDownloadReportPdf}
+            disabled={loadingPdf?.type === 'report'}
+          >
+            {loadingPdf?.type === 'report' ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4 mr-2" />
+            )}
+            Rapport PDF
           </Button>
         </div>
       </div>
@@ -554,6 +623,20 @@ export default function OrdersPage() {
                             title="Voir les détails"
                           >
                             <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDownloadSingleOrderPdf(order)}
+                            disabled={loadingPdf?.type === 'single' && loadingPdf?.value === String(order.id)}
+                            className="h-9 w-9 rounded-lg hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-950 dark:hover:text-amber-400 transition-all"
+                            title={`Télécharger Bon de Commande PDF (${order.orderNumber || order.id})`}
+                          >
+                            {loadingPdf?.type === 'single' && loadingPdf?.value === String(order.id) ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                            ) : (
+                              <FileText className="h-4 w-4 text-amber-600" />
+                            )}
                           </Button>
                           {order.deliveryEmail && (
                             <Button
@@ -795,6 +878,20 @@ export default function OrdersPage() {
               <div className="flex justify-between items-center pt-4 border-t">
                 <p className="text-lg font-semibold">Total</p>
                 <p className="text-2xl font-bold text-primary">{selectedOrderData.total.toLocaleString()} DA</p>
+              </div>
+              <div className="pt-2">
+                <Button
+                  className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold py-2.5 shadow-md hover:shadow-lg transition-all"
+                  onClick={() => handleDownloadSingleOrderPdf(selectedOrderData)}
+                  disabled={loadingPdf?.type === 'single' && loadingPdf?.value === String(selectedOrderData.id)}
+                >
+                  {loadingPdf?.type === 'single' && loadingPdf?.value === String(selectedOrderData.id) ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4 mr-2" />
+                  )}
+                  Télécharger le Bon de Commande (PDF)
+                </Button>
               </div>
             </div>
           )}

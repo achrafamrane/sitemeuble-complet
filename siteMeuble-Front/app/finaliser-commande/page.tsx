@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { ShoppingBag, CreditCard, Truck, CheckCircle } from "lucide-react"
+import { ShoppingBag, CreditCard, Truck, CheckCircle, User, MapPin } from "lucide-react"
 import { toast } from "sonner"
 import Image from "next/image"
 import { useTranslation } from "@/hooks/useTranslation"
@@ -32,11 +32,11 @@ export default function CheckoutPage() {
   const dispatch = useDispatch<AppDispatch>()
   const { items, total, itemCount } = useSelector((state: RootState) => state.cart)
   const { loading } = useSelector((state: RootState) => state.orders)
-  const { t } = useTranslation()
-  const { wilayas, loadWilayas, getCommuneList } = useWilayas()
+  const { t, language } = useTranslation()
+  const isRTL = language === "ar"
+  const { wilayas, loadWilayas } = useWilayas()
 
   const [selectedWilaya, setSelectedWilaya] = useState("")
-  const [availableCommunes, setAvailableCommunes] = useState<string[]>([])
   const [orderSuccess, setOrderSuccess] = useState(false)
   const [redirectCountdown, setRedirectCountdown] = useState(1)
 
@@ -88,13 +88,10 @@ export default function CheckoutPage() {
   }, [loadWilayas])
 
   const orderSchema = React.useMemo(() => z.object({
-    nom: z.string().min(2, t("validation.lastNameMin", { min: 2 })),
-    prenom: z.string().min(2, t("validation.firstNameMin", { min: 2 })),
-    email: z.string().email(t("validation.emailInvalid")),
-    telephone: z.string().min(10, t("validation.phoneInvalid")),
-    wilaya: z.string().min(1, t("validation.wilayaRequired")),
-    commune: z.string().min(1, t("validation.communeRequired")),
-    adresse: z.string().min(10, t("validation.addressMin")),
+    fullName: z.string().min(2, "Veuillez entrer votre nom et prénom"),
+    contact: z.string().min(5, "Veuillez entrer votre email ou téléphone"),
+    wilaya: z.string().min(1, t("validation.wilayaRequired") as string),
+    adresse: z.string().min(5, t("validation.addressMin") as string),
   }), [t])
 
   type OrderFormData = z.infer<typeof orderSchema>
@@ -103,34 +100,15 @@ export default function CheckoutPage() {
     register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<OrderFormData>({
     resolver: zodResolver(orderSchema),
   })
 
-  const watchedWilaya = watch("wilaya")
-
-  // Update communes when wilaya changes via form watch
-  React.useEffect(() => {
-    if (watchedWilaya && watchedWilaya !== selectedWilaya) {
-      const communes = getCommuneList(watchedWilaya)
-      const uniqueCommunes = [...new Set(communes.filter(commune => commune && commune.trim() !== ''))]
-      setAvailableCommunes(uniqueCommunes)
-      setSelectedWilaya(watchedWilaya)
-    }
-  }, [watchedWilaya, selectedWilaya, getCommuneList])
-
-  // Update communes when wilaya changes
+  // Update wilaya and calculate delivery cost
   const handleWilayaChange = (wilayaCode: string) => {
     setSelectedWilaya(wilayaCode)
     setValue("wilaya", wilayaCode)
-    setValue("commune", "") // Reset commune selection
-
-    const communes = getCommuneList(wilayaCode)
-    // Remove duplicates while preserving order and filtering out empty/null values
-    const uniqueCommunes = [...new Set(communes.filter(commune => commune && commune.trim() !== ''))]
-    setAvailableCommunes(uniqueCommunes)
 
     // Calculate delivery cost when wilaya changes
     if (wilayaCode && (productIds.length > 0 || packIds.length > 0)) {
@@ -145,12 +123,31 @@ export default function CheckoutPage() {
     }
 
     try {
-      
+      // Extract nom and prenom
+      const nameParts = data.fullName.trim().split(/\s+/)
+      const lastName = nameParts[0] || "Client"
+      const firstName = nameParts.slice(1).join(" ") || lastName
+
+      // Extract email and phone from contact
+      const isEmail = data.contact.includes("@")
+      const email = isEmail ? data.contact.trim() : ""
+      const phone = isEmail ? "" : data.contact.replace(/[^\d+]/g, '')
+
+      const addressPayload = {
+        nom: lastName,
+        prenom: firstName,
+        email: email,
+        telephone: phone,
+        wilaya: data.wilaya,
+        commune: "",
+        adresse: data.adresse,
+      }
+
       const result = await dispatch(
         createOrder({
           items,
           total: total + (deliveryCost || 0),
-          address: data,
+          address: addressPayload,
         }),
       ).unwrap()
 
@@ -176,9 +173,9 @@ export default function CheckoutPage() {
       // Add a small delay to ensure order is saved on backend
       setTimeout(() => {
         // Open orders page in new tab with search pre-filled
-        openOrdersInNewTab(data.email, data.telephone)
+        openOrdersInNewTab(email, phone)
         // Also download PDF
-        downloadOrdersPdf(data.email, data.telephone)
+        downloadOrdersPdf(email, phone)
       }, 1500)
 
       // Start countdown and redirect to orders page after 1 second
@@ -259,78 +256,60 @@ export default function CheckoutPage() {
           <div className="lg:col-span-2">
             <Card className="shadow-lg border-0">
               <CardHeader className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-gray-900">
-                <CardTitle className="flex items-center">
-                  <CreditCard className="w-6 h-6 mr-3" />
-                  {t("checkout.deliveryInfo") as string}
+                <CardTitle className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <User className={`w-6 h-6 ${isRTL ? "ml-3" : "mr-3"}`} />
+                  {t("orderForm.personalInfo", "Informations personnelles") as string}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-8">
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Informations personnelles */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="nom" className="text-sm font-medium text-gray-700">
-                        {t("checkout.lastName") as string} *
+                      <Label htmlFor="fullName" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.fullName", "Nom et Prénom") as string} *
                       </Label>
                       <Input
-                        id="nom"
-                        {...register("nom")}
+                        id="fullName"
+                        {...register("fullName")}
                         className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                        placeholder={t("checkout.lastName") as string}
+                        placeholder={t("orderForm.fullNamePlaceholder", "Votre nom et prénom (ex. Mohamed Benali)") as string}
                       />
-                      {errors.nom && <p className="text-red-500 text-sm mt-1">{errors.nom.message}</p>}
+                      {errors.fullName && <p className="text-red-500 text-sm mt-1">{errors.fullName.message}</p>}
                     </div>
 
                     <div>
-                      <Label htmlFor="prenom" className="text-sm font-medium text-gray-700">
-                        {t("checkout.firstName") as string} *
+                      <Label htmlFor="contact" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.contact", "Email ou Téléphone") as string} *
                       </Label>
                       <Input
-                        id="prenom"
-                        {...register("prenom")}
+                        id="contact"
+                        {...register("contact")}
                         className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                        placeholder={t("checkout.firstName") as string}
+                        placeholder={t("orderForm.contactPlaceholder", "0550 12 34 56 ou contact@example.com") as string}
                       />
-                      {errors.prenom && <p className="text-red-500 text-sm mt-1">{errors.prenom.message}</p>}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                        {t("checkout.email") as string} *
-                      </Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        {...register("email")}
-                        className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                        placeholder={t("orderForm.emailPlaceholder") as string}
-                      />
-                      {errors.email && <p className="text-red-500 text-sm mt-1">{String(errors.email.message)}</p>}
-                    </div>
-
-                    <div>
-                      <Label htmlFor="telephone" className="text-sm font-medium text-gray-700">
-                        {t("checkout.phone") as string} *
-                      </Label>
-                      <Input
-                        id="telephone"
-                        {...register("telephone")}
-                        className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                        placeholder={t("orderForm.phonePlaceholder") as string}
-                      />
-                      {errors.telephone && <p className="text-red-500 text-sm mt-1">{String(errors.telephone.message)}</p>}
+                      {errors.contact && <p className="text-red-500 text-sm mt-1">{errors.contact.message}</p>}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Separator className="my-6" />
+
+                  {/* Informations de livraison */}
+                  <div className={`flex items-center mb-4 ${isRTL ? "flex-row-reverse" : ""}`}>
+                    <MapPin className={`w-5 h-5 text-yellow-500 ${isRTL ? "ml-2" : "mr-2"}`} />
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      {t("orderForm.deliveryInfo", "Informations de livraison") as string}
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="wilaya" className="text-sm font-medium text-gray-700">
-                        {t("checkout.wilaya") as string} *
+                        {t("orderForm.wilaya", "Wilaya") as string} *
                       </Label>
                       <Select onValueChange={handleWilayaChange} value={selectedWilaya}>
                         <SelectTrigger className="mt-1 border-gray-200 focus:border-yellow-400">
-                          <SelectValue placeholder={t("checkout.selectWilaya") as string} />
+                          <SelectValue placeholder={t("checkout.selectWilaya", "Sélectionner une wilaya") as string} />
                         </SelectTrigger>
                         <SelectContent>
                           {wilayas.map((wilaya, index) => (
@@ -344,36 +323,17 @@ export default function CheckoutPage() {
                     </div>
 
                     <div>
-                      <Label htmlFor="commune" className="text-sm font-medium text-gray-700">
-                        {t("checkout.commune") as string} *
+                      <Label htmlFor="adresse" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.address", "Adresse complète") as string} *
                       </Label>
-                      <Select onValueChange={(value) => setValue("commune", value)} disabled={!selectedWilaya}>
-                        <SelectTrigger className="mt-1 border-gray-200 focus:border-yellow-400">
-                          <SelectValue placeholder={t("checkout.selectCommune") as string} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableCommunes.map((commune, index) => (
-                            <SelectItem key={`checkout-commune-${selectedWilaya}-${commune}-${index}`} value={commune}>
-                              {commune}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {errors.commune && <p className="text-red-500 text-sm mt-1">{errors.commune.message}</p>}
+                      <Input
+                        id="adresse"
+                        {...register("adresse")}
+                        className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
+                        placeholder={t("orderForm.addressPlaceholder", "Numéro, rue, quartier...") as string}
+                      />
+                      {errors.adresse && <p className="text-red-500 text-sm mt-1">{errors.adresse.message}</p>}
                     </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="adresse" className="text-sm font-medium text-gray-700">
-                      {t("checkout.address") as string} *
-                    </Label>
-                    <Input
-                      id="adresse"
-                      {...register("adresse")}
-                      className="mt-1 border-gray-200 focus:border-yellow-400 focus:ring-yellow-400"
-                      placeholder={t("checkout.addressPlaceholder") as string}
-                    />
-                    {errors.adresse && <p className="text-red-500 text-sm mt-1">{errors.adresse.message}</p>}
                   </div>
 
                   <Button type="submit" disabled={loading} className="w-full btn-primary py-4 text-lg font-semibold">
@@ -456,8 +416,8 @@ export default function CheckoutPage() {
                         wilayaName={wilayas.find(w => w.code === selectedWilaya)?.name}
                         wilayaCode={selectedWilaya}
                         showDetails={true}
-                        estimationMinDays={estimationMinDays}
-                        estimationMaxDays={estimationMaxDays}
+                        estimationMinDays={estimationMinDays ?? undefined}
+                        estimationMaxDays={estimationMaxDays ?? undefined}
                         className="p-3 bg-gray-50 rounded-lg border"
                       />
                     ) : (

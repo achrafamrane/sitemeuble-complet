@@ -1,7 +1,9 @@
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 export declare class CategoriesService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly uploadService;
+    constructor(prisma: PrismaService, uploadService: UploadService);
     private generateSlug;
     getAllCategories(): Promise<{
         name: string;

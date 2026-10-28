@@ -17,6 +17,7 @@ export declare class OrdersController {
             deliveryEmail: any;
             deliveryTelephone: any;
             deliveryWilaya: any;
+            deliveryWilayaName: any;
             deliveryCommune: any;
             deliveryAdresse: any;
             deliveryDays: any;
@@ -26,12 +27,18 @@ export declare class OrdersController {
             updatedAt: any;
             items: any;
         }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
         totalElements: number;
         totalPages: number;
         size: number;
         number: number;
         first: boolean;
         last: boolean;
+        numberOfElements: number;
         empty: boolean;
     }>;
     getTodayStatistics(): Promise<{
@@ -59,6 +66,27 @@ export declare class OrdersController {
         wilaya: string;
         count: number;
     }[]>;
+    getOrdersByDateRange(startDate: string, endDate: string): Promise<{
+        id: number;
+        orderNumber: any;
+        total: number;
+        shippingCost: number;
+        status: any;
+        deliveryNom: any;
+        deliveryPrenom: any;
+        deliveryEmail: any;
+        deliveryTelephone: any;
+        deliveryWilaya: any;
+        deliveryWilayaName: any;
+        deliveryCommune: any;
+        deliveryAdresse: any;
+        deliveryDays: any;
+        deliveryCompany: any;
+        deliveryCompanyId: number;
+        createdAt: any;
+        updatedAt: any;
+        items: any;
+    }[]>;
     getOrderByOrderNumber(orderNumber: string): Promise<{
         id: number;
         orderNumber: any;
@@ -70,6 +98,7 @@ export declare class OrdersController {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -79,7 +108,7 @@ export declare class OrdersController {
         updatedAt: any;
         items: any;
     }>;
-    getOrdersByEmail(email: string): Promise<{
+    getOrdersByEmailAndStatus(email: string, status: string): Promise<{
         id: number;
         orderNumber: any;
         total: number;
@@ -90,6 +119,7 @@ export declare class OrdersController {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -99,26 +129,78 @@ export declare class OrdersController {
         updatedAt: any;
         items: any;
     }[]>;
-    getOrdersByPhone(phone: string): Promise<{
-        id: number;
-        orderNumber: any;
-        total: number;
-        shippingCost: number;
-        status: any;
-        deliveryNom: any;
-        deliveryPrenom: any;
-        deliveryEmail: any;
-        deliveryTelephone: any;
-        deliveryWilaya: any;
-        deliveryCommune: any;
-        deliveryAdresse: any;
-        deliveryDays: any;
-        deliveryCompany: any;
-        deliveryCompanyId: number;
-        createdAt: any;
-        updatedAt: any;
-        items: any;
-    }[]>;
+    getOrdersByEmail(email: string, page?: string, size?: string): Promise<{
+        content: {
+            id: number;
+            orderNumber: any;
+            total: number;
+            shippingCost: number;
+            status: any;
+            deliveryNom: any;
+            deliveryPrenom: any;
+            deliveryEmail: any;
+            deliveryTelephone: any;
+            deliveryWilaya: any;
+            deliveryWilayaName: any;
+            deliveryCommune: any;
+            deliveryAdresse: any;
+            deliveryDays: any;
+            deliveryCompany: any;
+            deliveryCompanyId: number;
+            createdAt: any;
+            updatedAt: any;
+            items: any;
+        }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        numberOfElements: number;
+        empty: boolean;
+    }>;
+    getOrdersByPhone(phone: string, page?: string, size?: string): Promise<{
+        content: {
+            id: number;
+            orderNumber: any;
+            total: number;
+            shippingCost: number;
+            status: any;
+            deliveryNom: any;
+            deliveryPrenom: any;
+            deliveryEmail: any;
+            deliveryTelephone: any;
+            deliveryWilaya: any;
+            deliveryWilayaName: any;
+            deliveryCommune: any;
+            deliveryAdresse: any;
+            deliveryDays: any;
+            deliveryCompany: any;
+            deliveryCompanyId: number;
+            createdAt: any;
+            updatedAt: any;
+            items: any;
+        }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
+        totalElements: number;
+        totalPages: number;
+        size: number;
+        number: number;
+        first: boolean;
+        last: boolean;
+        numberOfElements: number;
+        empty: boolean;
+    }>;
     getOrdersByStatus(status: string, page?: string, size?: string): Promise<{
         content: {
             id: number;
@@ -131,6 +213,7 @@ export declare class OrdersController {
             deliveryEmail: any;
             deliveryTelephone: any;
             deliveryWilaya: any;
+            deliveryWilayaName: any;
             deliveryCommune: any;
             deliveryAdresse: any;
             deliveryDays: any;
@@ -140,15 +223,47 @@ export declare class OrdersController {
             updatedAt: any;
             items: any;
         }[];
+        pageable: {
+            pageNumber: number;
+            pageSize: number;
+            sort: string;
+        };
         totalElements: number;
         totalPages: number;
         size: number;
         number: number;
         first: boolean;
         last: boolean;
+        numberOfElements: number;
         empty: boolean;
     }>;
     getCountByStatus(status: string): Promise<number>;
+    debugProducts(): {
+        message: string;
+    };
+    debugPhoneNumbers(): Promise<{
+        message: string;
+        count: number;
+        orders: {
+            id: number;
+            phone: any;
+            email: any;
+        }[];
+    }>;
+    testPhoneSearch(phone: string): Promise<{
+        phone: string;
+        totalElements: number;
+        orders: {
+            id: number;
+            phone: any;
+            email: any;
+        }[];
+    }>;
+    downloadOrdersPdfByEmail(email: string, res: Response): Promise<void>;
+    downloadOrdersPdfByPhone(phone: string, res: Response): Promise<void>;
+    downloadOrderPdfByNumber(orderNumber: string, res: Response): Promise<void>;
+    downloadOrdersReport(status: string, search: string, res: Response): Promise<void>;
+    downloadOrderPdfById(id: string, res: Response): Promise<void>;
     getOrderById(id: string): Promise<{
         id: number;
         orderNumber: any;
@@ -160,6 +275,7 @@ export declare class OrdersController {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -185,11 +301,25 @@ export declare class OrdersController {
             selectedColor: string;
             productId: number;
             productName: string;
+            productImage: string;
             packId: number;
             packName: string;
+            packImage: string;
+            product: {
+                id: number;
+                name: string;
+                price: number;
+                image: string;
+            };
+            pack: {
+                id: number;
+                name: string;
+                packPrice: number;
+                image: string;
+            };
         }[];
     }>;
-    updateOrderStatus(id: string, status: string): Promise<{
+    updateOrderStatus(id: string, queryStatus?: string, bodyStatus?: string): Promise<{
         id: number;
         orderNumber: any;
         total: number;
@@ -200,6 +330,7 @@ export declare class OrdersController {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -209,7 +340,7 @@ export declare class OrdersController {
         updatedAt: any;
         items: any;
     }>;
-    updateOrderDeliveryDays(id: string, deliveryDays: string): Promise<{
+    updateOrderDeliveryDays(id: string, queryDays?: string, bodyDays?: string | number): Promise<{
         id: number;
         orderNumber: any;
         total: number;
@@ -220,6 +351,7 @@ export declare class OrdersController {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -240,6 +372,7 @@ export declare class OrdersController {
         deliveryEmail: any;
         deliveryTelephone: any;
         deliveryWilaya: any;
+        deliveryWilayaName: any;
         deliveryCommune: any;
         deliveryAdresse: any;
         deliveryDays: any;
@@ -250,6 +383,4 @@ export declare class OrdersController {
         items: any;
     }>;
     deleteOrder(id: string): Promise<void>;
-    downloadOrdersPdfByEmail(email: string, res: Response): Promise<void>;
-    downloadOrdersPdfByPhone(phone: string, res: Response): Promise<void>;
 }

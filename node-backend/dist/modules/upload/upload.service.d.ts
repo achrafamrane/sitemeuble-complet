@@ -13,5 +13,9 @@ export declare class UploadService {
     };
     deleteFile(filePath: string): {
         message: string;
+        path?: undefined;
+    } | {
+        message: string;
+        path: string;
     };
 }

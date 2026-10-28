@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { UploadModule } from '../upload/upload.module';
 import { ProductsService } from './products.service';
 import { ProductsController } from './products.controller';
 import { ProductImagesService } from './product-images.service';
@@ -7,6 +8,7 @@ import { ProductColorsService } from './product-colors.service';
 import { ProductColorsController } from './product-colors.controller';
 
 @Module({
+  imports: [UploadModule],
   controllers: [
     ProductsController,
     ProductImagesController,

@@ -51,14 +51,16 @@ export default function Footer() {
                   <span className="text-2xl font-bold">
                     {clientService.companyName}
                   </span>
-                  <div className="text-sm text-yellow-400">{t("hero.subtitle")}</div>
+                  <div className="text-sm text-yellow-400">{clientService?.subtitle || t("hero.subtitle")}</div>
                 </div>
               )}
             </div>
             <p className="text-gray-300 leading-relaxed mb-6">
-              {isRTL 
-                ? "مجموعة حصرية من الأثاث الفاخر لتحويل منزلكم إلى مساحة فريدة."
-                : "Collection exclusive de meubles de luxe pour transformer votre intérieur."
+              {mounted && clientService?.experienceDescription
+                ? clientService.experienceDescription
+                : isRTL 
+                  ? "مجموعة حصرية من الأثاث الفاخر لتحويل منزلكم إلى مساحة فريدة."
+                  : "Collection exclusive de meubles de luxe pour transformer votre intérieur."
               }
             </p>
             {/* Social Networks */}

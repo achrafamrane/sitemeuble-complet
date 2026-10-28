@@ -1,7 +1,9 @@
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 export declare class PacksService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly uploadService;
+    constructor(prisma: PrismaService, uploadService: UploadService);
     toPackDTO(pack: any): {
         id: number;
         name: any;

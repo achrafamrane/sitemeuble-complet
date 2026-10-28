@@ -3,11 +3,13 @@
 import type React from "react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useAppSelector, useAppDispatch } from "@/lib/hooks"
 import { logout } from "@/lib/features/auth/authSlice"
 import { setThemeMode, type ThemeMode } from "@/lib/features/theme/themeSlice"
-import { fetchActiveClientService } from "@/lib/features/client-service/clientServiceSlice"
+import { fetchActiveClientService, fetchClientServices } from "@/lib/features/client-service/clientServiceSlice"
+import { API_CONFIG } from "@/lib/api/config"
 import { useTheme } from "next-themes"
 import { 
   selectAllNotifications, 
@@ -83,12 +85,12 @@ const navigationItems = [
   { name: "Jours de livraison", href: "/dashboard/delivery-days", icon: Calendar },
   { name: "Prix de livraison", href: "/dashboard/delivery-prices", icon: DollarSign },
   { name: "Avis", href: "/dashboard/reviews", icon: Star },
-  { name: "Campagnes", href: "/dashboard/campaigns", icon: Megaphone },
+  // { name: "Campagnes", href: "/dashboard/campaigns", icon: Megaphone },
   { name: "Contacts", href: "/dashboard/contacts", icon: Mail },
   { name: "Service Client", href: "/dashboard/client-service", icon: Building2 },
   { name: "Réseaux Sociaux", href: "/dashboard/social-media", icon: Share2 },
   { name: "Utilisateurs", href: "/dashboard/users", icon: User },
-  { name: "Paramètres", href: "/dashboard/settings", icon: Settings },
+  // { name: "Paramètres", href: "/dashboard/settings", icon: Settings },
 ]
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -100,7 +102,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAppSelector((state) => state.auth)
   
   // Client service state
-  const { activeService: clientService } = useAppSelector((state) => state.clientService)
+  const { activeService: clientService, items: clientServices } = useAppSelector((state) => state.clientService)
+  const currentService = clientService || (clientServices && clientServices.length > 0 ? clientServices[0] : null)
+  
+  const logoUrl = currentService?.logoUrl
+    ? (currentService.logoUrl.startsWith("http://") ||
+       currentService.logoUrl.startsWith("https://") ||
+       currentService.logoUrl.startsWith("data:")
+      ? currentService.logoUrl
+      : `${API_CONFIG.BASE_URL}${currentService.logoUrl.startsWith("/") ? "" : "/"}${currentService.logoUrl}`)
+    : null
   
   // Notifications state
   const notifications = useAppSelector(selectAllNotifications)
@@ -126,6 +137,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Fetch active client service on mount
   useEffect(() => {
     dispatch(fetchActiveClientService())
+    dispatch(fetchClientServices())
   }, [dispatch])
   
   // Fetch all notifications on mount
@@ -211,14 +223,31 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-            <Link href="/dashboard" className="flex items-center space-x-2">
-              <Sofa className="h-8 w-8 text-amber-600" />
-              <span className="text-xl font-bold text-gray-900 dark:text-white">Amrane Meuble</span>
+            <Link href="/dashboard" className="flex items-center space-x-3 min-w-0">
+              {logoUrl ? (
+                <div className="relative h-9 w-9 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 shrink-0 bg-white dark:bg-gray-800 shadow-sm">
+                  <Image
+                    src={logoUrl}
+                    alt={currentService?.logoAltText || currentService?.companyName || "Logo"}
+                    fill
+                    className="object-contain p-0.5"
+                    unoptimized
+                    sizes="36px"
+                  />
+                </div>
+              ) : (
+                <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 shrink-0">
+                  <Sofa className="h-6 w-6" />
+                </div>
+              )}
+              <span className="text-lg font-bold text-gray-900 dark:text-white truncate">
+                {currentService?.companyName || "Amrane Meuble"}
+              </span>
             </Link>
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className="lg:hidden shrink-0"
               onClick={() => setSidebarOpen(false)}
             >
               <X className="h-5 w-5" />
@@ -265,15 +294,35 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Header */}
         <header className="z-10 py-4 bg-white shadow-sm dark:bg-gray-800">
           <div className="flex items-center justify-between px-6">
-            {/* Mobile menu button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setSidebarOpen(true)}
-            >
-              <Menu className="h-6 w-6" />
-            </Button>
+            {/* Mobile menu button & logo */}
+            <div className="flex items-center space-x-2 lg:hidden">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSidebarOpen(true)}
+              >
+                <Menu className="h-6 w-6" />
+              </Button>
+              <Link href="/dashboard" className="flex items-center space-x-2">
+                {logoUrl ? (
+                  <div className="relative h-7 w-7 rounded-md overflow-hidden border border-gray-200 dark:border-gray-700 shrink-0 bg-white dark:bg-gray-800 shadow-sm">
+                    <Image
+                      src={logoUrl}
+                      alt={currentService?.logoAltText || currentService?.companyName || "Logo"}
+                      fill
+                      className="object-contain p-0.5"
+                      unoptimized
+                      sizes="28px"
+                    />
+                  </div>
+                ) : (
+                  <Sofa className="h-5 w-5 text-amber-600" />
+                )}
+                <span className="text-sm font-bold text-gray-900 dark:text-white truncate max-w-[120px]">
+                  {currentService?.companyName || "Amrane"}
+                </span>
+              </Link>
+            </div>
             
             {/* Search */}
             <div className="relative flex-1 max-w-md mx-4">

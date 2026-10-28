@@ -47,14 +47,20 @@ let OrdersController = class OrdersController {
     getConfirmedOrdersByWilaya() {
         return this.ordersService.getConfirmedOrdersByWilaya();
     }
+    getOrdersByDateRange(startDate, endDate) {
+        return this.ordersService.getOrdersByDateRange(startDate, endDate);
+    }
     getOrderByOrderNumber(orderNumber) {
         return this.ordersService.getOrderByOrderNumber(orderNumber);
     }
-    getOrdersByEmail(email) {
-        return this.ordersService.getOrdersByEmail(email);
+    getOrdersByEmailAndStatus(email, status) {
+        return this.ordersService.getOrdersByEmailAndStatus(email, status);
     }
-    getOrdersByPhone(phone) {
-        return this.ordersService.getOrdersByPhone(phone);
+    getOrdersByEmail(email, page = '0', size = '5') {
+        return this.ordersService.getOrdersByEmail(email, parseInt(page, 10), parseInt(size, 10));
+    }
+    getOrdersByPhone(phone, page = '0', size = '5') {
+        return this.ordersService.getOrdersByPhone(phone, parseInt(page, 10), parseInt(size, 10));
     }
     getOrdersByStatus(status, page = '0', size = '10') {
         return this.ordersService.getOrdersByStatus(status, parseInt(page, 10), parseInt(size, 10));
@@ -62,37 +68,98 @@ let OrdersController = class OrdersController {
     async getCountByStatus(status) {
         return this.ordersService.getCountByStatus(status);
     }
+    debugProducts() {
+        return { message: 'Debug endpoint - check console logs for product list' };
+    }
+    async debugPhoneNumbers() {
+        const allOrders = await this.ordersService.getAllOrders(0, 1000);
+        return {
+            message: 'Check console for phone numbers debug info',
+            count: allOrders.totalElements,
+            orders: allOrders.content.map((o) => ({
+                id: o.id,
+                phone: o.deliveryTelephone,
+                email: o.deliveryEmail,
+            })),
+        };
+    }
+    async testPhoneSearch(phone) {
+        const result = await this.ordersService.getOrdersByPhone(phone, 0, 5);
+        return {
+            phone,
+            totalElements: result.totalElements,
+            orders: result.content.map((o) => ({
+                id: o.id,
+                phone: o.deliveryTelephone,
+                email: o.deliveryEmail,
+            })),
+        };
+    }
+    async downloadOrdersPdfByEmail(email, res) {
+        if (!email || !email.trim()) {
+            throw new common_1.BadRequestException('Email parameter is required');
+        }
+        const orders = await this.ordersService.getOrdersByEmailList(email.trim());
+        const pdfBuffer = await this.pdfService.generateOrdersPdf(orders, 'email', email.trim());
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=commandes_${email.trim()}.pdf`);
+        res.send(pdfBuffer);
+    }
+    async downloadOrdersPdfByPhone(phone, res) {
+        const cleanPhone = (phone || '').replace(/\D/g, '');
+        if (!cleanPhone) {
+            throw new common_1.BadRequestException('Valid phone number parameter is required');
+        }
+        const orders = await this.ordersService.getOrdersByPhoneList(cleanPhone);
+        const pdfBuffer = await this.pdfService.generateOrdersPdf(orders, 'telephone', cleanPhone);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=commandes_${cleanPhone}.pdf`);
+        res.send(pdfBuffer);
+    }
+    async downloadOrderPdfByNumber(orderNumber, res) {
+        const order = await this.ordersService.getOrderByOrderNumber(orderNumber);
+        const pdfBuffer = await this.pdfService.generateOrderPdf(order);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=bon_de_commande_${orderNumber}.pdf`);
+        res.send(pdfBuffer);
+    }
+    async downloadOrdersReport(status, search, res) {
+        const pageData = await this.ordersService.getAllOrders(0, 1000, search, status);
+        const pdfBuffer = await this.pdfService.generateOrdersPdf(pageData.content, status ? 'statut' : (search ? 'recherche' : 'général'), status || search || 'Toutes les commandes');
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename=rapport_commandes.pdf');
+        res.send(pdfBuffer);
+    }
+    async downloadOrderPdfById(id, res) {
+        const order = await this.ordersService.getOrderById(id);
+        const pdfBuffer = await this.pdfService.generateOrderPdf(order);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename=bon_de_commande_${order.orderNumber || id}.pdf`);
+        res.send(pdfBuffer);
+    }
     getOrderById(id) {
         return this.ordersService.getOrderById(id);
     }
     createOrder(data) {
         return this.ordersService.createOrder(data);
     }
-    updateOrderStatus(id, status) {
+    updateOrderStatus(id, queryStatus, bodyStatus) {
+        const status = queryStatus || bodyStatus || '';
         return this.ordersService.updateOrderStatus(id, status);
     }
-    updateOrderDeliveryDays(id, deliveryDays) {
-        return this.ordersService.updateOrderDeliveryDays(id, parseInt(deliveryDays, 10));
+    updateOrderDeliveryDays(id, queryDays, bodyDays) {
+        const days = queryDays
+            ? parseInt(queryDays, 10)
+            : typeof bodyDays === 'number'
+                ? bodyDays
+                : parseInt(bodyDays || '5', 10);
+        return this.ordersService.updateOrderDeliveryDays(id, days);
     }
     updateOrder(id, data) {
         return this.ordersService.updateOrder(id, data);
     }
     deleteOrder(id) {
         return this.ordersService.deleteOrder(id);
-    }
-    async downloadOrdersPdfByEmail(email, res) {
-        const orders = await this.ordersService.getOrdersByEmail(email);
-        const pdfBuffer = await this.pdfService.generateOrdersPdf(orders, 'email', email);
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename=commandes_${email}.pdf`);
-        res.send(pdfBuffer);
-    }
-    async downloadOrdersPdfByPhone(phone, res) {
-        const orders = await this.ordersService.getOrdersByPhone(phone);
-        const pdfBuffer = await this.pdfService.generateOrdersPdf(orders, 'telephone', phone);
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename=commandes_${phone}.pdf`);
-        res.send(pdfBuffer);
     }
 };
 exports.OrdersController = OrdersController;
@@ -172,6 +239,15 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "getConfirmedOrdersByWilaya", null);
 __decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Get orders by date range' }),
+    (0, common_1.Get)('date-range'),
+    __param(0, (0, common_1.Query)('startDate')),
+    __param(1, (0, common_1.Query)('endDate')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "getOrdersByDateRange", null);
+__decorate([
     (0, swagger_1.ApiOperation)({ summary: 'Get order by order number' }),
     (0, common_1.Get)('order-number/:orderNumber'),
     __param(0, (0, common_1.Param)('orderNumber')),
@@ -180,19 +256,32 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "getOrderByOrderNumber", null);
 __decorate([
-    (0, swagger_1.ApiOperation)({ summary: 'Get orders by email' }),
+    (0, swagger_1.ApiOperation)({ summary: 'Get orders by email and status' }),
+    (0, common_1.Get)('email/:email/status/:status'),
+    __param(0, (0, common_1.Param)('email')),
+    __param(1, (0, common_1.Param)('status')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "getOrdersByEmailAndStatus", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Get orders by email with pagination' }),
     (0, common_1.Get)('email/:email'),
     __param(0, (0, common_1.Param)('email')),
+    __param(1, (0, common_1.Query)('page')),
+    __param(2, (0, common_1.Query)('size')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object, Object]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "getOrdersByEmail", null);
 __decorate([
-    (0, swagger_1.ApiOperation)({ summary: 'Get orders by phone' }),
+    (0, swagger_1.ApiOperation)({ summary: 'Get orders by phone with pagination' }),
     (0, common_1.Get)('phone/:phone'),
     __param(0, (0, common_1.Param)('phone')),
+    __param(1, (0, common_1.Query)('page')),
+    __param(2, (0, common_1.Query)('size')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object, Object]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "getOrdersByPhone", null);
 __decorate([
@@ -213,6 +302,74 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], OrdersController.prototype, "getCountByStatus", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Debug products list' }),
+    (0, common_1.Get)('debug/products'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "debugProducts", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Debug phone numbers' }),
+    (0, common_1.Get)('debug/phone-numbers'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "debugPhoneNumbers", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Test phone search' }),
+    (0, common_1.Get)('debug/test-phone-search/:phone'),
+    __param(0, (0, common_1.Param)('phone')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "testPhoneSearch", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Download orders PDF by email' }),
+    (0, common_1.Get)('pdf/email/:email'),
+    __param(0, (0, common_1.Param)('email')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "downloadOrdersPdfByEmail", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Download orders PDF by phone' }),
+    (0, common_1.Get)('pdf/phone/:phone'),
+    __param(0, (0, common_1.Param)('phone')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "downloadOrdersPdfByPhone", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Download single order PDF by order number' }),
+    (0, common_1.Get)('pdf/order/:orderNumber'),
+    __param(0, (0, common_1.Param)('orderNumber')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "downloadOrderPdfByNumber", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Download orders PDF report' }),
+    (0, common_1.Get)('pdf/report'),
+    __param(0, (0, common_1.Query)('status')),
+    __param(1, (0, common_1.Query)('search')),
+    __param(2, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, Object]),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "downloadOrdersReport", null);
+__decorate([
+    (0, swagger_1.ApiOperation)({ summary: 'Download single order PDF by ID' }),
+    (0, common_1.Get)(':id/pdf'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], OrdersController.prototype, "downloadOrderPdfById", null);
 __decorate([
     (0, swagger_1.ApiOperation)({ summary: 'Get order by ID' }),
     (0, common_1.Get)(':id'),
@@ -237,8 +394,9 @@ __decorate([
     (0, common_1.Put)(':id/status'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Query)('status')),
+    __param(2, (0, common_1.Body)('status')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "updateOrderStatus", null);
 __decorate([
@@ -248,8 +406,9 @@ __decorate([
     (0, common_1.Put)(':id/delivery-days'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Query)('deliveryDays')),
+    __param(2, (0, common_1.Body)('deliveryDays')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "updateOrderDeliveryDays", null);
 __decorate([
@@ -274,24 +433,6 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "deleteOrder", null);
-__decorate([
-    (0, swagger_1.ApiOperation)({ summary: 'Download orders PDF by email' }),
-    (0, common_1.Get)('pdf/email/:email'),
-    __param(0, (0, common_1.Param)('email')),
-    __param(1, (0, common_1.Res)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
-    __metadata("design:returntype", Promise)
-], OrdersController.prototype, "downloadOrdersPdfByEmail", null);
-__decorate([
-    (0, swagger_1.ApiOperation)({ summary: 'Download orders PDF by phone' }),
-    (0, common_1.Get)('pdf/phone/:phone'),
-    __param(0, (0, common_1.Param)('phone')),
-    __param(1, (0, common_1.Res)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
-    __metadata("design:returntype", Promise)
-], OrdersController.prototype, "downloadOrdersPdfByPhone", null);
 exports.OrdersController = OrdersController = __decorate([
     (0, swagger_1.ApiTags)('Orders'),
     (0, common_1.Controller)('api/orders'),

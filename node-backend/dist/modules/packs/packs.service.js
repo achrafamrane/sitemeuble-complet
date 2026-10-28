@@ -12,9 +12,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PacksService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../prisma/prisma.service");
+const upload_service_1 = require("../upload/upload.service");
 let PacksService = class PacksService {
-    constructor(prisma) {
+    constructor(prisma, uploadService) {
         this.prisma = prisma;
+        this.uploadService = uploadService;
     }
     toPackDTO(pack) {
         if (!pack)
@@ -28,7 +30,10 @@ let PacksService = class PacksService {
         }
         const originalPrice = pack.originalPrice ? Number(pack.originalPrice) : 0;
         const packPrice = pack.packPrice ? Number(pack.packPrice) : 0;
-        const savings = pack.savings ? Number(pack.savings) : originalPrice - packPrice;
+        const computedSavings = originalPrice > packPrice ? originalPrice - packPrice : 0;
+        const savings = pack.savings !== null && pack.savings !== undefined && Number(pack.savings) > 0
+            ? Number(pack.savings)
+            : computedSavings;
         return {
             id: Number(pack.id),
             name: pack.name,
@@ -142,9 +147,12 @@ let PacksService = class PacksService {
         return this.toPackDTO(pack);
     }
     async createPack(data) {
-        const originalPrice = Number(data.originalPrice);
-        const packPrice = Number(data.packPrice);
-        const savings = data.savings !== undefined ? Number(data.savings) : originalPrice - packPrice;
+        const originalPrice = Number(data.originalPrice) || 0;
+        const packPrice = Number(data.packPrice) || 0;
+        const computedSavings = originalPrice > packPrice ? originalPrice - packPrice : 0;
+        const savings = data.savings !== undefined && Number(data.savings) > 0
+            ? Number(data.savings)
+            : computedSavings;
         const features = Array.isArray(data.features) ? data.features.join('\n') : data.features;
         const pack = await this.prisma.pack.create({
             data: {
@@ -178,7 +186,7 @@ let PacksService = class PacksService {
         return this.getPackById(pack.id);
     }
     async updatePack(id, data) {
-        await this.getPackById(id);
+        const existing = await this.getPackById(id);
         const updateData = {};
         if (data.name !== undefined)
             updateData.name = data.name;
@@ -190,8 +198,10 @@ let PacksService = class PacksService {
             updateData.originalPrice = Number(data.originalPrice);
         if (data.packPrice !== undefined)
             updateData.packPrice = Number(data.packPrice);
-        if (data.savings !== undefined)
-            updateData.savings = Number(data.savings);
+        const origPrice = data.originalPrice !== undefined ? Number(data.originalPrice) : Number(existing.originalPrice || 0);
+        const pPrice = data.packPrice !== undefined ? Number(data.packPrice) : Number(existing.packPrice || 0);
+        const autoSavings = origPrice > pPrice ? origPrice - pPrice : 0;
+        updateData.savings = data.savings !== undefined && Number(data.savings) > 0 ? Number(data.savings) : autoSavings;
         if (data.features !== undefined) {
             updateData.features = Array.isArray(data.features) ? data.features.join('\n') : data.features;
         }
@@ -207,13 +217,37 @@ let PacksService = class PacksService {
             where: { id: BigInt(id) },
             data: updateData,
         });
+        if (data.image !== undefined && existing.image && existing.image !== data.image) {
+            try {
+                this.uploadService.deleteFile(existing.image);
+            }
+            catch (err) { }
+        }
         return this.getPackById(id);
     }
     async deletePack(id) {
-        await this.getPackById(id);
+        const pack = await this.getPackById(id);
+        await this.prisma.packProduct
+            .deleteMany({
+            where: { packId: BigInt(id) },
+        })
+            .catch(() => { });
+        await this.prisma.deliveryPrice
+            .deleteMany({
+            where: { packId: BigInt(id) },
+        })
+            .catch(() => { });
         await this.prisma.pack.delete({
             where: { id: BigInt(id) },
         });
+        if (pack.image) {
+            try {
+                this.uploadService.deleteFile(pack.image);
+            }
+            catch (err) {
+                console.error(`Failed to delete pack image file ${pack.image}:`, err);
+            }
+        }
     }
     async addProductToPack(packId, productId, quantity = 1) {
         await this.prisma.packProduct.upsert({
@@ -253,6 +287,7 @@ let PacksService = class PacksService {
 exports.PacksService = PacksService;
 exports.PacksService = PacksService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        upload_service_1.UploadService])
 ], PacksService);
 //# sourceMappingURL=packs.service.js.map

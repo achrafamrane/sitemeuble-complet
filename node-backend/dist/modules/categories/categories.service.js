@@ -12,9 +12,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CategoriesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../prisma/prisma.service");
+const upload_service_1 = require("../upload/upload.service");
 let CategoriesService = class CategoriesService {
-    constructor(prisma) {
+    constructor(prisma, uploadService) {
         this.prisma = prisma;
+        this.uploadService = uploadService;
     }
     generateSlug(name) {
         return name
@@ -76,9 +78,9 @@ let CategoriesService = class CategoriesService {
         });
     }
     async updateCategory(id, data) {
-        await this.getCategoryById(id);
+        const existing = await this.getCategoryById(id);
         const slug = data.slug || (data.name ? this.generateSlug(data.name) : undefined);
-        return this.prisma.category.update({
+        const updated = await this.prisma.category.update({
             where: { id: BigInt(id) },
             data: {
                 name: data.name,
@@ -90,12 +92,52 @@ let CategoriesService = class CategoriesService {
                 active: data.active !== undefined ? data.active : undefined,
             },
         });
+        if (data.image !== undefined && existing.image && existing.image !== data.image) {
+            try {
+                this.uploadService.deleteFile(existing.image);
+            }
+            catch (err) { }
+        }
+        if (data.icon !== undefined && existing.icon && existing.icon !== data.icon) {
+            try {
+                this.uploadService.deleteFile(existing.icon);
+            }
+            catch (err) { }
+        }
+        return updated;
     }
     async deleteCategory(id) {
-        await this.getCategoryById(id);
+        const category = await this.getCategoryById(id);
+        const productCount = await this.prisma.product.count({
+            where: { categoryId: BigInt(id) },
+        });
+        if (productCount > 0) {
+            throw new common_1.BadRequestException(`Cannot delete category "${category.name}" because it contains ${productCount} product(s). Please move or delete the products first.`);
+        }
+        await this.prisma.promotionCategory
+            .deleteMany({
+            where: { categoryId: BigInt(id) },
+        })
+            .catch(() => { });
         await this.prisma.category.delete({
             where: { id: BigInt(id) },
         });
+        if (category.image) {
+            try {
+                this.uploadService.deleteFile(category.image);
+            }
+            catch (err) {
+                console.error(`Failed to delete category image file ${category.image}:`, err);
+            }
+        }
+        if (category.icon) {
+            try {
+                this.uploadService.deleteFile(category.icon);
+            }
+            catch (err) {
+                console.error(`Failed to delete category icon file ${category.icon}:`, err);
+            }
+        }
     }
     async getCategoriesCount() {
         return this.prisma.category.count();
@@ -182,6 +224,7 @@ let CategoriesService = class CategoriesService {
 exports.CategoriesService = CategoriesService;
 exports.CategoriesService = CategoriesService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        upload_service_1.UploadService])
 ], CategoriesService);
 //# sourceMappingURL=categories.service.js.map

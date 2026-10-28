@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 
 @Injectable()
 export class ProductImagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
+  ) {}
 
   async getAll() {
     return this.prisma.productImage.findMany();
@@ -93,16 +97,35 @@ export class ProductImagesService {
   }
 
   async delete(id: string | number | bigint) {
-    await this.getById(id);
+    const img = await this.getById(id);
     await this.prisma.productImage.delete({
       where: { id: BigInt(id) },
     });
+    if (img && img.imageUrl) {
+      try {
+        this.uploadService.deleteFile(img.imageUrl);
+      } catch (err) {
+        console.error(`Failed to delete image file ${img.imageUrl}:`, err);
+      }
+    }
   }
 
   async deleteByProductId(productId: string | number | bigint) {
+    const images = await this.prisma.productImage.findMany({
+      where: { productId: BigInt(productId) },
+    });
     await this.prisma.productImage.deleteMany({
       where: { productId: BigInt(productId) },
     });
+    for (const img of images) {
+      if (img.imageUrl) {
+        try {
+          this.uploadService.deleteFile(img.imageUrl);
+        } catch (err) {
+          console.error(`Failed to delete image file ${img.imageUrl}:`, err);
+        }
+      }
+    }
   }
 
   async countByProductId(productId: string | number | bigint) {

@@ -17,6 +17,12 @@ export interface OrderAddress {
 
 export interface OrderItem {
   id: string
+  productId?: string | number
+  productName?: string
+  productImage?: string
+  packId?: string | number
+  packName?: string
+  packImage?: string
   product?: {
     id: string
     name: string
@@ -83,31 +89,57 @@ const mapOrderItem = (item: any): OrderItem => {
     id: item?.id?.toString() || 'unknown',
     quantity: item?.quantity || 0,
     selectedColor: item?.selectedColor,
+    productId: item?.productId,
+    productName: item?.productName,
+    productImage: item?.productImage ? getImageUrl(item.productImage) : undefined,
+    packId: item?.packId,
+    packName: item?.packName,
+    packImage: item?.packImage ? getImageUrl(item.packImage) : undefined,
   }
 
-  // Handle product if present
+  // Handle product if present (nested or flat)
   if (item?.product) {
     orderItem.product = {
-      id: item.product.id?.toString() || 'unknown',
-      name: item.product.name || 'Produit',
-      price: parseFloat(item.product.price || 0),
+      id: item.product.id?.toString() || item?.productId?.toString() || 'unknown',
+      name: item.product.name || item?.productName || 'Produit',
+      price: parseFloat(item.product.price || item.unitPrice || 0),
       description: item.product.description || '',
       category: item.product.category || '',
-      image: getImageUrl(item.product.image),
+      image: getImageUrl(item.product.image || item.productImage),
       inStock: item.product.inStock ?? true,
       rating: item.product.rating || 0,
       reviews: item.product.reviews || [],
     }
+  } else if (item?.productId || item?.productName || item?.productImage) {
+    orderItem.product = {
+      id: item.productId?.toString() || 'unknown',
+      name: item.productName || 'Produit',
+      price: parseFloat(item.unitPrice || 0),
+      description: '',
+      category: '',
+      image: getImageUrl(item.productImage),
+      inStock: true,
+      rating: 0,
+      reviews: [],
+    }
   }
 
-  // Handle pack if present
+  // Handle pack if present (nested or flat)
   if (item?.pack) {
     orderItem.pack = {
-      id: item.pack.id?.toString() || 'unknown',
-      name: item.pack.name || 'Pack',
-      packPrice: parseFloat(item.pack.packPrice || 0),
-      image: getImageUrl(item.pack.image),
+      id: item.pack.id?.toString() || item?.packId?.toString() || 'unknown',
+      name: item.pack.name || item?.packName || 'Pack',
+      packPrice: parseFloat(item.pack.packPrice || item.unitPrice || 0),
+      image: getImageUrl(item.pack.image || item.packImage),
       isAvailable: item.pack.isAvailable ?? true,
+    }
+  } else if (item?.packId || item?.packName || item?.packImage) {
+    orderItem.pack = {
+      id: item.packId?.toString() || 'unknown',
+      name: item.packName || 'Pack',
+      packPrice: parseFloat(item.unitPrice || 0),
+      image: getImageUrl(item.packImage),
+      isAvailable: true,
     }
   }
 
@@ -183,9 +215,9 @@ export const createOrder = createAsyncThunk(
         deliveryNom: orderData.address.nom,
         deliveryPrenom: orderData.address.prenom,
         deliveryEmail: orderData.address.email,
-        deliveryTelephone: orderData.address.telephone.replace(/\D/g, ''), // Remove non-digits
+        deliveryTelephone: (orderData.address.telephone || '').replace(/\D/g, ''), // Remove non-digits
         deliveryWilaya: orderData.address.wilaya,
-        deliveryCommune: orderData.address.commune,
+        deliveryCommune: orderData.address.commune || '',
         deliveryAdresse: orderData.address.adresse,
         items: orderData.items.map(item => {
           if (item.type === "pack" && item.pack) {

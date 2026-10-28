@@ -372,4 +372,60 @@ export async function downloadOrdersPdfByPhone(phone: string): Promise<Blob> {
   return await response.blob()
 }
 
+/**
+ * Download single order PDF by ID or Order Number
+ */
+export async function downloadOrderPdf(orderId: number | string, orderNumber?: string): Promise<Blob> {
+  const url = orderNumber
+    ? `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ORDERS}/pdf/order/${encodeURIComponent(orderNumber)}`
+    : `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ORDERS}/${orderId}/pdf`
+  
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/pdf',
+    },
+  })
+
+  if (!response.ok) {
+    let errorMessage = `HTTP error ${response.status}`
+    try {
+      const errorData = await response.json()
+      errorMessage = errorData.message || errorMessage
+    } catch {}
+    throw new Error(errorMessage)
+  }
+
+  return await response.blob()
+}
+
+/**
+ * Download global orders report PDF
+ */
+export async function downloadOrdersReportPdf(status?: string, search?: string): Promise<Blob> {
+  const query = new URLSearchParams()
+  if (status && status !== 'all') query.append('status', status)
+  if (search && search.trim()) query.append('search', search.trim())
+
+  const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ORDERS}/pdf/report?${query.toString()}`
+  
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/pdf',
+    },
+  })
+
+  if (!response.ok) {
+    let errorMessage = `HTTP error ${response.status}`
+    try {
+      const errorData = await response.json()
+      errorMessage = errorData.message || errorMessage
+    } catch {}
+    throw new Error(errorMessage)
+  }
+
+  return await response.blob()
+}
+
 

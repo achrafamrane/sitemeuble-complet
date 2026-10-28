@@ -16,7 +16,28 @@ export class OrdersService {
     return 'AM' + randomBytes(4).toString('hex').toUpperCase();
   }
 
-  toOrderDTO(order: any) {
+  private wilayasMap: Map<string, string> | null = null;
+
+  private async getWilayasMap(): Promise<Map<string, string>> {
+    if (!this.wilayasMap) {
+      try {
+        const wilayas = await this.prisma.wilaya.findMany();
+        const map = new Map<string, string>();
+        for (const w of wilayas) {
+          map.set(w.code, w.name);
+          map.set(w.code.toLowerCase(), w.name);
+          map.set(w.name.toLowerCase(), w.name);
+        }
+        this.wilayasMap = map;
+      } catch (e) {
+        this.logger.warn(`Could not load wilayas map: ${e.message}`);
+        this.wilayasMap = new Map();
+      }
+    }
+    return this.wilayasMap;
+  }
+
+  toOrderDTO(order: any, wilayaMap?: Map<string, string>) {
     if (!order) return null;
 
     const items = order.items
@@ -32,8 +53,37 @@ export class OrdersService {
           packId: item.packId ? Number(item.packId) : null,
           packName: item.pack?.name || null,
           packImage: item.pack?.image || null,
+          product: item.product
+            ? {
+                id: Number(item.product.id),
+                name: item.product.name,
+                price: Number(item.product.price),
+                description: item.product.description || '',
+                image: item.product.image || null,
+                category: item.product.category?.slug || item.product.category || '',
+                inStock: item.product.inStock ?? true,
+                rating: item.product.rating ? Number(item.product.rating) : 0,
+              }
+            : null,
+          pack: item.pack
+            ? {
+                id: Number(item.pack.id),
+                name: item.pack.name,
+                packPrice: Number(item.pack.packPrice),
+                image: item.pack.image || null,
+                isAvailable: item.pack.isAvailable ?? true,
+              }
+            : null,
         }))
       : [];
+
+    let wilayaName = order.deliveryWilaya;
+    if (order.deliveryWilaya && wilayaMap) {
+      wilayaName =
+        wilayaMap.get(order.deliveryWilaya) ||
+        wilayaMap.get(order.deliveryWilaya.toLowerCase()) ||
+        order.deliveryWilaya;
+    }
 
     return {
       id: Number(order.id),
@@ -46,6 +96,7 @@ export class OrdersService {
       deliveryEmail: order.deliveryEmail,
       deliveryTelephone: order.deliveryTelephone,
       deliveryWilaya: order.deliveryWilaya,
+      deliveryWilayaName: wilayaName,
       deliveryCommune: order.deliveryCommune,
       deliveryAdresse: order.deliveryAdresse,
       deliveryDays: order.deliveryDays,
@@ -75,6 +126,8 @@ export class OrdersService {
       ];
     }
 
+    const wilayaMap = await this.getWilayasMap();
+
     const [content, totalElements] = await Promise.all([
       this.prisma.order.findMany({
         where,
@@ -93,18 +146,25 @@ export class OrdersService {
 
     const totalPages = Math.ceil(totalElements / size);
     return {
-      content: content.map((o) => this.toOrderDTO(o)),
+      content: content.map((o) => this.toOrderDTO(o, wilayaMap)),
+      pageable: {
+        pageNumber: page,
+        pageSize: size,
+        sort: 'createdAt: DESC',
+      },
       totalElements,
       totalPages,
       size,
       number: page,
       first: page === 0,
       last: page >= totalPages - 1,
+      numberOfElements: content.length,
       empty: content.length === 0,
     };
   }
 
   async getOrderById(id: string | number | bigint) {
+    const wilayaMap = await this.getWilayasMap();
     const order = await this.prisma.order.findUnique({
       where: { id: BigInt(id) },
       include: {
@@ -113,10 +173,11 @@ export class OrdersService {
       },
     });
     if (!order) throw new NotFoundException(`Order ${id} not found`);
-    return this.toOrderDTO(order);
+    return this.toOrderDTO(order, wilayaMap);
   }
 
   async getOrderByOrderNumber(orderNumber: string) {
+    const wilayaMap = await this.getWilayasMap();
     const order = await this.prisma.order.findUnique({
       where: { orderNumber },
       include: {
@@ -125,38 +186,196 @@ export class OrdersService {
       },
     });
     if (!order) throw new NotFoundException(`Order ${orderNumber} not found`);
-    return this.toOrderDTO(order);
+    return this.toOrderDTO(order, wilayaMap);
   }
 
-  async getOrdersByEmail(email: string) {
+  async getOrdersByEmail(email: string, page = 0, size = 5) {
+    if (!email || !email.trim()) {
+      return {
+        content: [],
+        pageable: {
+          pageNumber: page,
+          pageSize: size,
+          sort: 'createdAt: DESC',
+        },
+        totalElements: 0,
+        totalPages: 0,
+        size,
+        number: page,
+        first: true,
+        last: true,
+        numberOfElements: 0,
+        empty: true,
+      };
+    }
+    const skip = page * size;
+    const where = { deliveryEmail: { equals: email.trim(), mode: 'insensitive' as const } };
+    const wilayaMap = await this.getWilayasMap();
+
+    const [content, totalElements] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        skip,
+        take: size,
+        include: {
+          deliveryCompany: true,
+          items: { include: { product: true, pack: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(totalElements / size);
+    return {
+      content: content.map((o) => this.toOrderDTO(o, wilayaMap)),
+      pageable: {
+        pageNumber: page,
+        pageSize: size,
+        sort: 'createdAt: DESC',
+      },
+      totalElements,
+      totalPages,
+      size,
+      number: page,
+      first: page === 0,
+      last: page >= totalPages - 1,
+      numberOfElements: content.length,
+      empty: content.length === 0,
+    };
+  }
+
+  async getOrdersByEmailList(email: string) {
+    if (!email || !email.trim()) {
+      return [];
+    }
+    const wilayaMap = await this.getWilayasMap();
     const orders = await this.prisma.order.findMany({
-      where: { deliveryEmail: { equals: email, mode: 'insensitive' } },
+      where: { deliveryEmail: { equals: email.trim(), mode: 'insensitive' as const } },
       include: {
         deliveryCompany: true,
         items: { include: { product: true, pack: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
-    return orders.map((o) => this.toOrderDTO(o));
+    return orders.map((o) => this.toOrderDTO(o, wilayaMap));
   }
 
-  async getOrdersByPhone(phone: string) {
-    const cleanPhone = phone.replace(/\D/g, '');
-    const orders = await this.prisma.order.findMany({
-      where: {
-        deliveryTelephone: { contains: cleanPhone },
+  async getOrdersByPhone(phone: string, page = 0, size = 5) {
+    const cleanPhone = (phone || '').replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.trim().length === 0) {
+      return {
+        content: [],
+        pageable: {
+          pageNumber: page,
+          pageSize: size,
+          sort: 'createdAt: DESC',
+        },
+        totalElements: 0,
+        totalPages: 0,
+        size,
+        number: page,
+        first: true,
+        last: true,
+        numberOfElements: 0,
+        empty: true,
+      };
+    }
+    const skip = page * size;
+    const where = { deliveryTelephone: { contains: cleanPhone } };
+    const wilayaMap = await this.getWilayasMap();
+
+    const [content, totalElements] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        skip,
+        take: size,
+        include: {
+          deliveryCompany: true,
+          items: { include: { product: true, pack: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(totalElements / size);
+    return {
+      content: content.map((o) => this.toOrderDTO(o, wilayaMap)),
+      pageable: {
+        pageNumber: page,
+        pageSize: size,
+        sort: 'createdAt: DESC',
       },
+      totalElements,
+      totalPages,
+      size,
+      number: page,
+      first: page === 0,
+      last: page >= totalPages - 1,
+      numberOfElements: content.length,
+      empty: content.length === 0,
+    };
+  }
+
+  async getOrdersByPhoneList(phone: string) {
+    const cleanPhone = (phone || '').replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.trim().length === 0) {
+      return [];
+    }
+    const wilayaMap = await this.getWilayasMap();
+    const orders = await this.prisma.order.findMany({
+      where: { deliveryTelephone: { contains: cleanPhone } },
       include: {
         deliveryCompany: true,
         items: { include: { product: true, pack: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
-    return orders.map((o) => this.toOrderDTO(o));
+    return orders.map((o) => this.toOrderDTO(o, wilayaMap));
   }
 
   async getOrdersByStatus(status: string, page = 0, size = 10) {
     return this.getAllOrders(page, size, undefined, status);
+  }
+
+  async getOrdersByDateRange(startDate: string, endDate: string) {
+    const wilayaMap = await this.getWilayasMap();
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const orders = await this.prisma.order.findMany({
+      where: {
+        createdAt: {
+          gte: start,
+          lte: end,
+        },
+      },
+      include: {
+        deliveryCompany: true,
+        items: { include: { product: true, pack: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return orders.map((o) => this.toOrderDTO(o, wilayaMap));
+  }
+
+  async getOrdersByEmailAndStatus(email: string, status: string) {
+    if (!email || !email.trim()) {
+      return [];
+    }
+    const wilayaMap = await this.getWilayasMap();
+    const orders = await this.prisma.order.findMany({
+      where: {
+        deliveryEmail: { equals: email.trim(), mode: 'insensitive' as const },
+        status: { equals: status, mode: 'insensitive' as const },
+      },
+      include: {
+        deliveryCompany: true,
+        items: { include: { product: true, pack: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return orders.map((o) => this.toOrderDTO(o, wilayaMap));
   }
 
   async getCountByStatus(status: string) {
@@ -308,8 +527,26 @@ export class OrdersService {
         selectedColor: i.selectedColor,
         productId: i.productId ? Number(i.productId) : null,
         productName: i.product?.name || null,
+        productImage: i.product?.image || null,
         packId: i.packId ? Number(i.packId) : null,
         packName: i.pack?.name || null,
+        packImage: i.pack?.image || null,
+        product: i.product
+          ? {
+              id: Number(i.product.id),
+              name: i.product.name,
+              price: Number(i.product.price),
+              image: i.product.image || null,
+            }
+          : null,
+        pack: i.pack
+          ? {
+              id: Number(i.pack.id),
+              name: i.pack.name,
+              packPrice: Number(i.pack.packPrice),
+              image: i.pack.image || null,
+            }
+          : null,
       })),
     };
   }
@@ -328,7 +565,8 @@ export class OrdersService {
 
     await this.notificationsService.notifyOrderStatusUpdate(updated);
 
-    return this.toOrderDTO(updated);
+    const wilayaMap = await this.getWilayasMap();
+    return this.toOrderDTO(updated, wilayaMap);
   }
 
   async updateOrderDeliveryDays(id: string | number | bigint, deliveryDays: number) {
@@ -343,7 +581,8 @@ export class OrdersService {
       },
     });
 
-    return this.toOrderDTO(updated);
+    const wilayaMap = await this.getWilayasMap();
+    return this.toOrderDTO(updated, wilayaMap);
   }
 
   async updateOrder(id: string | number | bigint, data: any) {
@@ -367,7 +606,8 @@ export class OrdersService {
       },
     });
 
-    return this.toOrderDTO(updated);
+    const wilayaMap = await this.getWilayasMap();
+    return this.toOrderDTO(updated, wilayaMap);
   }
 
   async deleteOrder(id: string | number | bigint) {

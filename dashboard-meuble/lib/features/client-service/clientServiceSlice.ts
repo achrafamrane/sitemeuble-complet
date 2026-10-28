@@ -4,6 +4,7 @@ import * as clientServiceApi from "@/lib/api/client-service"
 export interface ClientService {
   id: number
   companyName: string
+  subtitle?: string
   address: string
   phone: string
   email: string

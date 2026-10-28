@@ -88,6 +88,7 @@ export default function ClientServicePage() {
 
   const [formData, setFormData] = useState({
     companyName: "",
+    subtitle: "",
     address: "",
     phone: "",
     email: "",
@@ -176,6 +177,16 @@ export default function ClientServicePage() {
   }, [])
 
   const handleOpenDialog = useCallback((service?: ClientService) => {
+    // Une seule entreprise autorisée : si une entreprise existe déjà et qu'on essaie d'en ajouter une nouvelle
+    if (!service && services.length >= 1) {
+      toast({
+        title: "Action non autorisée",
+        description: "Une seule entreprise est autorisée. Vous pouvez modifier l'entreprise existante.",
+        variant: "destructive",
+      })
+      return
+    }
+
     // Don't load hero images here - let the dialog onOpenChange handle it
     // This prevents blocking the UI and makes opening dialog instant
 
@@ -183,6 +194,7 @@ export default function ClientServicePage() {
       setEditingService(service)
       setFormData({
         companyName: service.companyName,
+        subtitle: service.subtitle || "",
         address: service.address,
         phone: service.phone,
         email: service.email,
@@ -206,6 +218,7 @@ export default function ClientServicePage() {
       setEditingService(null)
       setFormData({
         companyName: "",
+        subtitle: "",
         address: "",
         phone: "",
         email: "",
@@ -230,10 +243,19 @@ export default function ClientServicePage() {
     setSelectedHeroFiles([])
     setHeroPreviews([])
     setIsDialogOpen(true)
-  }, [loadHeroImages])
+  }, [services, toast])
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!editingService && services.length >= 1) {
+      toast({
+        title: "Action impossible",
+        description: "Une seule entreprise est autorisée. Vous pouvez modifier l'entreprise existante.",
+        variant: "destructive",
+      })
+      return
+    }
 
     try {
       let logoUrl = formData.logoUrl
@@ -265,6 +287,7 @@ export default function ClientServicePage() {
 
       const serviceData = {
         companyName: formData.companyName,
+        subtitle: formData.subtitle || undefined,
         address: formData.address,
         phone: formData.phone,
         email: formData.email,
@@ -568,30 +591,44 @@ export default function ClientServicePage() {
             Gérez les informations de votre service client et entreprise
           </p>
         </div>
-        <Dialog 
-          open={isDialogOpen} 
-          onOpenChange={(open) => {
-            setIsDialogOpen(open)
-            if (open) {
-              // Load hero images only when dialog opens (lazy load)
-              loadHeroImages().catch(() => {})
-            } else {
-              // Clear hero images when dialog closes
-              setSelectedHeroFiles([])
-              setHeroPreviews([])
-              setExistingHeroImages([])
-              setEditingService(null)
-              setImagePreviewUrl("")
-              setSelectedImageFile(null)
-            }
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button onClick={() => handleOpenDialog()} className="gap-2">
-              <Plus className="h-4 w-4" />
-              Nouveau Service
-            </Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-3">
+          {services.length >= 1 && (
+            <p className="text-xs text-muted-foreground hidden sm:block">
+              (1 entreprise autorisée au maximum)
+            </p>
+          )}
+          <Dialog 
+            open={isDialogOpen} 
+            onOpenChange={(open) => {
+              if (open && !editingService && services.length >= 1) {
+                return
+              }
+              setIsDialogOpen(open)
+              if (open) {
+                // Load hero images only when dialog opens (lazy load)
+                loadHeroImages().catch(() => {})
+              } else {
+                // Clear hero images when dialog closes
+                setSelectedHeroFiles([])
+                setHeroPreviews([])
+                setExistingHeroImages([])
+                setEditingService(null)
+                setImagePreviewUrl("")
+                setSelectedImageFile(null)
+              }
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button 
+                onClick={() => handleOpenDialog()} 
+                className="gap-2"
+                disabled={services.length >= 1}
+                title={services.length >= 1 ? "Une seule entreprise est autorisée. Vous pouvez modifier celle existante." : undefined}
+              >
+                <Plus className="h-4 w-4" />
+                Nouveau Service
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
@@ -619,6 +656,17 @@ export default function ClientServicePage() {
                       placeholder="Amrane Meuble"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subtitle">Sous-titre (Hero & Footer)</Label>
+                    <Input
+                      id="subtitle"
+                      value={formData.subtitle}
+                      onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
+                      placeholder="Élégance et Confort"
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="experienceYears">Années d'expérience</Label>
                     <Input
@@ -1096,6 +1144,7 @@ export default function ClientServicePage() {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -1244,6 +1293,9 @@ export default function ClientServicePage() {
                         )}
                         <div>
                           <div className="font-bold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">{service.companyName}</div>
+                          {service.subtitle && (
+                            <div className="text-xs font-medium text-amber-600 dark:text-amber-400">{service.subtitle}</div>
+                          )}
                           <div className="text-sm text-slate-600 dark:text-slate-400">{service.address}</div>
                         </div>
                       </div>

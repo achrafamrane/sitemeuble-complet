@@ -70,7 +70,7 @@ export class OrderItemsController {
   @Get('order/:orderId/count')
   async getCountByOrder(@Param('orderId') orderId: string) {
     const count = await this.orderItemsService.getCountByOrder(orderId);
-    return { orderId, count };
+    return { orderId, count, itemCount: count };
   }
 
   @ApiOperation({ summary: 'Get total quantity by product' })
@@ -125,13 +125,6 @@ export class OrderItemsController {
     return this.orderItemsService.update(id, data);
   }
 
-  @ApiOperation({ summary: 'Delete order item' })
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param('id') id: string) {
-    return this.orderItemsService.delete(id);
-  }
-
   @ApiOperation({ summary: 'Delete all items from order' })
   @Delete('order/:orderId/all')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -147,5 +140,12 @@ export class OrderItemsController {
     @Param('productId') productId: string,
   ) {
     return this.orderItemsService.deleteProductFromOrder(orderId, productId);
+  }
+
+  @ApiOperation({ summary: 'Delete order item' })
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  delete(@Param('id') id: string) {
+    return this.orderItemsService.delete(id);
   }
 }

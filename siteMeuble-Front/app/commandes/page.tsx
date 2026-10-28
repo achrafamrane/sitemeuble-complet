@@ -36,6 +36,7 @@ function OrdersPageContent() {
   
   const [searchType, setSearchType] = useState<'email' | 'phone'>(emailParam ? 'email' : 'phone')
   const [searchValue, setSearchValue] = useState(emailParam || phoneParam || '')
+  const [searchError, setSearchError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(0)
   const [hasSearched, setHasSearched] = useState(false)
   // Store delivery estimation days for each order
@@ -77,40 +78,44 @@ function OrdersPageContent() {
     setCurrentPage(0)
     
     if (!searchValue.trim()) {
-      // If no search value, show all orders
-      setHasSearched(true) // Mark as searched so we show results instead of search form
-      dispatch(fetchOrders({ page: 0, size: 10 }))
+      // If no search value, do NOT display all orders!
+      // Require email or phone number to protect customer order privacy.
+      setSearchError(
+        searchType === 'email'
+          ? (t("orders.enterEmail") as string || "Veuillez saisir votre adresse email")
+          : (t("orders.enterPhone") as string || "Veuillez saisir votre numéro de téléphone")
+      )
+      setHasSearched(false)
+      dispatch(clearOrders())
+      return
+    }
+
+    setSearchError(null)
+    setHasSearched(true)
+    if (searchType === 'email') {
+      dispatch(fetchOrdersByEmail({ email: searchValue.trim(), page: 0, size: 5 }))
     } else {
-      // If search value provided, search by email or phone
-      setHasSearched(true)
-      if (searchType === 'email') {
-        dispatch(fetchOrdersByEmail({ email: searchValue.trim(), page: 0, size: 5 }))
-      } else {
-        dispatch(fetchOrdersByPhone({ phone: searchValue.trim(), page: 0, size: 5 }))
-      }
+      const cleanPhone = searchValue.trim().replace(/\D/g, '')
+      dispatch(fetchOrdersByPhone({ phone: cleanPhone || searchValue.trim(), page: 0, size: 5 }))
     }
   }
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page)
     
-    if (hasSearched) {
-      if (searchValue.trim()) {
-        // Search with specific email or phone
-        if (searchType === 'email') {
-          dispatch(fetchOrdersByEmail({ email: searchValue.trim(), page, size: 5 }))
-        } else {
-          dispatch(fetchOrdersByPhone({ phone: searchValue.trim(), page, size: 5 }))
-        }
+    if (hasSearched && searchValue.trim()) {
+      if (searchType === 'email') {
+        dispatch(fetchOrdersByEmail({ email: searchValue.trim(), page, size: 5 }))
       } else {
-        // Show all orders with pagination
-        dispatch(fetchOrders({ page, size: 10 }))
+        const cleanPhone = searchValue.trim().replace(/\D/g, '')
+        dispatch(fetchOrdersByPhone({ phone: cleanPhone || searchValue.trim(), page, size: 5 }))
       }
     }
   }
 
   const handleClearSearch = () => {
     setSearchValue('')
+    setSearchError(null)
     setHasSearched(false)
     setCurrentPage(0)
     setOrderDeliveryEstimations({}) // Clear delivery estimations
@@ -120,6 +125,9 @@ function OrdersPageContent() {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     setSearchValue(value)
+    if (searchError) {
+      setSearchError(null)
+    }
     
     // If input becomes empty and we have searched before, clear the results
     if (!value.trim() && hasSearched) {
@@ -163,6 +171,7 @@ function OrdersPageContent() {
   const resetPageState = () => {
     dispatch(clearOrders())
     setSearchValue('')
+    setSearchError(null)
     setHasSearched(false)
     setCurrentPage(0)
     setOrderDeliveryEstimations({})
@@ -191,9 +200,10 @@ function OrdersPageContent() {
         // Get product IDs and pack IDs from order items
         const productIds = order.items
           .map(item => {
-            if (item.product) {
+            const rawId = item.product?.id || item.productId
+            if (rawId) {
               try {
-                return parseInt(item.product.id)
+                return parseInt(rawId.toString())
               } catch {
                 return null
               }
@@ -204,9 +214,10 @@ function OrdersPageContent() {
 
         const packIds = order.items
           .map(item => {
-            if (item.pack) {
+            const rawId = item.pack?.id || item.packId
+            if (rawId) {
               try {
-                return parseInt(item.pack.id)
+                return parseInt(rawId.toString())
               } catch {
                 return null
               }
@@ -439,12 +450,16 @@ function OrdersPageContent() {
                     </div>
                     <Button 
                       onClick={handleSearch} 
-                      disabled={loading}
-                      title={!searchValue.trim() ? (t("orders.showAllOrders") as string as string) : (t("orders.searchOrders") as string as string)}
+                      disabled={loading || !searchValue.trim()}
+                      title={t("orders.searchOrders") as string as string}
                     >
                       <Search className="w-4 h-4" />
                     </Button>
                   </div>
+                  
+                  {searchError && (
+                    <p className="text-sm text-red-600 font-medium">{searchError}</p>
+                  )}
                   
                   {/* Help message */}
                   <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
@@ -454,7 +469,7 @@ function OrdersPageContent() {
                       </div>
                       <div className={`ml-3 ${isRTL ? 'mr-3 ml-0' : ''}`}>
                         <p className="text-sm text-blue-700">
-                          {t("orders.showAllOrders") as string as string} - {t("orders.enterEmailOrPhone") as string as string}
+                          {t("orders.enterEmailOrPhone") as string as string}
                         </p>
                       </div>
                     </div>
@@ -535,8 +550,8 @@ function OrdersPageContent() {
                   </div>
                   <Button 
                     onClick={handleSearch} 
-                    disabled={loading}
-                    title={!searchValue.trim() ? (t("orders.showAllOrders") as string as string) : (t("orders.searchOrders") as string as string)}
+                    disabled={loading || !searchValue.trim()}
+                    title={t("orders.searchOrders") as string as string}
                   >
                     <Search className="w-4 h-4" />
                   </Button>
@@ -547,6 +562,10 @@ function OrdersPageContent() {
                   )}
                 </div>
                 
+                {searchError && (
+                  <p className="text-sm text-red-600 font-medium">{searchError}</p>
+                )}
+                
                 {/* Help message when search is empty */}
                 {!searchValue.trim() && (
                   <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
@@ -556,7 +575,7 @@ function OrdersPageContent() {
                       </div>
                       <div className={`ml-3 ${isRTL ? 'mr-3 ml-0' : ''}`}>
                         <p className="text-sm text-blue-700">
-                          {t("orders.showAllOrders") as string as string} - {t("orders.enterEmailOrPhone") as string as string}
+                          {t("orders.enterEmailOrPhone") as string as string}
                         </p>
                       </div>
                     </div>
@@ -613,292 +632,184 @@ function OrdersPageContent() {
               </CardContent>
             </Card>
           ) : (
-            orders.map((order) => (
-            <Card key={order.id} className="shadow-lg border-0 overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-yellow-400 to-yellow-500">
-                <CardTitle className="flex items-center justify-between">
-                  <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                    <Package className={`w-5 h-5 ${isRTL ? "ml-2" : "mr-2"}`} />
-                    {t("orders.order") as string as string} #{order.orderNumber}
-                  </div>
-                  <span className="text-sm font-normal">
-                    {new Date(order.createdAt).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="space-y-6">
-                  {/* Order Items with Detailed Product Information */}
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                      {t("orders.orderDetails") as string as string}
-                    </h3>
-                    {order.items.map((item, index) => {
-                      const isPack = !!item.pack
-                      const isProduct = !!item.product
-                      const itemId = isPack ? item.pack?.id : item.product?.id
-                      const itemName = isPack ? item.pack?.name : item.product?.name
-                      const itemImage = isPack ? item.pack?.image : item.product?.image
-                      const itemPrice = isPack ? item.pack?.packPrice : item.product?.price
-                      const itemTotal = (itemPrice || 0) * item.quantity
+            orders.map((order) => {
+              const { wilayaName, communeName } = getWilayaAndCommuneNames(
+                order.address?.wilaya,
+                order.address?.commune
+              )
+              const shipping = Number(order.shippingCost || 0)
+              const total = Number(order.total || 0)
+              const subtotal = Math.max(0, total - shipping)
+              const estimation = orderDeliveryEstimations[order.id]
 
-                      return (
-                        <div
-                          key={`${isPack ? 'pack' : 'product'}-${itemId}-${index}`}
-                          className="bg-gray-50 rounded-lg p-4 border border-gray-200"
-                        >
-                          <div className={`flex items-start ${isRTL ? "flex-row-reverse" : ""} space-x-4`}>
-                            {/* Item Image */}
-                            <div className="flex-shrink-0">
-                              <Image
-                                src={getImageUrl(itemImage || '')}
-                                alt={itemName || 'Item'}
-                                width={100}
-                                height={100}
-                                className="rounded-lg object-cover border border-gray-200"
-                              />
-                            </div>
-                            
-                            {/* Item Details */}
-                            <div className={`flex-1 ${isRTL ? "mr-4" : "ml-4"}`}>
-                              <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                  <h4 className="font-semibold text-gray-900 text-lg">
-                                    {itemName}
-                                  </h4>
-                                  {isPack && (
-                                    <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">
-                                      Pack
-                                    </span>
-                                  )}
-                                </div>
-                                
-                                {isProduct && item.product?.description && (
-                                  <p className="text-sm text-gray-600 line-clamp-2">
-                                    {item.product.description}
-                                  </p>
-                                )}
-                                
-                                {isProduct && item.product?.category && (
-                                  <div className="flex items-center space-x-2">
-                                    <span className="text-xs text-gray-500">
-                                      {t("common.category") as string as string}:
-                                    </span>
-                                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
-                                      {item.product.category}
-                                    </span>
-                                  </div>
-                                )}
-                                
-                                <div className="flex items-center space-x-4 text-sm text-gray-600">
-                                  <span>
-                                    {t("common.quantity") as string as string}: <span className="font-medium">{item.quantity}</span>
-                                  </span>
-                                  <span>
-                                    {t("common.price") as string as string}: <span className="font-medium">
-                                      {itemPrice?.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                                    </span>
-                                  </span>
-                                </div>
-                                
-                                {item.selectedColor && (
-                                  <div className="flex items-center space-x-2 mt-2">
-                                    <span className="text-sm text-gray-600">
-                                      {t("common.selectedColor") as string as string}:
-                                    </span>
-                                    <span className="text-sm text-gray-600 font-medium">
-                                      {item.selectedColor}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                            
-                            {/* Price and Total */}
-                            <div className={`flex flex-col items-end ${isRTL ? "ml-4" : "mr-4"} space-y-2`}>
-                              <div className="text-right">
-                                <p className="text-sm text-gray-500">
-                                  {t("common.total") as string as string}
-                                </p>
-                                <p className="text-xl font-bold text-gray-900">
-                                  {itemTotal.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                                </p>
-                              </div>
-                              
-                              {isProduct && item.product?.inStock !== undefined && (
-                                <div className="flex items-center space-x-1">
-                                  <div className={`w-2 h-2 rounded-full ${item.product.inStock ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                                  <span className="text-xs text-gray-500">
-                                    {item.product.inStock ? (t("common.inStock") as string as string) : (t("common.outOfStock") as string as string)}
-                                  </span>
-                                </div>
-                              )}
-                              {isPack && item.pack?.isAvailable !== undefined && (
-                                <div className="flex items-center space-x-1">
-                                  <div className={`w-2 h-2 rounded-full ${item.pack.isAvailable ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                                  <span className="text-xs text-gray-500">
-                                    {item.pack.isAvailable ? (t("common.available") as string as string) : (t("common.unavailable") as string as string)}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
+              const getStatusBadge = (status: string) => {
+                const s = (status || '').toLowerCase()
+                switch (s) {
+                  case 'confirmed':
+                    return { label: isRTL ? 'مؤكدة' : 'Confirmée', cls: 'bg-blue-100 text-blue-800 border-blue-200' }
+                  case 'delivered':
+                    return { label: isRTL ? 'تم التوصيل' : 'Livrée', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
+                  case 'shipped':
+                    return { label: isRTL ? 'تم الشحن' : 'Expédiée', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' }
+                  case 'cancelled':
+                    return { label: isRTL ? 'ملغاة' : 'Annulée', cls: 'bg-rose-100 text-rose-800 border-rose-200' }
+                  case 'pending':
+                  default:
+                    return { label: isRTL ? 'قيد الانتظار' : 'En attente', cls: 'bg-amber-100 text-amber-800 border-amber-200' }
+                }
+              }
 
-                  {/* Order Summary */}
-                  <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                    <h4 className="font-semibold text-gray-900 mb-3">
-                      {t("orders.orderSummary") as string as string}
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">
-                            {t("orders.orderTotal") as string as string}:
-                          </span>
-                          <span className="font-semibold text-lg">
-                           {(order.total - order.shippingCost).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                          </span>
-                        </div>
-                        {order.shippingCost > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-sm text-gray-600">
-                              {t("common.shipping") as string as string}:
-                            </span>
-                            <span className="font-medium">
-                              {order.shippingCost.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                            </span>
-                          </div>
-                        )}
-                        <div className="flex justify-between text-lg font-bold border-t pt-2">
-                          <span>
-                            {t("orders.total") as string as string}:
-                          </span>
-                          <span className="text-blue-600">
-                            {(order.total ).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">
-                            {t("orders.orderNumber") as string as string}:
-                          </span>
-                          <span className="font-mono text-sm">
-                            {order.orderNumber}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">
-                            {t("orders.deliveryDays") as string as string}:
-                          </span>
-                          <span className="font-medium text-green-600">
-                            {(() => {
-                              const estimation = orderDeliveryEstimations[order.id]
-                              // Show loading while calculating
-                              if (!estimation || estimation.loading) {
-                                return <span className="text-gray-400">{t("common.loading") as string}</span>
-                              }
-                              // Show calculated estimation days from backend
-                              if (estimation.minDays != null && estimation.maxDays != null) {
-                                if (estimation.minDays === estimation.maxDays) {
-                                  return `${estimation.minDays} ${estimation.minDays === 1 ? (t("orders.workingDay") as string || "jour") : (t("orders.workingDays") as string)}`
-                                }
-                                return `${estimation.minDays}-${estimation.maxDays} ${t("orders.workingDays") as string}`
-                              }
-                              // If calculation failed, show loading or try again
-                              // Don't show fallback to stored value - always get from backend
-                              return <span className="text-gray-400">{t("common.loading") as string}</span>
-                            })()}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">
-                            {t("orders.orderDate") as string as string}:
-                          </span>
-                          <span className="text-sm">
-                            {new Date(order.createdAt).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR")}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">
-                            {t("orders.orderStatus") as string as string}:
-                          </span>
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                            order.status === 'confirmed' ? 'bg-blue-100 text-blue-800' :
-                            order.status === 'shipped' ? 'bg-purple-100 text-purple-800' :
-                            order.status === 'delivered' ? 'bg-green-100 text-green-800' :
-                            'bg-red-100 text-red-800'
-                          }`}>
-                            {order.status}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              const statusBadge = getStatusBadge(order.status)
 
-                  {/* Delivery Information */}
-                  <div className="border-t pt-4 mt-4">
-                    <h4 className="font-semibold text-gray-900 mb-3">
-                      {t("orders.deliveryInfo") as string as string}
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                        <CheckCircle className={`w-5 h-5 text-green-500 ${isRTL ? "ml-2" : "mr-2"}`} />
-                        <span className="text-sm text-gray-600">
-                          {order.status}
-                        </span>
+              return (
+                <Card key={order.id} className="shadow-sm hover:shadow-md transition-shadow border border-gray-200 overflow-hidden rounded-xl bg-white">
+                  {/* Card Header: Order Number, Date, Status */}
+                  <div className="bg-slate-50 border-b border-gray-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                        <Package className="w-5 h-5" />
                       </div>
-                      <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                        <Clock className={`w-5 h-5 text-blue-500 ${isRTL ? "ml-2" : "mr-2"}`} />
-                        {/* <span className="text-sm text-gray-600">
-                          {t("orderForm.deliveryTime") as string}
-                        </span> */}
-                      </div>
-                      <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                        <MapPin className={`w-5 h-5 text-yellow-500 ${isRTL ? "ml-2" : "mr-2"}`} />
-                        <span className="text-sm text-gray-600">
-                          {(() => {
-                            const { wilayaName, communeName } = getWilayaAndCommuneNames(
-                              order.address.wilaya,
-                              order.address.commune
-                            )
-                            return `${communeName}, ${wilayaName}`
-                          })()}
-                        </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-gray-900 text-base">
+                            #{order.orderNumber}
+                          </span>
+                          <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${statusBadge.cls}`}>
+                            {statusBadge.label}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {new Date(order.createdAt).toLocaleDateString(isRTL ? "ar-DZ" : "fr-FR", {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric'
+                          })}
+                        </p>
                       </div>
                     </div>
                     
-                    {/* Customer Information */}
-                    <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-                      <h5 className="font-medium text-gray-900 mb-2">
-                        {t("orders.customerInfo") as string as string}
-                      </h5>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-gray-600">
-                        <div>
-                          <span className="font-medium">{t("common.name") as string as string}:</span> {order.address.nom} {order.address.prenom}
+                    <div className="text-right">
+                      <span className="text-xs text-gray-500 block">{t("orders.total") as string || "Total"}</span>
+                      <span className="text-lg font-bold text-gray-900">
+                        {total.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                      </span>
+                    </div>
+                  </div>
+
+                  <CardContent className="p-6 space-y-6">
+                    {/* Items Section: Compact, Clean List */}
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">
+                        {t("orders.orderDetails") as string || "Détails de la commande"} ({order.items?.length || 0})
+                      </h4>
+                      <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg overflow-hidden bg-gray-50/50">
+                        {order.items?.map((item, index) => {
+                          const isPack = !!item.pack || !!item.packId
+                          const itemName = isPack 
+                            ? (item.pack?.name || item.packName || "Pack") 
+                            : (item.product?.name || item.productName || "Produit")
+                          const rawImage = isPack 
+                            ? (item.pack?.image || item.packImage) 
+                            : (item.product?.image || item.productImage)
+                          const itemImage = getImageUrl(rawImage)
+                          const itemPrice = isPack 
+                            ? (item.pack?.packPrice || (item as any).unitPrice || 0) 
+                            : (item.product?.price || (item as any).unitPrice || 0)
+                          const itemTotal = (itemPrice || 0) * (item.quantity || 1)
+
+                          return (
+                            <div key={index} className="p-3 sm:p-4 flex items-center justify-between gap-4 bg-white">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-14 h-14 rounded-lg overflow-hidden border border-gray-200 bg-gray-50 flex-shrink-0 relative">
+                                  <Image
+                                    src={itemImage}
+                                    alt={itemName}
+                                    fill
+                                    className="object-cover"
+                                    onError={(e) => {
+                                      const target = e.currentTarget as any
+                                      if (target && !target.src?.includes('placeholder.svg')) {
+                                        target.src = '/placeholder.svg'
+                                      }
+                                    }}
+                                  />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <h5 className="font-semibold text-gray-900 text-sm truncate">
+                                      {itemName}
+                                    </h5>
+                                    {isPack && (
+                                      <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-medium">
+                                        Pack
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-2">
+                                    {item.selectedColor && (
+                                      <span>Couleur: <strong className="text-gray-700">{item.selectedColor}</strong></span>
+                                    )}
+                                    <span>Qté: <strong className="text-gray-700">{item.quantity}</strong></span>
+                                    <span>× {Number(itemPrice).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="text-right flex-shrink-0">
+                                <span className="font-bold text-gray-900 text-sm">
+                                  {Number(itemTotal).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Footer Info: 2 Columns for Delivery & Pricing */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+                      {/* Left: Customer & Delivery Info */}
+                      <div className="bg-gray-50 rounded-lg p-3.5 space-y-2 text-xs">
+                        <div className="flex items-center gap-2 text-gray-900 font-semibold mb-1">
+                          <MapPin className="w-4 h-4 text-amber-500" />
+                          <span>{t("orders.deliveryInfo") as string || "Informations de livraison"}</span>
                         </div>
-                        <div>
-                          <span className="font-medium">{t("common.email") as string as string}:</span> {order.address.email}
+                        <p className="text-gray-700">
+                          <strong className="text-gray-900">{order.address?.nom} {order.address?.prenom}</strong>
+                          {order.address?.telephone && <span> • {order.address.telephone}</span>}
+                        </p>
+                        <p className="text-gray-600">
+                          {communeName}, {wilayaName}
+                          {order.address?.adresse ? ` (${order.address.adresse})` : ''}
+                        </p>
+                        {estimation && !estimation.loading && estimation.minDays != null && (
+                          <p className="text-green-700 font-medium">
+                            Délai estimé : {estimation.minDays === estimation.maxDays ? `${estimation.minDays} jours` : `${estimation.minDays}-${estimation.maxDays} jours`}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Right: Price Breakdown */}
+                      <div className="bg-gray-50 rounded-lg p-3.5 space-y-1.5 text-xs">
+                        <div className="flex justify-between text-gray-600">
+                          <span>Sous-total articles :</span>
+                          <span className="font-medium">{subtotal.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
                         </div>
-                        <div>
-                          <span className="font-medium">{t("common.phone") as string as string}:</span> {order.address.telephone}
+                        <div className="flex justify-between text-gray-600">
+                          <span>Frais de livraison :</span>
+                          <span className="font-medium">
+                            {shipping > 0 ? `${shipping.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA` : 'Gratuite'}
+                          </span>
                         </div>
-                        <div>
-                          <span className="font-medium">{t("common.address") as string as string}:</span> {order.address.adresse}
+                        <div className="flex justify-between text-sm font-bold text-gray-900 pt-1 border-t border-gray-200">
+                          <span>Total TTC :</span>
+                          <span className="text-blue-600 font-extrabold">{total.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA</span>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            ))
+                  </CardContent>
+                </Card>
+              )
+            })
           )}
           
           {/* PDF Download Button */}

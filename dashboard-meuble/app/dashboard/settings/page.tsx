@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star, AlertCircle, X } from "lucide-react"
+import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star, AlertCircle, X, Sparkles } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { moduleColors } from "@/lib/moduleColors"
 import { getHeroImages, uploadHeroImages, uploadHeroImage, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
@@ -33,6 +33,7 @@ export default function SettingsPage() {
   const [formData, setFormData] = useState<CompanySettings>({
     id: 0,
     companyName: "",
+    subtitle: "",
     companyEmail: "",
     companyPhone: "",
     companyAddress: "",
@@ -259,21 +260,39 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Store Name */}
-            <div className="space-y-3">
-              <Label htmlFor="storeName" className="flex items-center gap-2 text-sm font-semibold">
-                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
-                  <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
-                </div>
-                Nom de la boutique
-              </Label>
-              <Input
-                id="storeName"
-                value={formData.companyName}
-                onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                className="h-12 rounded-xl border-2"
-                required
-              />
+            {/* Store Name & Subtitle */}
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-3">
+                <Label htmlFor="storeName" className="flex items-center gap-2 text-sm font-semibold">
+                  <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                    <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                  </div>
+                  Nom de la boutique
+                </Label>
+                <Input
+                  id="storeName"
+                  value={formData.companyName}
+                  onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                  className="h-12 rounded-xl border-2"
+                  required
+                />
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="subtitle" className="flex items-center gap-2 text-sm font-semibold">
+                  <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700">
+                    <Sparkles className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                  </div>
+                  Sous-titre (Hero & Footer)
+                </Label>
+                <Input
+                  id="subtitle"
+                  value={formData.subtitle || ""}
+                  onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
+                  placeholder="Élégance et Confort"
+                  className="h-12 rounded-xl border-2"
+                />
+              </div>
             </div>
 
             <Separator className="my-6" />
