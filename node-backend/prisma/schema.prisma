@@ -298,6 +298,7 @@ model ClientService {
   address               String
   companyName           String    @map("company_name") @db.VarChar(200)
   subtitle              String?   @map("subtitle") @db.VarChar(255)
+  showAddToCart         Boolean?  @default(true) @map("show_add_to_cart")
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
   email                 String    @db.VarChar(255)
   experienceDescription String?   @map("experience_description")

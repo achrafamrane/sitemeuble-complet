@@ -6,6 +6,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -38,6 +39,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -70,6 +72,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -102,6 +105,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -134,6 +138,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -166,6 +171,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -198,6 +204,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -230,6 +237,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -262,6 +270,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -294,6 +303,7 @@ export declare class ClientServiceController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;

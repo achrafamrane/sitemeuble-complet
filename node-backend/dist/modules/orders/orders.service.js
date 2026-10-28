@@ -577,9 +577,15 @@ let OrdersService = OrdersService_1 = class OrdersService {
         return this.toOrderDTO(updated, wilayaMap);
     }
     async deleteOrder(id) {
+        const orderId = BigInt(id);
         await this.getOrderById(id);
-        await this.prisma.order.delete({
-            where: { id: BigInt(id) },
+        await this.prisma.$transaction(async (tx) => {
+            await tx.orderItem.deleteMany({
+                where: { orderId },
+            });
+            await tx.order.delete({
+                where: { id: orderId },
+            });
         });
     }
     async getTodayStatistics() {

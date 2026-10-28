@@ -10,6 +10,7 @@ export interface ClientServiceDTO {
   id?: number
   companyName: string
   subtitle?: string
+  showAddToCart?: boolean
   companyEmail: string
   companyPhone: string
   companyAddress?: string

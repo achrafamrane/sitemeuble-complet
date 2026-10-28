@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import type { Product } from "@/store/slices/productsSlice"
 import type { Promotion } from "@/store/slices/promotionsSlice"
+import { useClientService } from "@/hooks/useClientService"
 
 interface ProductCardProps {
   product: Product
@@ -26,6 +27,8 @@ interface ProductCardProps {
 function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid", promotion }: ProductCardProps) {
   const { t } = useTranslation()
   const router = useRouter()
+  const { clientService } = useClientService()
+  const showAddToCart = clientService?.showAddToCart !== false
   const [isHovered, setIsHovered] = useState(false)
   const [isOrdering, setIsOrdering] = useState(false)
 
@@ -192,23 +195,25 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid", 
 
                 {/* Action Buttons */}
                 <div className="flex gap-2 mt-3">
-                  <Button
-                    onClick={handleAddToCart}
-                    disabled={!product.inStock}
-                    size="sm"
-                    variant="secondary"
-                    className="flex-1 text-xs py-2 h-8"
-                  >
-                    <ShoppingCart className="w-3 h-3 mr-1" />
-                    {t("common.addToCart")}
-                  </Button>
+                  {showAddToCart && (
+                    <Button
+                      onClick={handleAddToCart}
+                      disabled={!product.inStock}
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1 text-xs py-2 h-8"
+                    >
+                      <ShoppingCart className="w-3 h-3 mr-1" />
+                      {t("common.addToCart")}
+                    </Button>
+                  )}
 
                   <Button
                     variant="order"
                     onClick={handleOrderNow}
                     disabled={!product.inStock || isOrdering}
                     size="sm"
-                    className={`flex-1 text-xs py-2 h-8 font-bold ${
+                    className={`${showAddToCart ? "flex-1" : "w-full"} text-xs py-2 h-8 font-bold ${
                       hasActivePromotion 
                         ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-300/50" 
                         : ""
@@ -397,23 +402,25 @@ function ProductCard({ product, onAddToCart, onQuickPreview, viewMode = "grid", 
 
             {/* Action Buttons */}
             <div className="flex gap-2">
-              <Button
-                onClick={handleAddToCart}
-                disabled={!product.inStock}
-                size="sm"
-                variant="secondary"
-                className="flex-1 text-xs py-2 h-8"
-              >
-                <ShoppingCart className="w-3 h-3 mr-1" />
-                {t("common.addToCart")}
-              </Button>
+              {showAddToCart && (
+                <Button
+                  onClick={handleAddToCart}
+                  disabled={!product.inStock}
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1 text-xs py-2 h-8"
+                >
+                  <ShoppingCart className="w-3 h-3 mr-1" />
+                  {t("common.addToCart")}
+                </Button>
+              )}
 
               <Button
                 variant="order"
                 onClick={handleOrderNow}
                 disabled={!product.inStock || isOrdering}
                 size="sm"
-                className={`flex-1 text-xs py-2 h-8 font-bold ${
+                className={`${showAddToCart ? "flex-1" : "w-full"} text-xs py-2 h-8 font-bold ${
                   hasActivePromotion 
                     ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-300/50" 
                     : ""

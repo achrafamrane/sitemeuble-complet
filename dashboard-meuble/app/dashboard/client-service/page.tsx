@@ -67,6 +67,7 @@ import {
   X,
   AlertCircle,
   Star,
+  ShoppingCart,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { uploadHeroImages, getHeroImages, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
@@ -105,6 +106,7 @@ export default function ClientServicePage() {
     youtubeUrl: "",
     tiktokUrl: "",
     websiteUrl: "",
+    showAddToCart: true,
     active: true,
   })
 
@@ -211,6 +213,7 @@ export default function ClientServicePage() {
         youtubeUrl: service.youtubeUrl || "",
         tiktokUrl: service.tiktokUrl || "",
         websiteUrl: service.websiteUrl || "",
+        showAddToCart: service.showAddToCart !== false,
         active: service.active,
       })
       setImagePreviewUrl(service.logoUrl || "")
@@ -235,6 +238,7 @@ export default function ClientServicePage() {
         youtubeUrl: "",
         tiktokUrl: "",
         websiteUrl: "",
+        showAddToCart: true,
         active: true,
       })
       setImagePreviewUrl("")
@@ -304,6 +308,7 @@ export default function ClientServicePage() {
         youtubeUrl: formData.youtubeUrl || undefined,
         tiktokUrl: formData.tiktokUrl || undefined,
         websiteUrl: formData.websiteUrl || undefined,
+        showAddToCart: formData.showAddToCart,
         active: formData.active,
       }
 
@@ -1126,6 +1131,26 @@ export default function ClientServicePage() {
                   id="active"
                   checked={formData.active}
                   onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
+                />
+              </div>
+
+              <Separator />
+
+              {/* Show / Hide Add to Cart */}
+              <div className="flex items-center justify-between space-x-2">
+                <Label htmlFor="showAddToCart" className="flex flex-col gap-1">
+                  <span className="flex items-center gap-2">
+                    <ShoppingCart className="h-4 w-4 text-amber-600" />
+                    Bouton « Ajouter au panier »
+                  </span>
+                  <span className="text-sm text-muted-foreground font-normal">
+                    Afficher ou masquer le bouton Ajouter au panier sur tous les produits et packs
+                  </span>
+                </Label>
+                <Switch
+                  id="showAddToCart"
+                  checked={formData.showAddToCart !== false}
+                  onCheckedChange={(checked) => setFormData({ ...formData, showAddToCart: checked })}
                 />
               </div>
 

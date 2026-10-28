@@ -611,9 +611,19 @@ export class OrdersService {
   }
 
   async deleteOrder(id: string | number | bigint) {
+    const orderId = BigInt(id);
     await this.getOrderById(id);
-    await this.prisma.order.delete({
-      where: { id: BigInt(id) },
+
+    await this.prisma.$transaction(async (tx) => {
+      // Delete associated order items first to satisfy foreign key constraint
+      await tx.orderItem.deleteMany({
+        where: { orderId },
+      });
+
+      // Delete the order
+      await tx.order.delete({
+        where: { id: orderId },
+      });
     });
   }
 

@@ -23,6 +23,7 @@ import type { Promotion } from "@/store/slices/promotionsSlice"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { trackViewContent } from "@/lib/pixel"
+import { useClientService } from "@/hooks/useClientService"
 
 export default function ProductDetailsPage() {
   const { t } = useTranslation()
@@ -31,6 +32,8 @@ export default function ProductDetailsPage() {
   const productId = params.id as string
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
+  const { clientService } = useClientService()
+  const showAddToCart = clientService?.showAddToCart !== false
 
   const { items: products, loading, error } = useSelector((state: RootState) => state.products)
   const { items: promotions } = useSelector((state: RootState) => state.promotions)
@@ -555,34 +558,35 @@ export default function ProductDetailsPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-8">
-    {/* Add to Cart Button */}
-  <Button
-    className="flex-1"
-    onClick={handleAddToCart}
-    disabled={!product.inStock}
-  >
-    <ShoppingCart className="w-5 h-5 mr-2" />
-    {t("common.addToCart")}
-  </Button>
+              {/* Add to Cart Button */}
+              {showAddToCart && (
+                <Button
+                  className="flex-1"
+                  onClick={handleAddToCart}
+                  disabled={!product.inStock}
+                >
+                  <ShoppingCart className="w-5 h-5 mr-2" />
+                  {t("common.addToCart")}
+                </Button>
+              )}
 
-  {/* Order Now Button */}
-  <Button
-    variant="order"
-    className="flex-1"
-    onClick={handleOrderNow}
-    disabled={!product.inStock || isOrdering}
-  >
-    {isOrdering ? (
-      <span className="flex items-center">
-        <LoadingSpinner size="sm" className="mr-2" />
-        {t("common.loading")}...
-      </span>
-    ) : (
-      t("common.orderNow")
-    )}
-  </Button>
-
-</div>
+              {/* Order Now Button */}
+              <Button
+                variant="order"
+                className={showAddToCart ? "flex-1" : "w-full"}
+                onClick={handleOrderNow}
+                disabled={!product.inStock || isOrdering}
+              >
+                {isOrdering ? (
+                  <span className="flex items-center">
+                    <LoadingSpinner size="sm" className="mr-2" />
+                    {t("common.loading")}...
+                  </span>
+                ) : (
+                  t("common.orderNow")
+                )}
+              </Button>
+            </div>
 
 
 
@@ -738,20 +742,23 @@ export default function ProductDetailsPage() {
                         </div>
                       </div>
                       <div className="mt-3 flex space-x-2">
+                        {showAddToCart && (
+                          <Button
+                            size="sm"
+                            className="flex-1"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              dispatch(addToCart({ product: similarProduct }))
+                              toast.success(t("common.addedToCart", { product: similarProduct.name }))
+                            }}
+                          >
+                            {t("common.addToCart")}
+                          </Button>
+                        )}
                         <Button
                           size="sm"
-                          className="flex-1"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            dispatch(addToCart({ product: similarProduct }))
-                            toast.success(t("common.addedToCart", { product: similarProduct.name }))
-                          }}
-                        >
-                          {t("common.addToCart")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
+                          variant={showAddToCart ? "outline" : "default"}
+                          className={showAddToCart ? "" : "w-full"}
                           disabled={viewingDetails === similarProduct.id}
                           onClick={(e) => {
                             e.stopPropagation()

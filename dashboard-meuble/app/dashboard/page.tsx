@@ -503,10 +503,8 @@ export default function DashboardPage() {
             </ChartContainer>
           </div>
         </StatCard>
-      </div>
 
-      {/* Top Selling Packs and Top Wilayas - Same Row */}
-      <div className="grid gap-6 md:grid-cols-2">
+        {/* Top Selling Packs */}
         <StatCard
           title="Packs les Plus Vendus"
           value={topPacks[0]?.sales || 0}
@@ -579,8 +577,11 @@ export default function DashboardPage() {
             </ChartContainer>
           </div>
         </StatCard>
+      </div>
 
-        {ordersByWilayaData.length > 0 && (
+      {/* Top Wilayas */}
+      {ordersByWilayaData.length > 0 && (
+        <div className="grid gap-6">
           <StatCard
             title="Wilayas les Plus Commandées"
             value={ordersByWilayaData.reduce((sum, w) => sum + w.count, 0)}
@@ -666,8 +667,8 @@ export default function DashboardPage() {
               </ChartContainer>
             </div>
           </StatCard>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -6,6 +6,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -37,6 +38,7 @@ export declare class SettingsController {
         id: number;
         companyName: string;
         subtitle: string;
+        showAddToCart: boolean;
         address: string;
         phone: string;
         email: string;
@@ -67,6 +69,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -98,6 +101,7 @@ export declare class SettingsController {
         id: number;
         companyName: string;
         subtitle: string;
+        showAddToCart: boolean;
         address: string;
         phone: string;
         email: string;
@@ -128,6 +132,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -160,6 +165,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -192,6 +198,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -224,6 +231,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -256,6 +264,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -288,6 +297,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;
@@ -320,6 +330,7 @@ export declare class SettingsController {
         id: number;
         companyName: any;
         subtitle: any;
+        showAddToCart: boolean;
         address: any;
         phone: any;
         email: any;

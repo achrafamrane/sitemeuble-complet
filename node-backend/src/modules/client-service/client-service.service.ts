@@ -15,6 +15,7 @@ export class ClientServiceService {
       id: Number(cs.id),
       companyName: cs.companyName,
       subtitle: cs.subtitle || 'Élégance et Confort',
+      showAddToCart: cs.showAddToCart !== undefined && cs.showAddToCart !== null ? Boolean(cs.showAddToCart) : true,
       address: cs.address,
       phone: cs.phone,
       email: cs.email,
@@ -51,6 +52,7 @@ export class ClientServiceService {
       id: 1,
       companyName: process.env.COMPANY_NAME || 'Amrane Meuble',
       subtitle: 'Élégance et Confort',
+      showAddToCart: true,
       address: 'Alger, Algérie',
       phone: '0550000000',
       email: 'contact@amranemeuble.com',
@@ -141,6 +143,7 @@ export class ClientServiceService {
       data: {
         companyName: data.companyName || 'Amrane Meuble',
         subtitle: data.subtitle || 'Élégance et Confort',
+        showAddToCart: data.showAddToCart !== undefined ? Boolean(data.showAddToCart) : true,
         address: data.address || data.companyAddress || '',
         phone: data.phone || data.companyPhone || '',
         email: data.email || data.companyEmail || '',
@@ -172,6 +175,7 @@ export class ClientServiceService {
     const updateData: any = {};
     if (data.companyName !== undefined) updateData.companyName = data.companyName;
     if (data.subtitle !== undefined) updateData.subtitle = data.subtitle;
+    if (data.showAddToCart !== undefined) updateData.showAddToCart = Boolean(data.showAddToCart);
     if (data.address !== undefined || data.companyAddress !== undefined) updateData.address = data.address || data.companyAddress;
     if (data.phone !== undefined || data.companyPhone !== undefined) updateData.phone = data.phone || data.companyPhone;
     if (data.email !== undefined || data.companyEmail !== undefined) updateData.email = data.email || data.companyEmail;

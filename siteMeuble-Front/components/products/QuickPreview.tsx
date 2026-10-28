@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator"
 import { useTranslation } from "react-i18next"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import type { Product } from "@/store/slices/productsSlice"
+import { useClientService } from "@/hooks/useClientService"
 
 interface QuickPreviewProps {
   product: Product | null
@@ -22,6 +23,8 @@ interface QuickPreviewProps {
 export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: QuickPreviewProps) {
   const { t, i18n } = useTranslation()
   const router = useRouter()
+  const { clientService } = useClientService()
+  const showAddToCart = clientService?.showAddToCart !== false
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [selectedColor, setSelectedColor] = useState<string>("")
   const [quantity, setQuantity] = useState(1)
@@ -254,15 +257,17 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
 
               {/* Action Buttons */}
               <div className="flex gap-3">
-                <Button
-                  onClick={handleAddToCart}
-                  disabled={!product.inStock}
-                  variant="secondary"
-                  className="flex-1"
-                >
-                  <ShoppingCart className=" " />
-                  {t("common.addToCart")}
-                </Button>
+                {showAddToCart && (
+                  <Button
+                    onClick={handleAddToCart}
+                    disabled={!product.inStock}
+                    variant="secondary"
+                    className="flex-1"
+                  >
+                    <ShoppingCart className=" " />
+                    {t("common.addToCart")}
+                  </Button>
+                )}
                 <Button
                   variant="order"
                   onClick={() => {
@@ -271,7 +276,7 @@ export default function QuickPreview({ product, isOpen, onClose, onAddToCart }: 
                     router.push(`/commander?productId=${product.id}&type=direct${selectedColor ? `&color=${encodeURIComponent(selectedColor)}` : ""}&quantity=${quantity}`)
                   }}
                   disabled={!product.inStock || isOrdering}
-                  className="flex-1"
+                  className={showAddToCart ? "flex-1" : "w-full"}
                 >
                   {isOrdering ? (
                     <span className="flex items-center">

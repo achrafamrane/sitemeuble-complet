@@ -24,6 +24,7 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import { PACKS_COLORS, PACKS_TW_CLASSES } from "@/lib/packsColors"
 import { trackViewContent } from "@/lib/pixel"
+import { useClientService } from "@/hooks/useClientService"
 
 export default function PackDetailsPage() {
   const { t, i18n } = useTranslation()
@@ -33,6 +34,8 @@ export default function PackDetailsPage() {
   const packId = params.id as string
   const dispatch = useDispatch<AppDispatch>()
   const router = useRouter()
+  const { clientService } = useClientService()
+  const showAddToCart = clientService?.showAddToCart !== false
 
   const { items: packs, loading, error } = useSelector((state: RootState) => state.packs)
   const { items: promotions } = useSelector((state: RootState) => state.promotions)
@@ -466,17 +469,19 @@ export default function PackDetailsPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-8">
-              <Button
-                className="flex-1"
-                onClick={handleAddToCart}
-                disabled={!pack.isAvailable}
-              >
-                <ShoppingCart className="w-5 h-5 mr-2" />
-                {t("common.addToCart")}
-              </Button>
+              {showAddToCart && (
+                <Button
+                  className="flex-1"
+                  onClick={handleAddToCart}
+                  disabled={!pack.isAvailable}
+                >
+                  <ShoppingCart className="w-5 h-5 mr-2" />
+                  {t("common.addToCart")}
+                </Button>
+              )}
               <Button
                 variant="order"
-                className="flex-1"
+                className={showAddToCart ? "flex-1" : "w-full"}
                 onClick={handleOrderNow}
                 disabled={!pack.isAvailable}
               >

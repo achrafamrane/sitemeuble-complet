@@ -20,7 +20,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star, AlertCircle, X, Sparkles } from "lucide-react"
+import { Store, MapPin, Phone, Mail, ImageIcon, Settings as SettingsIcon, Save, Upload, Trash2, Home, Star, AlertCircle, X, Sparkles, ShoppingCart } from "lucide-react"
+import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
 import { moduleColors } from "@/lib/moduleColors"
 import { getHeroImages, uploadHeroImages, uploadHeroImage, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
@@ -34,6 +35,7 @@ export default function SettingsPage() {
     id: 0,
     companyName: "",
     subtitle: "",
+    showAddToCart: true,
     companyEmail: "",
     companyPhone: "",
     companyAddress: "",
@@ -370,6 +372,45 @@ export default function SettingsPage() {
                   className="h-12 rounded-xl border-2"
                   required
                 />
+              </div>
+            </div>
+
+            <Separator className="my-6" />
+
+            {/* Storefront Display Settings: Show / Hide Add to Cart */}
+            <div className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-5 bg-gradient-to-br from-slate-50/80 to-white dark:from-slate-900/60 dark:to-slate-900/20 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400">
+                    <ShoppingCart className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <Label htmlFor="showAddToCart" className="text-base font-semibold cursor-pointer text-slate-900 dark:text-slate-100">
+                      Bouton « Ajouter au panier »
+                    </Label>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-xl leading-relaxed">
+                      Activez ou désactivez l'affichage du bouton &laquo;&nbsp;Ajouter au panier&nbsp;&raquo; sur tous les produits et packs de la boutique en ligne.
+                    </p>
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        formData.showAddToCart !== false
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                      }`}>
+                        {formData.showAddToCart !== false
+                          ? "Activé : Affiché pour tous les packs et produits"
+                          : "Désactivé : Masqué sur l'ensemble de la boutique (commande directe uniquement)"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 self-end sm:self-center">
+                  <Switch
+                    id="showAddToCart"
+                    checked={formData.showAddToCart !== false}
+                    onCheckedChange={(checked) => setFormData({ ...formData, showAddToCart: checked })}
+                  />
+                </div>
               </div>
             </div>
 

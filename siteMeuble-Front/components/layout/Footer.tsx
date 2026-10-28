@@ -204,15 +204,13 @@ export default function Footer() {
   
         {/* Bottom Bar */}
         <div className="border-t border-gray-800 mt-12 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            {mounted && clientService?.companyName && (
-              <p className="text-gray-400 text-sm">
-                {isRTL 
-                  ? `© ${new Date().getFullYear()} ${clientService.companyName}. جميع الحقوق محفوظة.`
-                  : `© ${new Date().getFullYear()} ${clientService.companyName}. Tous droits réservés.`
-                }
-              </p>
-            )}
+          <div className="flex flex-col items-center justify-center space-y-4 text-center">
+            <p className="text-gray-400 text-sm text-center">
+              {isRTL 
+                ? `© ${new Date().getFullYear()} ${(mounted && clientService?.companyName) || COMPANY_CONFIG.name || "Amrane meuble"}. جميع الحقوق محفوظة.`
+                : `© ${new Date().getFullYear()} ${(mounted && clientService?.companyName) || COMPANY_CONFIG.name || "Amrane meuble"}. Tous droits réservés.`
+              }
+            </p>
             {mounted && clientService && (
               <SocialNetworks size="sm" className={isRTL ? "flex-row-reverse md:hidden" : "md:hidden"} />
             )}

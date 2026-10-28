@@ -123,30 +123,42 @@ export default function Header() {
                 const parts = name.split(/\s+/)
                 const firstWord = parts[0]
                 const restWords = parts.slice(1).join(" ")
+                const subtitle = clientService?.subtitle?.trim() || (isRTL ? "أثاث و ديكور فاخر" : "Meubles & Déco")
 
                 return (
-                  <div className="flex items-center whitespace-nowrap select-none pl-0.5">
-                    {restWords ? (
-                      <span className="font-playfair text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight leading-none flex items-center">
-                        <span className="text-gray-950 group-hover:text-amber-950 transition-colors duration-300">
-                          {firstWord}
+                  <div className="flex flex-col justify-center select-none pl-1">
+                    <div className="flex items-center whitespace-nowrap">
+                      {restWords ? (
+                        <span className="font-playfair text-2xl sm:text-3xl lg:text-[2.2rem] font-extrabold tracking-tight leading-none flex items-center">
+                          <span className="text-gray-950 group-hover:text-black transition-colors duration-300">
+                            {firstWord}
+                          </span>
+                          <span className={`${isRTL ? "mr-2.5" : "ml-2.5"} bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-700 bg-clip-text text-transparent font-bold group-hover:from-amber-500 group-hover:via-yellow-400 group-hover:to-amber-600 transition-all duration-300 drop-shadow-sm`}>
+                            {restWords}
+                          </span>
                         </span>
-                        <span className={`${isRTL ? "mr-2.5" : "ml-2.5"} bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 bg-clip-text text-transparent font-medium group-hover:from-amber-500 group-hover:via-yellow-500 group-hover:to-amber-600 transition-all duration-300`}>
-                          {restWords}
+                      ) : (
+                        <span className="font-playfair text-2xl sm:text-3xl lg:text-[2.2rem] font-extrabold tracking-tight leading-none text-gray-950 group-hover:text-amber-700 transition-colors duration-300">
+                          {name}
                         </span>
-                      </span>
-                    ) : (
-                      <span className="font-playfair text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight leading-none text-gray-950 group-hover:text-amber-700 transition-colors duration-300">
-                        {name}
-                      </span>
+                      )}
+                    </div>
+                    {/* Subtle Luxury Sub-label from enterprise information */}
+                    {subtitle && (
+                      <div className={`flex items-center gap-1.5 mt-1 ${isRTL ? "flex-row-reverse" : ""}`}>
+                        <span className="h-[2px] w-3.5 bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full" />
+                        <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.2em] uppercase text-gray-400 group-hover:text-amber-600 transition-colors duration-300">
+                          {subtitle}
+                        </span>
+                      </div>
                     )}
                   </div>
                 )
               })()}
             </Link>
 
-            {/* Desktop Navigation */}
-            <nav className={`hidden lg:flex items-center ${isRTL ? "space-x-reverse space-x-1" : "space-x-1"}`}>
+            {/* Desktop Navigation with generous breathing room from the brand */}
+            <nav className={`hidden lg:flex items-center ${isRTL ? "space-x-reverse space-x-1.5 mr-8 lg:mr-12 xl:mr-16" : "space-x-1.5 ml-8 lg:ml-12 xl:ml-16"}`}>
               {navigation.map((item, index) => {
                 const active = isActive(item.href)
                 return (
@@ -212,26 +224,28 @@ export default function Header() {
                 <Heart className="w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:fill-yellow-400" />
               </Button>*/}
 
-              <Link href="/panier">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="relative hover:bg-yellow-50 hover:text-yellow-600 btn-hover-lift group"
-                >
-                  <ShoppingCart className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-                  {cartItemCount > 0 && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className={`absolute ${isRTL ? "-left-1 -top-1" : "-right-1 -top-1"}`}
-                    >
-                      <Badge className="w-6 h-6 flex items-center justify-center p-0 text-xs font-bold bg-gradient-to-r from-yellow-400 to-amber-500 text-white shadow-lg ring-2 ring-white">
-                        {cartItemCount > 99 ? "99+" : cartItemCount}
-                      </Badge>
-                    </motion.div>
-                  )}
-                </Button>
-              </Link>
+              {(clientService?.showAddToCart !== false || cartItemCount > 0) && (
+                <Link href="/panier">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="relative hover:bg-yellow-50 hover:text-yellow-600 btn-hover-lift group"
+                  >
+                    <ShoppingCart className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
+                    {cartItemCount > 0 && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        className={`absolute ${isRTL ? "-left-1 -top-1" : "-right-1 -top-1"}`}
+                      >
+                        <Badge className="w-6 h-6 flex items-center justify-center p-0 text-xs font-bold bg-gradient-to-r from-yellow-400 to-amber-500 text-white shadow-lg ring-2 ring-white">
+                          {cartItemCount > 99 ? "99+" : cartItemCount}
+                        </Badge>
+                      </motion.div>
+                    )}
+                  </Button>
+                </Link>
+              )}
 
              {/* <Button
                 variant="ghost"
