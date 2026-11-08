@@ -11,9 +11,10 @@ import {
   HttpCode,
   HttpStatus,
   Res,
+  Req,
   BadRequestException,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { PdfService } from '../pdf/pdf.service';
@@ -323,8 +324,35 @@ export class OrdersController {
   @ApiOperation({ summary: 'Create new order' })
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  createOrder(@Body() data: any) {
-    return this.ordersService.createOrder(data);
+  createOrder(@Body() data: any, @Req() req: Request) {
+    const rawIp =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      '';
+    const clientIp = rawIp.replace(/^::ffff:/, '');
+    const userAgent = req.headers['user-agent'] || '';
+    const fbp = (req as any).cookies?.['_fbp'] || data?.fbp;
+
+    const rawPixelId =
+      data?.pixelId ||
+      data?.pixel ||
+      data?.metaPixelId ||
+      data?.facebookPixelId;
+
+    const cleanPixelId =
+      rawPixelId && /^\d{10,25}$/.test(String(rawPixelId).trim())
+        ? String(rawPixelId).trim()
+        : undefined;
+
+    return this.ordersService.createOrder(data, {
+      clientIp,
+      userAgent,
+      fbp,
+      fbc: data?.fbc,
+      fbclid: data?.fbclid,
+      pixelId: cleanPixelId,
+      eventSourceUrl: req.headers['referer'] || req.headers['origin'] || undefined,
+    });
   }
 
   @ApiOperation({ summary: 'Update order status' })

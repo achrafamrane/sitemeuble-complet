@@ -206,7 +206,12 @@ export const fetchOrders = createAsyncThunk(
 
 export const createOrder = createAsyncThunk(
   "orders/createOrder",
-  async (orderData: { items: CartItem[]; total: number; address: OrderAddress }) => {
+  async (orderData: {
+    items: CartItem[];
+    total: number;
+    address: OrderAddress;
+    adTracking?: Record<string, any>;
+  }) => {
     try {
       // Prepare order data for API
       const orderPayload = {
@@ -219,6 +224,7 @@ export const createOrder = createAsyncThunk(
         deliveryWilaya: orderData.address.wilaya,
         deliveryCommune: orderData.address.commune || '',
         deliveryAdresse: orderData.address.adresse,
+        ...(orderData.adTracking || {}),
         items: orderData.items.map(item => {
           if (item.type === "pack" && item.pack) {
             return {

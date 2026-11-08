@@ -164,6 +164,8 @@ model Order {
   total             Decimal          @db.Decimal(10, 2)
   updatedAt         DateTime?        @updatedAt @map("updated_at") @db.Timestamp(6)
   deliveryCompanyId BigInt?          @map("delivery_company_id")
+  metaPixelId       String?          @map("meta_pixel_id") @db.VarChar(50)
+  capiSentAt        DateTime?        @map("capi_sent_at") @db.Timestamp(6)
   items             OrderItem[]
   deliveryCompany   DeliveryCompany? @relation(fields: [deliveryCompanyId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fkfb7lbeigc1bbnw6kw9qb9boqv")
 
@@ -352,4 +354,18 @@ model Notification {
   type              String   @db.VarChar(50)
 
   @@map("notifications")
+}
+
+model MetaPixel {
+  id            BigInt    @id @default(autoincrement())
+  pixelId       String    @unique @map("pixel_id") @db.VarChar(50)
+  accessToken   String    @map("access_token") @db.Text
+  label         String    @db.VarChar(100)
+  testEventCode String?   @map("test_event_code") @db.VarChar(50)
+  isActive      Boolean   @default(true) @map("is_active")
+  isDefault     Boolean   @default(false) @map("is_default")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamp(6)
+
+  @@map("meta_pixels")
 }

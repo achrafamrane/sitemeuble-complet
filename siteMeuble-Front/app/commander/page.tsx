@@ -16,15 +16,16 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { ShoppingBag, Truck, CheckCircle, User, MapPin } from "lucide-react"
+import { ShoppingBag, Truck, CheckCircle, User, MapPin, MessageCircle } from "lucide-react"
 import { toast } from "sonner"
 import Image from "next/image"
 import LoadingSpinner from "@/components/ui/LoadingSpinner"
 import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
 import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
 import useDeliveryPrice from "@/hooks/useDeliveryPrice"
+import { useClientService } from "@/hooks/useClientService"
 import { downloadOrdersPdf, openOrdersInNewTab } from "@/lib/utils"
-import { trackInitiateCheckout, trackPurchase } from "@/lib/pixel"
+import { trackInitiateCheckout, trackPurchase, getAdTrackingPayload } from "@/lib/pixel"
 
 function OrderFormContent() {
   const { t, i18n } = useTranslation()
@@ -44,7 +45,15 @@ function OrderFormContent() {
   const [selectedWilaya, setSelectedWilaya] = useState("")
   const [availableCommunes, setAvailableCommunes] = useState<string[]>([])
   const [orderSuccess, setOrderSuccess] = useState(false)
+  const [createdOrderNumber, setCreatedOrderNumber] = useState("")
   const [loading, setLoading] = useState(false)
+
+  const { clientService } = useClientService()
+  const storePhoneRaw = (clientService?.phone || "").replace(/\D/g, "")
+  const formattedStorePhone =
+    storePhoneRaw.startsWith("0") && storePhoneRaw.length === 10
+      ? "213" + storePhoneRaw.substring(1)
+      : storePhoneRaw
 
   // Load wilayas on component mount
   React.useEffect(() => {
@@ -216,7 +225,8 @@ function OrderFormContent() {
         deliveryWilaya: data.wilaya,
         deliveryCommune: "",
         deliveryAdresse: data.address,
-        items: [orderItem]
+        items: [orderItem],
+        ...getAdTrackingPayload(),
       }
 
       // Debug log - verify payload structure
@@ -243,6 +253,9 @@ function OrderFormContent() {
       }
 
       const result = await response.json()
+      if (result?.orderNumber) {
+        setCreatedOrderNumber(result.orderNumber)
+      }
 
       // Track Purchase event for Meta and TikTok pixels
       const price = getItemPrice(item)
@@ -310,8 +323,21 @@ function OrderFormContent() {
         >
           <CheckCircle className="w-20 h-20 text-green-500 mx-auto mb-6" />
           <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("orderForm.orderSuccess")}</h1>
-          <p className="text-gray-600 mb-8">{t("orderForm.orderSuccessDesc")}</p>
+          <p className="text-gray-600 mb-6">{t("orderForm.orderSuccessDesc")}</p>
           <div className="space-y-3">
+            {formattedStorePhone && (
+              <a
+                href={`https://wa.me/${formattedStorePhone}?text=${encodeURIComponent(
+                  `Bonjour, je viens de passer la commande ${createdOrderNumber ? '#' + createdOrderNumber : ''} sur votre site.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl font-medium text-white bg-[#25D366] hover:bg-[#20bd5a] transition-all shadow-md"
+              >
+                <MessageCircle className="w-5 h-5" />
+                <span>{isRTL ? "متابعة الطلب عبر واتساب" : "Suivre ma commande sur WhatsApp"}</span>
+              </a>
+            )}
             <Button asChild className="w-full btn-primary">
               <a href="/commandes">{t("orderForm.viewOrders")}</a>
             </Button>

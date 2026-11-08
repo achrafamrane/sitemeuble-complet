@@ -1,26 +1,33 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import { trackPageView, captureAdParameters } from "@/lib/pixel"
+import { trackPageView, captureAdParameters, ensurePixelInitialized } from "@/lib/pixel"
 
 export default function PixelNavigationTracker() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const isFirstRender = useRef(true)
 
   useEffect(() => {
-    // 1. Capture any ad parameters (fb_pixel, tt_pixel, fbclid, ttclid, utm_*) from current URL
-    captureAdParameters(searchParams)
+    let isCancelled = false
 
-    // 2. Track page view on client-side route transitions
-    if (isFirstRender.current) {
-      isFirstRender.current = false
-      return
+    const handleNavigation = async () => {
+      // 1. Capture ad params from current URL or initialize default pixel if none stored
+      captureAdParameters(searchParams)
+      await ensurePixelInitialized()
+
+      if (isCancelled) return
+
+      // 2. Track page view with deduplication on route transitions and initial load
+      const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : "")
+      trackPageView(url)
     }
 
-    const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : "")
-    trackPageView(url)
+    handleNavigation()
+
+    return () => {
+      isCancelled = true
+    }
   }, [pathname, searchParams])
 
   return null

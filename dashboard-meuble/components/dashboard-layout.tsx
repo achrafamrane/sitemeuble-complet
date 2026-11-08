@@ -67,7 +67,8 @@ import {
   X,
   Trash2,
   Clock,
-  User
+  User,
+  ShieldCheck
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { motion } from "framer-motion"
@@ -89,6 +90,7 @@ const navigationItems = [
   { name: "Contacts", href: "/dashboard/contacts", icon: Mail },
   { name: "Service Client", href: "/dashboard/client-service", icon: Building2 },
   { name: "Réseaux Sociaux", href: "/dashboard/social-media", icon: Share2 },
+  { name: "Meta Pixels & CAPI", href: "/dashboard/meta-pixels", icon: ShieldCheck },
   { name: "Utilisateurs", href: "/dashboard/users", icon: User },
   // { name: "Paramètres", href: "/dashboard/settings", icon: Settings },
 ]
@@ -197,6 +199,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     if (pathname?.startsWith("/dashboard/contacts")) return "contacts"
     if (pathname?.startsWith("/dashboard/client-service")) return "client-service"
     if (pathname?.startsWith("/dashboard/social-media")) return "social-media"
+    if (pathname?.startsWith("/dashboard/meta-pixels")) return "social-media"
     if (pathname?.startsWith("/dashboard/settings")) return "settings"
     return "dashboard"
   }

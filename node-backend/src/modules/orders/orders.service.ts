@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { WhatsAppService } from '../whatsapp/whatsapp.service';
+import { TrackingService } from '../tracking/tracking.service';
 import { randomBytes } from 'crypto';
 
 @Injectable()
@@ -10,6 +12,8 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly whatsAppService: WhatsAppService,
+    private readonly trackingService: TrackingService,
   ) {}
 
   private generateOrderNumber(): string {
@@ -384,7 +388,7 @@ export class OrdersService {
     });
   }
 
-  async createOrder(data: any) {
+  async createOrder(data: any, clientContext?: any) {
     let orderNumber = this.generateOrderNumber();
     let exists = await this.prisma.order.findUnique({ where: { orderNumber } });
     while (exists) {
@@ -483,6 +487,23 @@ export class OrdersService {
 
     const grandTotal = itemsTotal + shippingCost;
 
+    let pixelIdToSave =
+      clientContext?.pixelId ||
+      data?.pixelId ||
+      data?.pixel ||
+      data?.metaPixelId ||
+      null;
+
+    if (!pixelIdToSave || !/^\d{10,25}$/.test(String(pixelIdToSave).trim())) {
+      try {
+        const defaultPixel = await this.prisma.metaPixel.findFirst({
+          where: { isDefault: true, isActive: true },
+          select: { pixelId: true },
+        });
+        pixelIdToSave = defaultPixel?.pixelId || null;
+      } catch {}
+    }
+
     const createdOrder = await this.prisma.order.create({
       data: {
         orderNumber,
@@ -498,6 +519,7 @@ export class OrdersService {
         deliveryAdresse: data.deliveryAdresse || data.adresse || '',
         deliveryDays: data.deliveryDays ? Number(data.deliveryDays) : 5,
         deliveryCompanyId: data.deliveryCompanyId ? BigInt(data.deliveryCompanyId) : null,
+        metaPixelId: pixelIdToSave ? String(pixelIdToSave).trim() : null,
         items: {
           create: resolvedItems,
         },
@@ -510,6 +532,25 @@ export class OrdersService {
 
     // Notify via WebSocket & create database notification
     await this.notificationsService.notifyNewOrder(createdOrder);
+
+    // 📱 Automated WhatsApp Order Confirmation to Customer
+    this.whatsAppService
+      .sendOrderConfirmation(createdOrder)
+      .catch((err) => this.logger.error(`Failed to send WhatsApp confirmation: ${err.message}`));
+
+    // 🎯 Server-Side Tracking for Meta CAPI
+    this.trackingService
+      .trackPurchase({
+        order: createdOrder,
+        clientIp: clientContext?.clientIp,
+        userAgent: clientContext?.userAgent,
+        pixelId: pixelIdToSave ? String(pixelIdToSave).trim() : undefined,
+        fbclid: data.fbclid || clientContext?.fbclid,
+        fbc: data.fbc || clientContext?.fbc,
+        fbp: data.fbp || clientContext?.fbp,
+        eventSourceUrl: data.eventSourceUrl || clientContext?.eventSourceUrl,
+      })
+      .catch((err) => this.logger.error(`Failed to send server-side tracking: ${err.message}`));
 
     return {
       success: true,
@@ -564,6 +605,11 @@ export class OrdersService {
     });
 
     await this.notificationsService.notifyOrderStatusUpdate(updated);
+
+    // 📱 Automated WhatsApp notification on status change (e.g. CONFIRMED, SHIPPED, CANCELLED)
+    this.whatsAppService
+      .sendOrderStatusUpdate(updated, status)
+      .catch((err) => this.logger.error(`Failed to send WhatsApp status update: ${err.message}`));
 
     const wilayaMap = await this.getWilayasMap();
     return this.toOrderDTO(updated, wilayaMap);

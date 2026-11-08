@@ -249,12 +249,12 @@ export default function SocialMediaPage() {
 
       {/* Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] sm:max-w-lg p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl font-bold">
               {editingMedia?.url ? "Modifier le réseau social" : "Ajouter un réseau social"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs sm:text-sm">
               {editingMedia?.url 
                 ? "Modifiez l'URL du réseau social" 
                 : `Configurez l'URL pour ${editingMedia?.platform}`}
@@ -280,7 +280,7 @@ export default function SocialMediaPage() {
               </p>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:pt-4">
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Annuler
               </Button>

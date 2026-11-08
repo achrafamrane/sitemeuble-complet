@@ -544,16 +544,16 @@ export default function ReviewsPage() {
 
       {/* Edit Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Modifier l&apos;Avis</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg sm:text-xl font-bold">Modifier l&apos;Avis</DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
               Modifiez les détails de l&apos;avis client
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-customerName">Nom du Client</Label>
                 <Input
@@ -644,7 +644,7 @@ export default function ReviewsPage() {
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:pt-4">
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
               Annuler
             </Button>
@@ -657,23 +657,23 @@ export default function ReviewsPage() {
 
       {/* Delete Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] sm:max-w-md p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Confirmer la Suppression</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg sm:text-xl font-bold">Confirmer la Suppression</DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
               Êtes-vous sûr de vouloir supprimer cet avis ? Cette action est irréversible.
             </DialogDescription>
           </DialogHeader>
 
           {selectedReview && (
-            <div className="bg-gray-50 rounded-lg p-4 my-4">
-              <p className="font-semibold">{selectedReview.customerName}</p>
-              <p className="text-sm text-gray-600">{selectedReview.productName}</p>
-              <p className="text-sm text-gray-500 mt-2">{selectedReview.comment}</p>
+            <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3 sm:p-4 my-3 sm:my-4">
+              <p className="font-semibold text-sm sm:text-base">{selectedReview.customerName}</p>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">{selectedReview.productName}</p>
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">{selectedReview.comment}</p>
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:pt-4">
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
               Annuler
             </Button>
