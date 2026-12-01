@@ -1,0 +1,599 @@
+"use client"
+
+import React, { useState, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useSelector } from "react-redux"
+import { useTranslation } from "react-i18next"
+import { motion } from "framer-motion"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import type { RootState } from "@/store/store"
+import { useWilayas } from "@/hooks/useWilayas"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { ShoppingBag, Truck, CheckCircle, User, MapPin, MessageCircle } from "lucide-react"
+import { toast } from "sonner"
+import Image from "next/image"
+import LoadingSpinner from "@/components/ui/LoadingSpinner"
+import DeliveryCompanyDisplay from "@/components/ui/DeliveryCompanyDisplay"
+import DeliveryPriceDisplay from "@/components/ui/DeliveryPriceDisplay"
+import useDeliveryPrice from "@/hooks/useDeliveryPrice"
+import { useClientService } from "@/hooks/useClientService"
+import { downloadOrdersPdf, openOrdersInNewTab } from "@/lib/utils"
+import { trackInitiateCheckout, trackPurchase, getAdTrackingPayload } from "@/lib/pixel"
+
+function OrderFormContent() {
+  const { t, i18n } = useTranslation()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { items: products } = useSelector((state: RootState) => state.products)
+  const { items: packs } = useSelector((state: RootState) => state.packs)
+  const { wilayas, loadWilayas, getCommuneList } = useWilayas()
+
+  const productId = searchParams.get("productId")
+  const packId = searchParams.get("packId")
+  const orderType = searchParams.get("type") // 'cart', 'direct', or 'pack'
+  const selectedColor = searchParams.get("color")
+  const quantity = searchParams.get("quantity") || "1"
+  const isRTL = i18n.language === "ar"
+
+  const [selectedWilaya, setSelectedWilaya] = useState("")
+  const [availableCommunes, setAvailableCommunes] = useState<string[]>([])
+  const [orderSuccess, setOrderSuccess] = useState(false)
+  const [createdOrderNumber, setCreatedOrderNumber] = useState("")
+  const [loading, setLoading] = useState(false)
+
+  const { clientService } = useClientService()
+  const storePhoneRaw = (clientService?.phone || "").replace(/\D/g, "")
+  const formattedStorePhone =
+    storePhoneRaw.startsWith("0") && storePhoneRaw.length === 10
+      ? "213" + storePhoneRaw.substring(1)
+      : storePhoneRaw
+
+  // Load wilayas on component mount
+  React.useEffect(() => {
+    loadWilayas()
+  }, [loadWilayas])
+
+  const product = productId ? products.find((p) => p.id === productId) : null
+  const pack = packId ? packs.find((p) => p.id === packId) : null
+  const item = product || pack
+
+  // Track InitiateCheckout when item is loaded
+  const hasTrackedCheckout = React.useRef(false)
+  React.useEffect(() => {
+    if (item && !hasTrackedCheckout.current) {
+      hasTrackedCheckout.current = true
+      const price = getItemPrice(item)
+      const qty = parseInt(quantity || "1")
+      trackInitiateCheckout({
+        items: [
+          {
+            id: item.id,
+            name: item.name,
+            category: "category" in item ? (item as any).category : "Pack",
+            price: price,
+            quantity: qty,
+          },
+        ],
+        total: price * qty,
+      })
+    }
+  }, [item, quantity])
+
+  // Get product/pack IDs for delivery price calculation
+  const productIds = product ? [parseInt(product.id)] : []
+  const packIds = pack ? [parseInt(pack.id)] : []
+
+  // Use delivery price hook
+  const { 
+    deliveryCost, 
+    loading: deliveryLoading, 
+    error: deliveryError,
+    estimationMinDays,
+    estimationMaxDays,
+    calculateDeliveryCost 
+  } = useDeliveryPrice({
+    wilayaCode: selectedWilaya,
+    productIds,
+    packIds,
+    autoFetch: false // We'll manually trigger when wilaya changes
+  })
+
+  // Helper function to get price (with promotion support)
+  const getItemPrice = (item: any) => {
+    if (product) {
+      // Check if product has active promotion
+      if (product.hasPromotion && product.promotionalPrice !== undefined && product.promotionalPrice !== null) {
+        return product.promotionalPrice
+      }
+      // Fallback to discount price or regular price
+      return product.discountPrice || product.price || 0
+    }
+    if (pack) {
+      // Check if pack has active promotion
+      if (pack.hasPromotion && pack.promotionalPrice !== undefined && pack.promotionalPrice !== null) {
+        return pack.promotionalPrice
+      }
+      return pack.packPrice || 0
+    }
+    return 0
+  }
+
+  const orderSchema = z.object({
+    fullName: z.string().min(2, "Veuillez entrer votre nom et prénom"),
+    contact: z.string().min(5, "Veuillez entrer votre email ou téléphone"),
+    wilaya: z.string().min(1, t("validation.wilayaRequired")),
+    address: z.string().min(5, t("validation.addressMin")),
+  })
+
+  type OrderFormData = z.infer<typeof orderSchema>
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<OrderFormData>({
+    resolver: zodResolver(orderSchema),
+  })
+
+  const watchedWilaya = watch("wilaya")
+
+  // Update wilaya and calculate delivery cost
+  const handleWilayaChange = (wilayaCode: string) => {
+    setSelectedWilaya(wilayaCode)
+    setValue("wilaya", wilayaCode)
+
+    // Calculate delivery cost when wilaya changes
+    if (wilayaCode && (productIds.length > 0 || packIds.length > 0)) {
+      calculateDeliveryCost(wilayaCode, productIds, packIds)
+    }
+  }
+
+  const onSubmit = async (data: OrderFormData) => {
+    if (!item) {
+      toast.error(t("orderForm.productNotFound"))
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      // Prepare order data with color and quantity
+      const orderData = {
+        ...data,
+        productId: item?.id,
+        productName: item?.name,
+        productPrice: getItemPrice(item),
+        selectedColor: selectedColor,
+        quantity: parseInt(quantity || "1"),
+        totalPrice: getItemPrice(item) * parseInt(quantity || "1"),
+        orderType: orderType
+      }
+
+
+      // Call real API
+      // Build order item - ensure we only send packId OR productId, never both
+      let orderItem: any
+      if (pack) {
+        // Ordering a pack - only send packId
+        orderItem = {
+          packId: parseInt(pack.id),
+          quantity: orderData.quantity,
+          unitPrice: getItemPrice(item).toString(),
+          totalPrice: (orderData.totalPrice || 0).toString(),
+        }
+      } else if (product) {
+        // Ordering a product - only send productId
+        orderItem = {
+          productId: parseInt(product.id),
+          quantity: orderData.quantity,
+          unitPrice: getItemPrice(item).toString(),
+          totalPrice: (orderData.totalPrice || 0).toString(),
+          selectedColor: selectedColor && 'availableColors' in product ? product.availableColors?.find((c: any) => c.hex === selectedColor)?.name : undefined
+        }
+      } else {
+        throw new Error('Neither pack nor product found')
+      }
+
+      // Extract nom and prenom
+      const nameParts = data.fullName.trim().split(/\s+/)
+      const lastName = nameParts[0] || "Client"
+      const firstName = nameParts.slice(1).join(" ") || lastName
+
+      // Extract email and phone from contact
+      const isEmail = data.contact.includes("@")
+      const email = isEmail ? data.contact.trim() : ""
+      const phone = isEmail ? "" : data.contact.replace(/[^\d+]/g, '')
+
+      const orderPayload = {
+        total: orderData.totalPrice + (deliveryCost || 0),
+        shippingCost: deliveryCost || 0,
+        deliveryNom: lastName,
+        deliveryPrenom: firstName,
+        deliveryEmail: email,
+        deliveryTelephone: phone,
+        deliveryWilaya: data.wilaya,
+        deliveryCommune: "",
+        deliveryAdresse: data.address,
+        items: [orderItem],
+        ...getAdTrackingPayload(),
+      }
+
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8089/api'}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(orderPayload),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Erreur lors de la création de la commande')
+      }
+
+      const result = await response.json()
+      if (result?.orderNumber) {
+        setCreatedOrderNumber(result.orderNumber)
+      }
+
+      // Track Purchase event for Meta and TikTok pixels
+      const price = getItemPrice(item)
+      const qty = parseInt(quantity || "1")
+      const orderTotal = (orderData.totalPrice || price * qty) + (deliveryCost || 0)
+      trackPurchase({
+        orderId: result?.orderNumber || result?.id,
+        items: [
+          {
+            id: item.id,
+            name: item.name,
+            category: "category" in item ? (item as any).category : "Pack",
+            price: price,
+            quantity: qty,
+          },
+        ],
+        total: orderTotal,
+      })
+
+      setOrderSuccess(true)
+      toast.success(t("orderForm.orderSuccess"))
+
+      // Automatically open orders page in new tab and download PDF
+      // Add a small delay to ensure order is saved on backend
+      setTimeout(() => {
+        // Open orders page in new tab with search pre-filled
+        openOrdersInNewTab(email, phone)
+        // Also download PDF
+        downloadOrdersPdf(email, phone)
+      }, 1500)
+
+      // Redirect after success
+      setTimeout(() => {
+        router.push("/commandes")
+      }, 3000) 
+    } catch (error) {
+      toast.error(t("orderForm.errorCreatingOrder"))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!item) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
+          <ShoppingBag className="w-24 h-24 text-gray-400 mx-auto mb-6" />
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("orderForm.productNotFound")}</h1>
+          <p className="text-xl text-gray-600 mb-8">{t("orderForm.productNotFoundDescription")}</p>
+          <Button asChild className="btn-primary">
+            <a href="/produits">{t("common.backToProducts")}</a>
+          </Button>
+        </motion.div>
+      </div>
+    )
+  }
+
+  if (orderSuccess) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center bg-white p-12 rounded-2xl shadow-xl max-w-md"
+        >
+          <CheckCircle className="w-20 h-20 text-green-500 mx-auto mb-6" />
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">{t("orderForm.orderSuccess")}</h1>
+          <p className="text-gray-600 mb-6">{t("orderForm.orderSuccessDesc")}</p>
+          <div className="space-y-3">
+            {formattedStorePhone && (
+              <a
+                href={`https://wa.me/${formattedStorePhone}?text=${encodeURIComponent(
+                  `Bonjour, je viens de passer la commande ${createdOrderNumber ? '#' + createdOrderNumber : ''} sur votre site.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl font-medium text-white bg-[#25D366] hover:bg-[#20bd5a] transition-all shadow-md"
+              >
+                <MessageCircle className="w-5 h-5" />
+                <span>{isRTL ? "متابعة الطلب عبر واتساب" : "Suivre ma commande sur WhatsApp"}</span>
+              </a>
+            )}
+            <Button asChild className="w-full btn-primary">
+              <a href="/commandes">{t("orderForm.viewOrders")}</a>
+            </Button>
+            <Button asChild variant="outline" className="w-full btn-white bg-transparent">
+              <a href="/produits">{t("orderForm.backToProducts")}</a>
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">{t("orderForm.title")}</h1>
+          <p className="text-gray-600">{t("orderForm.subtitle")}</p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Order Form */}
+          <div className="lg:col-span-2">
+            <Card className="shadow-lg border-0 overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-gray-900 py-4 px-6">
+                <CardTitle className="flex items-center gap-3 text-lg font-bold">
+                  <User className="w-6 h-6 shrink-0" />
+                  <span>{t("orderForm.personalInfo")}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 sm:p-8">
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                  {/* Informations personnelles */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="fullName" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.fullName", "Nom et Prénom")} *
+                      </Label>
+                      <Input
+                        id="fullName"
+                        {...register("fullName")}
+                        className="mt-1 form-input"
+                        placeholder={t("orderForm.fullNamePlaceholder", "Votre nom et prénom (ex. Mohamed Benali)")}
+                      />
+                      {errors.fullName && <p className="text-red-500 text-sm mt-1">{errors.fullName.message}</p>}
+                    </div>
+
+                    <div>
+                      <Label htmlFor="contact" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.contact", "Email ou Téléphone")} *
+                      </Label>
+                      <Input
+                        id="contact"
+                        {...register("contact")}
+                        className="mt-1 form-input"
+                        placeholder={t("orderForm.contactPlaceholder", "0550 12 34 56 ou contact@example.com")}
+                      />
+                      {errors.contact && <p className="text-red-500 text-sm mt-1">{errors.contact.message}</p>}
+                    </div>
+                  </div>
+
+                  <Separator className="my-6" />
+
+                  {/* Informations de livraison */}
+                  <div className="flex items-center gap-2 mb-4">
+                    <MapPin className="w-5 h-5 text-yellow-500 shrink-0" />
+                    <h3 className="text-lg font-semibold text-gray-900">{t("orderForm.deliveryInfo")}</h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="wilaya" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.wilaya")} *
+                      </Label>
+                      <Select onValueChange={handleWilayaChange} value={selectedWilaya}>
+                        <SelectTrigger className="mt-1 form-input">
+                          <SelectValue placeholder={t("orderForm.selectWilaya")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {wilayas.map((wilaya, index) => (
+                            <SelectItem key={`commander-wilaya-${wilaya.id || wilaya.code}-${index}`} value={wilaya.code}>
+                              {wilaya.code} - {wilaya.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.wilaya && <p className="text-red-500 text-sm mt-1">{errors.wilaya.message}</p>}
+                    </div>
+
+                    <div>
+                      <Label htmlFor="address" className="text-sm font-medium text-gray-700">
+                        {t("orderForm.address", "Adresse complète")} *
+                      </Label>
+                      <Input
+                        id="address"
+                        {...register("address")}
+                        className="mt-1 form-input"
+                        placeholder={t("orderForm.addressPlaceholder", "Numéro, rue, quartier...")}
+                      />
+                      {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address.message}</p>}
+                    </div>
+                  </div>
+
+                  <Button type="submit" disabled={loading} className="w-full btn-primary py-4 text-lg font-semibold flex items-center justify-center gap-2">
+                    {loading ? (
+                      <>
+                        <LoadingSpinner size="sm" />
+                        <span>{t("orderForm.processing")}</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="w-5 h-5 shrink-0" />
+                        <span>{orderType === "direct" ? t("orderForm.orderDirectly") : t("orderForm.placeOrder")}</span>
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Product Summary */}
+          <div className="lg:col-span-1">
+            <Card className="shadow-lg border-0 sticky top-8 overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-gray-800 to-gray-900 text-white py-4 px-6">
+                <CardTitle className="flex items-center gap-3 text-lg font-bold">
+                  <ShoppingBag className="w-6 h-6 shrink-0 text-yellow-400" />
+                  <span>{orderType === "direct" ? t("orderForm.orderDirectly") : t("orderForm.addToCartFirst")}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="mb-6">
+                  <div className="flex items-start gap-4">
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0 bg-gray-50 shadow-sm">
+                      <Image
+                        src={item?.image || "/placeholder.svg"}
+                        alt={item?.name || ""}
+                        width={80}
+                        height={80}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-semibold text-gray-900 text-base leading-snug">{item?.name}</h4>
+                      {item?.description && (
+                        <p className="text-gray-500 text-xs mt-0.5 line-clamp-2 leading-relaxed">{item?.description}</p>
+                      )}
+                      {selectedColor && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="text-xs text-gray-600">{t("common.colors")}:</span>
+                          <div
+                            className="w-4 h-4 rounded-full border border-gray-300 shadow-2xs shrink-0"
+                            style={{ backgroundColor: selectedColor }}
+                            title={selectedColor}
+                          />
+                          <span className="text-xs text-gray-700 font-medium">{selectedColor}</span>
+                        </div>
+                      )}
+                      {quantity && quantity !== "1" && (
+                        <div className="mt-1">
+                          <span className="text-xs text-gray-600">{t("common.quantity")}: <strong className="text-gray-900">{quantity}</strong></span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Delivery Company Information */}
+                  <div className="mt-4">
+                    <DeliveryCompanyDisplay 
+                      deliveryCompany={item?.deliveryCompany}
+                      className="text-xs"
+                    />
+                  </div>
+                </div>
+
+                <Separator className="my-6" />
+
+                <div className="space-y-3.5">
+                  <div className="flex justify-between items-center text-gray-700 text-sm">
+                    <span className="font-medium">{t("common.price")}</span>
+                    <div className="flex flex-col items-end rtl:items-start">
+                      {(product && product.hasPromotion && product.promotionalPrice) || 
+                       (pack && pack.hasPromotion && pack.promotionalPrice) ? (
+                        <>
+                          <span className="line-through text-gray-400 text-xs">
+                            {((product && product.price) || (pack && pack.packPrice) || 0).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} {t("common.currency")}
+                          </span>
+                          <span className="text-red-600 font-bold text-base">
+                            {getItemPrice(item).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} {t("common.currency")}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="font-bold text-gray-900 text-base">
+                          {getItemPrice(item).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} {t("common.currency")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {quantity && quantity !== "1" && (
+                    <div className="flex justify-between items-center text-gray-700 text-sm">
+                      <span className="font-medium">{t("common.quantity")}</span>
+                      <span className="font-semibold text-gray-900">{quantity}</span>
+                    </div>
+                  )}
+
+                  {/* Delivery Price Display */}
+                  <div className="space-y-2">
+                    {selectedWilaya ? (
+                      <DeliveryPriceDisplay
+                        deliveryCost={deliveryCost}
+                        loading={deliveryLoading}
+                        error={deliveryError}
+                        wilayaName={wilayas.find(w => w.code === selectedWilaya)?.name}
+                        wilayaCode={selectedWilaya}
+                        showDetails={true}
+                        estimationMinDays={estimationMinDays ?? undefined}
+                        estimationMaxDays={estimationMaxDays ?? undefined}
+                        className="p-3 bg-gray-50 rounded-xl border border-gray-200/80"
+                      />
+                    ) : (
+                      <div className="flex justify-between items-center text-gray-700 text-sm">
+                        <span className="flex items-center gap-2 font-medium">
+                          <Truck className="w-4 h-4 text-gray-500 shrink-0" />
+                          <span>{t("common.shipping")}</span>
+                        </span>
+                        <span className="text-gray-500 text-xs font-medium bg-gray-100 px-2 py-1 rounded-md">
+                          {t("delivery.selectWilaya") as string}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <Separator className="my-4" />
+
+                  <div className="flex justify-between items-center text-gray-900">
+                    <span className="text-base font-bold">{t("common.total")}</span>
+                    <span className="text-xl font-extrabold text-gray-950">
+                      {((getItemPrice(item) * parseInt(quantity || "1")) + (deliveryCost || 0)).toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} {t("common.currency")}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-6 p-3.5 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-yellow-200/70">
+                  <div className="flex items-center gap-2.5 text-sm font-medium text-gray-800">
+                    <CheckCircle className="w-5 h-5 text-green-600 shrink-0" />
+                    <span>{t("orderForm.paymentOnDelivery")}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function OrderPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <LoadingSpinner size="lg" />
+        </div>
+      }
+    >
+      <OrderFormContent />
+    </Suspense>
+  )
+}

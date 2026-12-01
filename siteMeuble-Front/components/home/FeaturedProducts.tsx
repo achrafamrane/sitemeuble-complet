@@ -79,7 +79,7 @@ export default function FeaturedProducts() {
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className={`text-center mb-12 ${isRTL ? "rtl" : ""}`}
+          className="text-center mb-12"
         >
           <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">{t("home.featuredProducts")}</h2>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">{t("home.featuredProductsSubtitle")}</p>
@@ -128,9 +128,9 @@ export default function FeaturedProducts() {
           className="text-center"
         >
           <Button asChild className="btn-primary ripple">
-            <Link href="/produits" className={`inline-flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
+            <Link href="/produits" className="inline-flex items-center rtl:flex-row-reverse">
               {t("home.viewAllProducts")}
-              <ArrowRight className={`w-5 h-5 ${isRTL ? "mr-2 rotate-180" : "ml-2"}`} />
+              <ArrowRight className="w-5 h-5 ms-2 rtl:rotate-180" />
             </Link>
           </Button>
         </motion.div>

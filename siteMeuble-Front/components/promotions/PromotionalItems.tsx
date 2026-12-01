@@ -69,8 +69,8 @@ interface PromotionCardProps {
 function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCardProps) {
   const timeLeft = useCountdown(promotion.validUntil)
   // Filter out placeholder.svg and empty/null images
-  const rawImages = promotion.productImages || (promotion.image ? [promotion.image] : [])
-  const images = rawImages.filter((img: string) => img && img !== "/placeholder.svg" && !img.includes("placeholder.svg"))
+  const rawImages: string[] = promotion.productImages || (promotion.image ? [promotion.image] : [])
+  const images: string[] = rawImages.filter((img: string) => img && img !== "/placeholder.svg" && !img.includes("placeholder.svg"))
   
   const isPromotionExpired = new Date(promotion.validUntil) < new Date()
   const isPromotionActive = !isPromotionExpired && 
@@ -80,47 +80,51 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
   return (
     <div className="h-full">
       <Link href={promotion.scope === "ALL_PACKS" ? `/packs?promotionId=${promotion.id}` : `/produits?promotionId=${promotion.id}`}>
-        <Card className="group cursor-pointer overflow-hidden border-0 shadow-lg hover:shadow-2xl transition-all duration-300 h-full flex flex-col bg-white">
+        <Card className="group cursor-pointer overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 h-full flex flex-col bg-white rounded-xl sm:rounded-2xl">
           <div className="relative overflow-hidden bg-gradient-to-br from-yellow-50 via-orange-50 to-red-50">
-            {/* Large Discount Badge - Top Left (no animation) */}
+            {/* Discount Badge - Top Start */}
             {promotion.type === "PERCENTAGE" && (
-              <div className="absolute top-3 left-3 z-20">
-                <Badge className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
-                  <Percent className="w-4 h-4 mr-1" />
-                  -{promotion.discount}%
+              <div className={`absolute top-2.5 sm:top-3 ${isRTL ? "right-2.5 sm:right-3" : "left-2.5 sm:left-3"} z-20`}>
+                <Badge className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs sm:text-sm md:text-base font-bold px-2.5 sm:px-3.5 py-1 sm:py-1.5 shadow-lg border border-white sm:border-2 flex items-center gap-1">
+                  <Percent className="w-3.5 h-3.5 shrink-0" />
+                  <span>-{promotion.discount}%</span>
                 </Badge>
               </div>
             )}
             {promotion.type === "FIXED" && (
-              <Badge className="absolute top-3 left-3 z-20 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
-                -{promotion.discount}DA
-              </Badge>
+              <div className={`absolute top-2.5 sm:top-3 ${isRTL ? "right-2.5 sm:right-3" : "left-2.5 sm:left-3"} z-20`}>
+                <Badge className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-xs sm:text-sm md:text-base font-bold px-2.5 sm:px-3.5 py-1 sm:py-1.5 shadow-lg border border-white sm:border-2">
+                  -{promotion.discount} {isRTL ? "د.ج" : "DA"}
+                </Badge>
+              </div>
             )}
             {promotion.type === "SHIPPING" && (
-              <Badge className="absolute top-3 left-3 z-20 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white text-lg font-bold px-4 py-2 shadow-xl border-2 border-white">
-                {t("common.freeShipping")}
-              </Badge>
+              <div className={`absolute top-2.5 sm:top-3 ${isRTL ? "right-2.5 sm:right-3" : "left-2.5 sm:left-3"} z-20`}>
+                <Badge className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white text-xs sm:text-sm md:text-base font-bold px-2.5 sm:px-3.5 py-1 sm:py-1.5 shadow-lg border border-white sm:border-2">
+                  {t("common.freeShipping")}
+                </Badge>
+              </div>
             )}
 
-            {/* Status Badge - Top Right (no animation) */}
-            <div className="absolute top-3 right-3 z-20">
+            {/* Status Badge - Top End */}
+            <div className={`absolute top-2.5 sm:top-3 ${isRTL ? "left-2.5 sm:left-3" : "right-2.5 sm:right-3"} z-20`}>
               {isPromotionExpired ? (
-                <Badge variant="secondary" className="bg-gray-500 text-white">
+                <Badge variant="secondary" className="bg-gray-600/90 text-white text-[10px] sm:text-xs px-2 py-0.5 sm:py-1 shadow backdrop-blur-sm">
                   {t("promotions.expired")}
                 </Badge>
               ) : isPromotionActive ? (
-                <Badge className="bg-green-500 text-white">
+                <Badge className="bg-green-600 text-white text-[10px] sm:text-xs px-2 py-0.5 sm:py-1 shadow backdrop-blur-sm font-medium">
                   {t("promotions.active")}
                 </Badge>
               ) : (
-                <Badge variant="secondary">
+                <Badge variant="secondary" className="text-[10px] sm:text-xs px-2 py-0.5 sm:py-1 shadow backdrop-blur-sm">
                   {t("promotions.comingSoon")}
                 </Badge>
               )}
             </div>
 
-            {/* Images Grid - Display all images without animation */}
-            <div className="relative aspect-square overflow-hidden">
+            {/* Images Grid - Responsive Aspect Ratio */}
+            <div className="relative aspect-[4/3] sm:aspect-square overflow-hidden">
               {images.length > 0 ? (
                 <>
                   {images.length === 1 ? (
@@ -130,19 +134,19 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
                       alt={promotion.name}
                       fill
                       className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     />
                   ) : images.length === 2 ? (
                     // Two images - side by side
                     <div className="grid grid-cols-2 h-full gap-0.5">
-                      {images.slice(0, 2).map((url, idx) => (
+                      {images.slice(0, 2).map((url: string, idx: number) => (
                         <div key={idx} className="relative w-full h-full">
                           <Image
                             src={url}
                             alt={`${promotion.name} - Image ${idx + 1}`}
                             fill
                             className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
                           />
                         </div>
                       ))}
@@ -156,7 +160,7 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
                           alt={`${promotion.name} - Image 1`}
                           fill
                           className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
                         />
                       </div>
                       <div className="relative">
@@ -165,7 +169,7 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
                           alt={`${promotion.name} - Image 2`}
                           fill
                           className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
                         />
                       </div>
                       <div className="relative">
@@ -174,18 +178,18 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
                           alt={`${promotion.name} - Image 3`}
                           fill
                           className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
                         />
                       </div>
                     </div>
                   ) : (
                     // Four or more images - 2x2 grid (show first 4)
                     <div className="grid grid-cols-2 h-full gap-0.5">
-                      {images.slice(0, 4).map((url, idx) => (
+                      {images.slice(0, 4).map((url: string, idx: number) => (
                         <div key={idx} className="relative w-full h-full">
                           {idx === 3 && images.length > 4 && (
                             <div className="absolute inset-0 bg-black/50 z-10 flex items-center justify-center">
-                              <span className="text-white font-bold text-sm">+{images.length - 4}</span>
+                              <span className="text-white font-bold text-xs sm:text-sm">+{images.length - 4}</span>
                             </div>
                           )}
                           <Image
@@ -193,7 +197,7 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
                             alt={`${promotion.name} - Image ${idx + 1}`}
                             fill
                             className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 12vw"
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
                           />
                         </div>
                       ))}
@@ -206,33 +210,33 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
               ) : (
                 /* Placeholder when no images available */
                 <div className="absolute inset-0 bg-gradient-to-br from-yellow-100 via-orange-100 to-red-100 flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <Gift className="w-16 h-16 mx-auto text-yellow-600 mb-4 opacity-50" />
-                    <p className="text-sm text-gray-600 font-medium">{promotion.name}</p>
+                  <div className="text-center p-6 sm:p-8">
+                    <Gift className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-yellow-600 mb-3 opacity-50" />
+                    <p className="text-xs sm:text-sm text-gray-600 font-medium">{promotion.name}</p>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Countdown Timer Overlay (no animation) */}
+            {/* Countdown Timer Overlay */}
             {!isPromotionExpired && isPromotionActive && (
-              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 z-10">
-                <div className="flex items-center justify-center gap-2 text-white">
-                  <Clock className="w-4 h-4" />
-                  <div className="flex items-center gap-1.5 text-xs font-semibold">
+              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2 sm:p-3 z-10">
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-white">
+                  <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-400 shrink-0" />
+                  <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-semibold">
                     {timeLeft.days > 0 && (
-                      <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
-                        {timeLeft.days}j
+                      <span className="bg-white/20 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded backdrop-blur-sm">
+                        {timeLeft.days}{isRTL ? "ي" : "j"}
                       </span>
                     )}
-                    <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
-                      {String(timeLeft.hours).padStart(2, '0')}h
+                    <span className="bg-white/20 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded backdrop-blur-sm">
+                      {String(timeLeft.hours).padStart(2, '0')}{isRTL ? "س" : "h"}
                     </span>
-                    <span className="bg-white/20 px-2 py-1 rounded backdrop-blur-sm">
-                      {String(timeLeft.minutes).padStart(2, '0')}m
+                    <span className="bg-white/20 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded backdrop-blur-sm">
+                      {String(timeLeft.minutes).padStart(2, '0')}{isRTL ? "د" : "m"}
                     </span>
-                    <span className="bg-red-500/90 px-2 py-1 rounded backdrop-blur-sm font-bold">
-                      {String(timeLeft.seconds).padStart(2, '0')}s
+                    <span className="bg-red-500/90 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded backdrop-blur-sm font-bold">
+                      {String(timeLeft.seconds).padStart(2, '0')}{isRTL ? "ث" : "s"}
                     </span>
                   </div>
                 </div>
@@ -240,23 +244,25 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
             )}
           </div>
 
-          <CardContent className="p-4 flex-1 flex flex-col">
-            {/* Promotion Title */}
-            <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-yellow-600 transition-colors duration-200">
-              {promotion.name}
-            </h3>
+          <CardContent className="p-3 sm:p-4 md:p-5 flex-1 flex flex-col justify-between">
+            <div>
+              {/* Promotion Title */}
+              <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-1.5 line-clamp-2 group-hover:text-yellow-600 transition-colors duration-200">
+                {promotion.name}
+              </h3>
 
-            {/* Description */}
-            <p className="text-sm text-gray-600 mb-3 line-clamp-2 flex-1">
-              {promotion.description}
-            </p>
+              {/* Description */}
+              {promotion.description && (
+                <p className="text-xs sm:text-sm text-gray-600 mb-3 line-clamp-2">
+                  {promotion.description}
+                </p>
+              )}
 
-            {/* Promotion Details */}
-            <div className="space-y-2 mb-4">
+              {/* Promotion Details */}
               {promotion.minOrderAmount && (
-                <div className="flex items-center text-xs text-yellow-600 font-medium bg-yellow-50 px-2 py-1 rounded">
-                  <Tag className="w-3 h-3 mr-1" />
-                  <span>{t("promotions.minOrder")}: {promotion.minOrderAmount.toLocaleString()}DA</span>
+                <div className="flex items-center text-xs text-yellow-700 font-medium bg-yellow-50 border border-yellow-200/60 px-2 py-1 rounded mb-3">
+                  <Tag className={`w-3 h-3 shrink-0 ${isRTL ? "ml-1.5" : "mr-1.5"}`} />
+                  <span>{t("promotions.minOrder")}: {promotion.minOrderAmount.toLocaleString()} {isRTL ? "د.ج" : "DA"}</span>
                 </div>
               )}
             </div>
@@ -264,10 +270,10 @@ function PromotionCard({ promotion, index, t, formatDate, isRTL }: PromotionCard
             {/* Action Button */}
             <Button 
               size="sm" 
-              className="w-full bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-500 hover:to-orange-500 text-gray-900 font-bold shadow-md hover:shadow-lg transition-all duration-300"
+              className="w-full mt-2 bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-500 hover:to-orange-500 text-gray-900 font-bold shadow-sm hover:shadow transition-all duration-300 text-xs sm:text-sm py-2 sm:py-2.5 h-auto"
             >
-              <Gift className="w-4 h-4 mr-2" />
-              {promotion.scope === "ALL_PACKS" ? t("promotions.viewPacks") : t("promotions.viewProducts")}
+              <Gift className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isRTL ? "ml-1.5" : "mr-1.5"}`} />
+              <span>{promotion.scope === "ALL_PACKS" ? t("promotions.viewPacks") : t("promotions.viewProducts")}</span>
             </Button>
           </CardContent>
         </Card>
@@ -445,40 +451,40 @@ export default function PromotionalItems({
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className={`flex flex-col items-center justify-center py-20 ${className}`}
+        transition={{ duration: 0.5 }}
+        className={`flex flex-col items-center justify-center py-10 sm:py-16 px-4 ${className}`}
       >
-        <div className="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-3xl p-12 max-w-2xl mx-auto shadow-lg">
-          <div className="text-yellow-400 mb-6">
-            <Gift className="w-24 h-24 mx-auto" />
+        <div className="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 md:p-12 max-w-2xl w-full mx-auto shadow-md text-center">
+          <div className="text-yellow-500 mb-4 sm:mb-6">
+            <Gift className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 mx-auto" />
           </div>
-          <h3 className="text-3xl font-bold text-gray-900 mb-4 text-center">
+          <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-3 sm:mb-4">
             {promotions.length === 0 ? t("promotions.noPromotionsActive") : t("promotions.noPromotionalItems")}
           </h3>
-          <p className="text-lg text-gray-700 text-center max-w-xl mx-auto mb-6">
+          <p className="text-sm sm:text-base md:text-lg text-gray-700 max-w-xl mx-auto mb-6">
             {promotions.length === 0 
               ? t("promotions.preparingNewPromotions")
               : t("promotions.noPromotionalItemsDesc")
             }
           </p>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-stretch sm:items-center">
             <Button 
               asChild
-              className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold shadow-md"
+              className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold shadow-md text-sm sm:text-base py-2.5"
             >
-              <Link href="/produits">
-                <ShoppingBag className="w-4 h-4 mr-2" />
-                {t("promotions.viewProducts")}
+              <Link href="/produits" className="flex items-center justify-center gap-2">
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+                <span>{t("promotions.viewProducts")}</span>
               </Link>
             </Button>
             <Button 
               asChild
               variant="outline"
-              className="border-2 border-yellow-400 text-gray-900 hover:bg-yellow-50 font-semibold shadow-md"
+              className="border-2 border-yellow-400 text-gray-900 hover:bg-yellow-50 font-semibold shadow-md text-sm sm:text-base py-2.5"
             >
-              <Link href="/packs">
-                <Package className="w-4 h-4 mr-2" />
-                Découvrir nos packs
+              <Link href="/packs" className="flex items-center justify-center gap-2">
+                <Package className="w-4 h-4 shrink-0" />
+                <span>{t("promotions.viewPacks")}</span>
               </Link>
             </Button>
           </div>
@@ -495,83 +501,86 @@ export default function PromotionalItems({
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center py-16"
+            transition={{ duration: 0.5 }}
+            className="text-center py-10 sm:py-16 px-4"
           >
-            <div className="bg-white border-2 border-gray-200 rounded-2xl p-10 max-w-lg mx-auto shadow-md">
+            <div className="bg-white border-2 border-gray-200 rounded-2xl p-6 sm:p-10 max-w-lg w-full mx-auto shadow-md">
               <div className="text-gray-300 mb-4">
-                <Search className="w-20 h-20 mx-auto" />
+                <Search className="w-16 h-16 sm:w-20 sm:h-20 mx-auto" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                Aucun résultat trouvé
+              <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2 sm:mb-3">
+                {t("common.noResults", "Aucun résultat trouvé")}
               </h3>
-              <p className="text-gray-600 mb-6">
-                Aucune promotion ne correspond à votre recherche "<span className="font-semibold">{searchTerm}</span>". Essayez avec d'autres mots-clés ou consultez toutes nos offres.
+              <p className="text-xs sm:text-sm text-gray-600 mb-6">
+                {isRTL 
+                  ? `لا توجد عروض تطابق بحثك "${searchTerm}". جرب كلمات رئيسية أخرى أو استعرض جميع منتجاتنا.`
+                  : `Aucune promotion ne correspond à votre recherche "${searchTerm}". Essayez avec d'autres mots-clés ou consultez toutes nos offres.`
+                }
               </p>
-              <div className="flex gap-3 justify-center">
+              <div className="flex flex-col sm:flex-row gap-3 justify-center items-stretch sm:items-center">
                 <Button 
                   asChild
-                  className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold"
+                  className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-xs sm:text-sm"
                 >
-                  <Link href="/produits">
-                    <ShoppingBag className="w-4 h-4 mr-2" />
-                    {t("promotions.viewProducts")}
+                  <Link href="/produits" className="flex items-center justify-center gap-2">
+                    <ShoppingBag className="w-4 h-4 shrink-0" />
+                    <span>{t("promotions.viewProducts")}</span>
                   </Link>
                 </Button>
                 <Button 
                   asChild
                   variant="outline"
-                  className="border-2 border-gray-300 hover:bg-gray-50"
+                  className="border-2 border-gray-300 hover:bg-gray-50 text-xs sm:text-sm"
                 >
-                  <Link href="/packs">
-                    <Package className="w-4 h-4 mr-2" />
-                    {t("promotions.viewPacks")}
+                  <Link href="/packs" className="flex items-center justify-center gap-2">
+                    <Package className="w-4 h-4 shrink-0" />
+                    <span>{t("promotions.viewPacks")}</span>
                   </Link>
                 </Button>
               </div>
             </div>
           </motion.div>
         ) : filteredItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {paginatedItems.map((item, index) => {
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            {paginatedItems.map((item, index) => {
               return <PromotionCard key={`promotion-${item.id}`} promotion={item} index={index} t={t} formatDate={formatDate} isRTL={isRTL} />
-          })}
+            })}
           </div>
         ) : (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center py-16"
+            transition={{ duration: 0.5 }}
+            className="text-center py-10 sm:py-16 px-4"
           >
-            <div className="bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-200 rounded-2xl p-10 max-w-lg mx-auto shadow-md">
+            <div className="bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-200 rounded-2xl p-6 sm:p-10 max-w-lg w-full mx-auto shadow-md">
               <div className="text-gray-300 mb-4">
-                  <Gift className="w-20 h-20 mx-auto" />
+                <Gift className="w-16 h-16 sm:w-20 sm:h-20 mx-auto" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                Aucune promotion active
+              <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2 sm:mb-3">
+                {t("promotions.noPromotionsActive")}
               </h3>
-              <p className="text-gray-600 mb-6">
-                Aucune promotion n'est actuellement active. Revenez bientôt pour de nouvelles offres !
+              <p className="text-xs sm:text-sm text-gray-600 mb-6">
+                {t("promotions.preparingNewPromotions")}
               </p>
-              <div className="flex gap-3 justify-center">
+              <div className="flex flex-col sm:flex-row gap-3 justify-center items-stretch sm:items-center">
                 <Button 
                   asChild
-                  className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold"
+                  className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-xs sm:text-sm"
                 >
-                  <Link href="/produits">
-                    <ShoppingBag className="w-4 h-4 mr-2" />
-                    Tous les produits
+                  <Link href="/produits" className="flex items-center justify-center gap-2">
+                    <ShoppingBag className="w-4 h-4 shrink-0" />
+                    <span>{t("promotions.viewProducts")}</span>
                   </Link>
                 </Button>
                 <Button 
                   asChild
                   variant="outline"
-                  className="border-2 border-gray-300 hover:bg-gray-50"
+                  className="border-2 border-gray-300 hover:bg-gray-50 text-xs sm:text-sm"
                 >
-                  <Link href="/packs">
-                    <Package className="w-4 h-4 mr-2" />
-                    Tous les packs
+                  <Link href="/packs" className="flex items-center justify-center gap-2">
+                    <Package className="w-4 h-4 shrink-0" />
+                    <span>{t("promotions.viewPacks")}</span>
                   </Link>
                 </Button>
               </div>
@@ -581,18 +590,19 @@ export default function PromotionalItems({
 
         {/* Pagination Controls */}
         {filteredItems.length > 0 && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-8">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-6 sm:mt-8 flex-wrap">
             <Button
               variant="outline"
               size="sm"
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 0}
-              className="disabled:opacity-50"
+              className="h-8 w-8 sm:h-9 sm:w-9 p-0 disabled:opacity-40"
+              aria-label="Previous page"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className={`w-4 h-4 ${isRTL ? "rotate-180" : ""}`} />
             </Button>
 
-            <div className="flex gap-1">
+            <div className="flex items-center gap-1">
               {Array.from({ length: totalPages }, (_, i) => i).map((page) => {
                 // Show first page, last page, current page, and pages around current
                 if (
@@ -606,13 +616,13 @@ export default function PromotionalItems({
                       variant={currentPage === page ? "default" : "outline"}
                       size="sm"
                       onClick={() => handlePageChange(page)}
-                      className={currentPage === page ? "bg-yellow-400 hover:bg-yellow-500 text-gray-900" : ""}
+                      className={`h-8 min-w-[2rem] sm:h-9 sm:min-w-[2.25rem] px-2 text-xs sm:text-sm ${currentPage === page ? "bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold" : ""}`}
                     >
                       {page + 1}
                     </Button>
                   )
                 } else if (page === currentPage - 2 || page === currentPage + 2) {
-                  return <span key={page} className="px-2">...</span>
+                  return <span key={page} className="px-1 text-xs text-gray-400">...</span>
                 }
                 return null
               })}
@@ -623,16 +633,17 @@ export default function PromotionalItems({
               size="sm"
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages - 1}
-              className="disabled:opacity-50"
+              className="h-8 w-8 sm:h-9 sm:w-9 p-0 disabled:opacity-40"
+              aria-label="Next page"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className={`w-4 h-4 ${isRTL ? "rotate-180" : ""}`} />
             </Button>
           </div>
         )}
 
         {/* Results info */}
         {filteredItems.length > 0 && (
-          <div className="text-center mt-4 text-sm text-gray-600">
+          <div className="text-center mt-3 sm:mt-4 text-xs sm:text-sm text-gray-500">
             {filteredItems.length === 1 
               ? t("common.showingItemsSingle", { total: filteredItems.length })
               : t("common.showingItems", { 

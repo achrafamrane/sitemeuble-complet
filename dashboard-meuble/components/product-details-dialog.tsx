@@ -44,23 +44,23 @@ export function ProductDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[95vw] sm:max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            Détails du produit #{product.id}
+          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <Package className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+            <span className="truncate">Détails du produit #{product.id}</span>
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">
             Informations complètes du produit
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-6">
           {/* Product Header */}
-          <div className="flex flex-col md:flex-row gap-6">
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-center sm:items-start text-center sm:text-left">
             <div className="flex-shrink-0">
               {product.image && !product.image.includes('placeholder.svg') ? (
-                <div className="h-32 w-32 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md">
+                <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md">
                   <img 
                     src={product.image} 
                     alt={product.name}
@@ -72,14 +72,14 @@ export function ProductDetailsDialog({
                   />
                 </div>
               ) : (
-                <div className="h-32 w-32 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center border-2 border-slate-200 dark:border-slate-700 shadow-md">
-                  <Package className="h-12 w-12 text-slate-400" />
+                <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center border-2 border-slate-200 dark:border-slate-700 shadow-md">
+                  <Package className="h-10 w-10 sm:h-12 sm:w-12 text-slate-400" />
                 </div>
               )}
             </div>
             
-            <div className="flex-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{product.name}</h2>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white break-words">{product.name}</h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{product.category}</p>
               
               <div className="flex flex-wrap items-center gap-2 mt-3">

@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle, FileText } from "lucide-react"
+import { Search, Eye, Trash2, Download, RefreshCw, Loader2, ShoppingCart, Clock, CalendarDays, DollarSign, AlertCircle, FileText, MessageCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { downloadOrdersPdfByEmail, downloadOrdersPdfByPhone, downloadOrderPdf, downloadOrdersReportPdf } from "@/lib/api/orders"
 import { useOrderNotifications } from "@/hooks/useOrderNotifications"
@@ -148,6 +148,26 @@ export default function OrdersPage() {
         variant: "destructive",
       })
     }
+  }
+
+  const openWhatsAppChat = (order: Order) => {
+    const phone = order.deliveryTelephone || (order as any).telephone || ""
+    let cleanPhone = phone.replace(/\D/g, "")
+    if (cleanPhone.startsWith("0") && cleanPhone.length === 10) {
+      cleanPhone = "213" + cleanPhone.substring(1)
+    }
+    if (!cleanPhone) {
+      toast({
+        title: "Numéro manquant",
+        description: "Le client n'a pas renseigné de numéro de téléphone valide.",
+        variant: "destructive",
+      })
+      return
+    }
+    const customerName = `${order.deliveryPrenom || ""} ${order.deliveryNom || ""}`.trim() || "Client"
+    const message = `Bonjour ${customerName},\nConcernant votre commande #${order.orderNumber || order.id} chez Amrane Meuble (${order.total.toLocaleString()} DA) :\n`
+    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`
+    window.open(url, "_blank")
   }
 
   const handleDelete = async () => {
@@ -383,32 +403,33 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-balance">Commandes</h1>
-          <p className="text-muted-foreground mt-1">Gérez toutes vos commandes</p>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-balance">Commandes</h1>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">Gérez toutes vos commandes</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleRefresh} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading} className="flex-1 sm:flex-initial text-xs sm:text-sm h-9">
+            <RefreshCw className={`h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 ${loading ? "animate-spin" : ""}`} />
             Actualiser
           </Button>
-          <Button variant="outline" onClick={exportToCSV}>
-            <Download className="h-4 w-4 mr-2" />
-            Exporter CSV
+          <Button variant="outline" size="sm" onClick={exportToCSV} className="flex-1 sm:flex-initial text-xs sm:text-sm h-9">
+            <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+            CSV
           </Button>
           <Button
             variant="default"
-            className="bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white shadow-md"
+            size="sm"
+            className="w-full sm:w-auto flex-1 sm:flex-initial text-xs sm:text-sm h-9 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white shadow-md"
             onClick={handleDownloadReportPdf}
             disabled={loadingPdf?.type === 'report'}
           >
             {loadingPdf?.type === 'report' ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
             ) : (
-              <FileText className="h-4 w-4 mr-2" />
+              <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
             )}
             Rapport PDF
           </Button>
@@ -416,70 +437,70 @@ export default function OrdersPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <Card className="overflow-hidden border-blue-100 dark:border-blue-900/50 hover:border-blue-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Commandes</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Total</p>
+                <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                   {orders.length}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
-                <ShoppingCart className="h-4 w-4 text-white" />
+              <div className="p-1.5 sm:p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-sm group-hover:scale-105 transition-all">
+                <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+        <Card className="overflow-hidden border-green-100 dark:border-green-900/50 hover:border-green-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Aujourd'hui</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Aujourd'hui</p>
+                <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
                   {todayOrders.length}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
-                <Clock className="h-4 w-4 text-white" />
+              <div className="p-1.5 sm:p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-sm group-hover:scale-105 transition-all">
+                <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="overflow-hidden border-purple-100 hover:border-purple-300 transition-all hover:shadow-lg group">
+        <Card className="overflow-hidden border-purple-100 dark:border-purple-900/50 hover:border-purple-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-purple-500 to-violet-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Ce mois</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Ce mois</p>
+                <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
                   {monthOrders.length}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
-                <CalendarDays className="h-4 w-4 text-white" />
+              <div className="p-1.5 sm:p-2 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 shadow-sm group-hover:scale-105 transition-all">
+                <CalendarDays className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="overflow-hidden border-amber-100 hover:border-amber-300 transition-all hover:shadow-lg group">
+        <Card className="overflow-hidden border-amber-100 dark:border-amber-900/50 hover:border-amber-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-amber-500 to-orange-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Revenu Total</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Revenu Total</p>
+                <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
                   {totalRevenue.toLocaleString()} DA
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
-                <DollarSign className="h-4 w-4 text-white" />
+              <div className="p-1.5 sm:p-2 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 shadow-sm group-hover:scale-105 transition-all">
+                <DollarSign className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
               </div>
             </div>
           </CardContent>
@@ -488,58 +509,188 @@ export default function OrdersPage() {
 
       {/* Orders List */}
       <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
-        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
-          <div className="flex items-center justify-between">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              <CardTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
                 Liste des commandes
               </CardTitle>
               <CardDescription className="mt-1 text-xs text-muted-foreground/70">
                 Recherchez et filtrez vos commandes
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
-              <span className="font-bold text-primary text-lg">{totalElements}</span>
-              <span className="text-sm text-muted-foreground">commande{totalElements > 1 ? 's' : ''}</span>
+            <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-primary/5 rounded-full border border-primary/20">
+              <span className="font-bold text-primary text-base sm:text-lg">{totalElements}</span>
+              <span className="text-xs sm:text-sm text-muted-foreground">commande{totalElements > 1 ? 's' : ''}</span>
             </div>
           </div>
         </CardHeader>
         <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
-          <div className="p-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center mb-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher par nom, email, téléphone, wilaya, commune, adresse, numéro de commande..."
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                className="pl-9"
-              />
+          <div className="p-3.5 sm:p-6">
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-4 mb-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Rechercher par nom, email, téléphone, wilaya, commune..."
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="pl-9 text-xs sm:text-sm h-9 sm:h-10"
+                />
+              </div>
+              <div className="grid grid-cols-2 sm:flex gap-2 sm:gap-3">
+                <Select value={filterStatus} onValueChange={handleFilterStatusChange}>
+                  <SelectTrigger className="w-full sm:w-[160px] text-xs sm:text-sm h-9 sm:h-10">
+                    <SelectValue placeholder="Statut" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous statuts</SelectItem>
+                    <SelectItem value="PENDING">En attente</SelectItem>
+                    <SelectItem value="CONFIRMED">Confirmée</SelectItem>
+                    <SelectItem value="CANCELLED">Annulée</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={filterPeriod} onValueChange={setFilterPeriod}>
+                  <SelectTrigger className="w-full sm:w-[160px] text-xs sm:text-sm h-9 sm:h-10">
+                    <SelectValue placeholder="Période" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes périodes</SelectItem>
+                    <SelectItem value="today">Aujourd'hui</SelectItem>
+                    <SelectItem value="month">Ce mois</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <Select value={filterStatus} onValueChange={handleFilterStatusChange}>
-              <SelectTrigger className="w-full md:w-[180px]">
-                <SelectValue placeholder="Statut" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les statuts</SelectItem>
-                <SelectItem value="PENDING">En attente</SelectItem>
-                <SelectItem value="CONFIRMED">Confirmée</SelectItem>
-                <SelectItem value="CANCELLED">Annulée</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={filterPeriod} onValueChange={setFilterPeriod}>
-              <SelectTrigger className="w-full md:w-[180px]">
-                <SelectValue placeholder="Période" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toutes les périodes</SelectItem>
-                <SelectItem value="today">Aujourd'hui</SelectItem>
-                <SelectItem value="month">Ce mois</SelectItem>
-              </SelectContent>
-            </Select>
+
+          {/* Mobile Cards View */}
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {loading && filteredOrders.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground text-sm">
+                Chargement des commandes...
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground text-sm">
+                Aucune commande trouvée
+              </div>
+            ) : (
+              filteredOrders.map((order) => (
+                <div
+                  key={`mobile-order-${order.id}`}
+                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm space-y-3"
+                >
+                  {/* Top Bar: Order ID + Status Select */}
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                    <span className="font-bold text-primary text-sm sm:text-base">
+                      #{order.orderNumber || order.id}
+                    </span>
+                    <Select
+                      value={order.status}
+                      onValueChange={(value: Order["status"]) => handleStatusChange(order.id, value)}
+                    >
+                      <SelectTrigger className="w-[125px] h-8 text-xs border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 font-medium">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PENDING">En attente</SelectItem>
+                        <SelectItem value="CONFIRMED">Confirmée</SelectItem>
+                        <SelectItem value="CANCELLED">Annulée</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Client Info */}
+                  <div className="space-y-1">
+                    <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                      {order.deliveryNom} {order.deliveryPrenom}
+                    </p>
+                    {order.deliveryTelephone && (
+                      <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono">
+                        <a href={`tel:${order.deliveryTelephone}`} className="hover:underline">
+                          {order.deliveryTelephone}
+                        </a>
+                      </div>
+                    )}
+                    {order.deliveryEmail && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {order.deliveryEmail}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Wilaya, Date & Total */}
+                  <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-lg text-xs">
+                    <div>
+                      <Badge variant="outline" className="font-medium text-[11px] bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800">
+                        {order.deliveryWilayaName || order.deliveryWilaya || "Wilaya"}
+                      </Badge>
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        {order.createdAt ? new Date(order.createdAt).toLocaleDateString("fr-FR") : '-'}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-muted-foreground font-medium">Montant total</p>
+                      <p className="font-bold text-base bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                        {order.total.toLocaleString()} DA
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Actions buttons */}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedOrder(String(order.id))}
+                      className="flex-1 h-8 text-xs gap-1 text-blue-600 border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Détails
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDownloadSingleOrderPdf(order)}
+                      disabled={loadingPdf?.type === 'single' && loadingPdf?.value === String(order.id)}
+                      className="flex-1 h-8 text-xs gap-1 text-amber-700 border-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950"
+                    >
+                      {loadingPdf?.type === 'single' && loadingPdf?.value === String(order.id) ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5 text-amber-600" />
+                      )}
+                      Bon PDF
+                    </Button>
+                    {(order.deliveryTelephone || (order as any).telephone) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openWhatsAppChat(order)}
+                        className="h-8 px-2.5 text-xs text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                        title="WhatsApp"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setOrderToDelete(String(order.id))
+                        setIsDeleteDialogOpen(true)
+                      }}
+                      className="h-8 px-2.5 text-xs text-red-600 border-red-200 hover:bg-red-50 dark:hover:bg-red-950"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
-          <div className="overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gradient-to-r from-yellow-400 via-yellow-200 to-white hover:from-yellow-500 hover:via-yellow-300 hover:to-yellow-50 border-0 shadow-lg">
@@ -670,6 +821,17 @@ export default function OrdersPage() {
                               )}
                             </Button>
                           )}
+                          {(order.deliveryTelephone || (order as any).telephone) && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => openWhatsAppChat(order)}
+                              className="h-9 w-9 rounded-lg hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950 dark:hover:text-emerald-400 transition-all"
+                              title={`Contacter le client sur WhatsApp (${order.deliveryTelephone || (order as any).telephone})`}
+                            >
+                              <MessageCircle className="h-4 w-4 text-emerald-600" />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -692,26 +854,26 @@ export default function OrdersPage() {
           </div>
           
           {/* Pagination Controls */}
-          <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm px-6 py-5">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-sm">
+          <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm p-3.5 sm:px-6 sm:py-5 mt-4 rounded-lg">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-xs sm:text-sm">
                 <span className="text-muted-foreground">Affichage</span>
-                <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                <div className="px-2.5 sm:px-3 py-1 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
                   <span className="font-bold text-yellow-700 dark:text-yellow-300">
                     {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
                   </span>
                 </div>
                 <span className="text-muted-foreground">sur</span>
-                <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                <div className="px-2.5 sm:px-3 py-1 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
                   <span className="font-bold text-yellow-700 dark:text-yellow-300">{totalElements}</span>
                 </div>
-                <span className="text-muted-foreground">commande{totalElements > 1 ? 's' : ''}</span>
+                <span className="text-muted-foreground">commandes</span>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2.5 sm:px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                  <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
                   <Select value={size.toString()} onValueChange={(value) => handlePageSizeChange(Number(value))}>
-                    <SelectTrigger className="w-[75px] h-8 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm hover:shadow-md font-medium text-yellow-700 dark:text-yellow-300">
+                    <SelectTrigger className="w-[68px] sm:w-[75px] h-8 text-xs sm:text-sm border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm font-medium text-yellow-700 dark:text-yellow-300">
                       <SelectValue placeholder="Par page" />
                     </SelectTrigger>
                     <SelectContent>
@@ -723,28 +885,28 @@ export default function OrdersPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 0 || loading}
-                    className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                    className="h-8 sm:h-9 px-3 sm:px-5 text-xs sm:text-sm font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md active:scale-95"
                   >
                     Précédent
                   </Button>
-                  <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm">
-                    <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Page</span>
-                    <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[24px] text-center">{currentPage + 1}</span>
-                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500">/</span>
-                    <span className="text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
+                  <div className="flex items-center gap-1.5 px-2.5 sm:px-4 py-1 sm:py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm text-xs sm:text-sm">
+                    <span className="font-medium text-slate-600 dark:text-slate-400">Page</span>
+                    <span className="text-sm sm:text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[18px] text-center">{currentPage + 1}</span>
+                    <span className="font-medium text-slate-400 dark:text-slate-500">/</span>
+                    <span className="text-sm sm:text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage >= totalPages - 1 || loading}
-                    className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                    className="h-8 sm:h-9 px-3 sm:px-5 text-xs sm:text-sm font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md active:scale-95"
                   >
                     Suivant
                   </Button>
@@ -758,50 +920,67 @@ export default function OrdersPage() {
 
       {/* View Order Dialog */}
       <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] sm:max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Détails de la commande #{selectedOrderData?.orderNumber || selectedOrder}</DialogTitle>
-            <DialogDescription>Informations complètes de la commande</DialogDescription>
+            <DialogTitle className="text-lg sm:text-xl font-bold">
+              Détails de la commande #{selectedOrderData?.orderNumber || selectedOrder}
+            </DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
+              Informations complètes de la commande
+            </DialogDescription>
           </DialogHeader>
           {selectedOrderData && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 bg-slate-50 dark:bg-slate-800/50 p-3 sm:p-4 rounded-xl">
                 <div>
-                  <p className="text-sm font-medium">Client</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryNom} {selectedOrderData.deliveryPrenom}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Client</p>
+                  <p className="text-sm font-medium mt-0.5">{selectedOrderData.deliveryNom} {selectedOrderData.deliveryPrenom}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Email</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryEmail}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Email</p>
+                  <p className="text-sm font-medium mt-0.5 truncate">{selectedOrderData.deliveryEmail || '-'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Téléphone</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryTelephone}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Téléphone</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <p className="text-sm font-medium font-mono">{selectedOrderData.deliveryTelephone || '-'}</p>
+                    {selectedOrderData.deliveryTelephone && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-emerald-600"
+                        onClick={() => openWhatsAppChat(selectedOrderData)}
+                        title="WhatsApp"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Wilaya</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryWilayaName || selectedOrderData.deliveryWilaya}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Wilaya</p>
+                  <p className="text-sm font-medium mt-0.5">{selectedOrderData.deliveryWilayaName || selectedOrderData.deliveryWilaya}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Commune</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryCommune}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Commune</p>
+                  <p className="text-sm font-medium mt-0.5">{selectedOrderData.deliveryCommune || '-'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Adresse</p>
-                  <p className="text-sm mt-1">{selectedOrderData.deliveryAdresse}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Adresse</p>
+                  <p className="text-sm font-medium mt-0.5">{selectedOrderData.deliveryAdresse || '-'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Date</p>
-                  <p className="text-sm mt-1">{selectedOrderData.createdAt ? new Date(selectedOrderData.createdAt).toLocaleString("fr-FR") : '-'}</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Date</p>
+                  <p className="text-sm font-medium mt-0.5">{selectedOrderData.createdAt ? new Date(selectedOrderData.createdAt).toLocaleString("fr-FR") : '-'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Statut</p>
+                  <p className="text-xs text-muted-foreground uppercase font-semibold">Statut</p>
                   <div className="mt-1">{getStatusBadge(selectedOrderData.status)}</div>
                 </div>
               </div>
               <div>
-                <p className="text-sm font-medium mb-2">Articles</p>
-                <div className="border rounded-lg divide-y">
+                <p className="text-sm font-semibold mb-2">Articles commandés ({selectedOrderData.items.length})</p>
+                <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
                   {selectedOrderData.items.map((item, index) => {
                     const isProduct = !!item.product
                     const isPack = !!item.pack
@@ -809,14 +988,14 @@ export default function OrdersPage() {
                     const itemImage = isProduct ? item.product!.image : (isPack ? item.pack!.image : null)
                     
                     return (
-                      <div key={index} className="p-4 flex items-start gap-4 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors rounded-lg">
+                      <div key={index} className="p-3 sm:p-4 flex items-start gap-3 sm:gap-4 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
                         {/* Product/Pack Image */}
                         {itemImage && !itemImage.includes('placeholder.svg') ? (
-                          <div className="w-20 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md hover:shadow-lg transition-shadow group">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border border-slate-200 dark:border-slate-700 shadow-sm">
                             <img 
                               src={itemImage} 
                               alt={itemName}
-                              className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-200"
+                              className="h-full w-full object-cover"
                               onError={(e) => {
                                 e.currentTarget.onerror = null
                                 e.currentTarget.src = '/placeholder.svg'
@@ -824,29 +1003,29 @@ export default function OrdersPage() {
                             />
                           </div>
                         ) : (
-                          <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border-2 border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center">
-                            <ShoppingCart className="h-8 w-8 text-slate-400" />
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex-shrink-0 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                            <ShoppingCart className="h-6 w-6 text-slate-400" />
                           </div>
                         )}
                         
                         {/* Item Details */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-2">
                             <div className="flex-1">
-                              <p className="text-sm font-medium">{itemName}</p>
+                              <p className="text-sm font-medium line-clamp-2">{itemName}</p>
                               <div className="flex items-center gap-2 mt-1">
                                 {isProduct && (
-                                  <span className="text-xs px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                  <span className="text-[11px] px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
                                     Produit
                                   </span>
                                 )}
                                 {isPack && (
-                                  <span className="text-xs px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">
+                                  <span className="text-[11px] px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">
                                     Pack
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-muted-foreground mt-1">Quantité: {item.quantity}</p>
+                              <p className="text-xs text-muted-foreground mt-1">Quantité: <span className="font-semibold text-slate-800 dark:text-slate-200">{item.quantity}</span></p>
                               {item.selectedColor && (
                                 <p className="text-xs text-muted-foreground">Couleur: {item.selectedColor}</p>
                               )}
@@ -854,7 +1033,7 @@ export default function OrdersPage() {
                                 <p className="text-xs text-muted-foreground">Catégorie: {item.product!.category}</p>
                               )}
                             </div>
-                            <div className="text-right">
+                            <div className="text-left sm:text-right mt-1 sm:mt-0">
                               <p className="text-sm font-semibold text-green-600 dark:text-green-400">
                                 {item.totalPrice.toLocaleString()} DA
                               </p>
@@ -875,13 +1054,13 @@ export default function OrdersPage() {
                   <p className="text-sm font-medium">{selectedOrderData.shippingCost.toLocaleString()} DA</p>
                 </div>
               )}
-              <div className="flex justify-between items-center pt-4 border-t">
-                <p className="text-lg font-semibold">Total</p>
-                <p className="text-2xl font-bold text-primary">{selectedOrderData.total.toLocaleString()} DA</p>
+              <div className="flex justify-between items-center pt-3 border-t">
+                <p className="text-base sm:text-lg font-semibold">Total</p>
+                <p className="text-xl sm:text-2xl font-bold text-primary">{selectedOrderData.total.toLocaleString()} DA</p>
               </div>
               <div className="pt-2">
                 <Button
-                  className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold py-2.5 shadow-md hover:shadow-lg transition-all"
+                  className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold py-2.5 shadow-md hover:shadow-lg transition-all text-xs sm:text-sm"
                   onClick={() => handleDownloadSingleOrderPdf(selectedOrderData)}
                   disabled={loadingPdf?.type === 'single' && loadingPdf?.value === String(selectedOrderData.id)}
                 >
@@ -900,21 +1079,21 @@ export default function OrdersPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+        <AlertDialogContent className="w-[95vw] sm:max-w-[500px] bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg text-red-600 dark:text-red-400">
               <AlertCircle className="h-5 w-5" />
               Confirmer la suppression
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+            <AlertDialogDescription className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
               Cette action est irréversible. La commande sera définitivement supprimée.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+            <AlertDialogCancel className="w-full sm:w-auto border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

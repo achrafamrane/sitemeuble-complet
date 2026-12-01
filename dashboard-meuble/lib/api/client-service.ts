@@ -8,7 +8,10 @@ import { apiClientPost, apiClientPut, apiClientDelete } from './client'
 export interface ClientServiceDTO {
   id?: number
   companyName: string
+  companyNameAr?: string
   subtitle?: string
+  subtitleAr?: string
+  showAddToCart?: boolean
   address: string
   phone: string
   email: string
@@ -18,6 +21,7 @@ export interface ClientServiceDTO {
   logoAltText?: string
   experienceYears?: number
   experienceDescription?: string
+  experienceDescriptionAr?: string
   facebookUrl?: string
   instagramUrl?: string
   twitterUrl?: string

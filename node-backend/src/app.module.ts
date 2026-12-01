@@ -18,6 +18,10 @@ import { HeroImagesModule } from './modules/hero-images/hero-images.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { PdfModule } from './modules/pdf/pdf.module';
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
+import { TrackingModule } from './modules/tracking/tracking.module';
+import { EncryptionModule } from './common/encryption/encryption.module';
+import { MetaPixelsModule } from './modules/meta-pixels/meta-pixels.module';
 
 @Module({
   imports: [
@@ -25,6 +29,7 @@ import { PdfModule } from './modules/pdf/pdf.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
+    EncryptionModule,
     PrismaModule,
     AuthModule,
     UsersModule,
@@ -43,6 +48,9 @@ import { PdfModule } from './modules/pdf/pdf.module';
     NotificationsModule,
     UploadModule,
     PdfModule,
+    WhatsAppModule,
+    TrackingModule,
+    MetaPixelsModule,
   ],
 })
 export class AppModule {}

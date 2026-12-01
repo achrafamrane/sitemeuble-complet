@@ -164,6 +164,8 @@ model Order {
   total             Decimal          @db.Decimal(10, 2)
   updatedAt         DateTime?        @updatedAt @map("updated_at") @db.Timestamp(6)
   deliveryCompanyId BigInt?          @map("delivery_company_id")
+  metaPixelId       String?          @map("meta_pixel_id") @db.VarChar(50)
+  capiSentAt        DateTime?        @map("capi_sent_at") @db.Timestamp(6)
   items             OrderItem[]
   deliveryCompany   DeliveryCompany? @relation(fields: [deliveryCompanyId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fkfb7lbeigc1bbnw6kw9qb9boqv")
 
@@ -297,10 +299,14 @@ model ClientService {
   active                Boolean   @map("is_active")
   address               String
   companyName           String    @map("company_name") @db.VarChar(200)
+  companyNameAr         String?   @map("company_name_ar") @db.VarChar(200)
   subtitle              String?   @map("subtitle") @db.VarChar(255)
+  subtitleAr            String?   @map("subtitle_ar") @db.VarChar(255)
+  showAddToCart         Boolean?  @default(true) @map("show_add_to_cart")
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
   email                 String    @db.VarChar(255)
   experienceDescription String?   @map("experience_description")
+  experienceDescriptionAr String? @map("experience_description_ar")
   experienceYears       Int?      @map("experience_years")
   facebookUrl           String?   @map("facebook_url") @db.VarChar(255)
   instagramUrl          String?   @map("instagram_url") @db.VarChar(255)
@@ -351,4 +357,18 @@ model Notification {
   type              String   @db.VarChar(50)
 
   @@map("notifications")
+}
+
+model MetaPixel {
+  id            BigInt    @id @default(autoincrement())
+  pixelId       String    @unique @map("pixel_id") @db.VarChar(50)
+  accessToken   String    @map("access_token") @db.Text
+  label         String    @db.VarChar(100)
+  testEventCode String?   @map("test_event_code") @db.VarChar(50)
+  isActive      Boolean   @default(true) @map("is_active")
+  isDefault     Boolean   @default(false) @map("is_default")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamp(6)
+
+  @@map("meta_pixels")
 }

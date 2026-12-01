@@ -14,10 +14,11 @@ export default function LanguageSwitcher() {
     setMounted(true)
 
     // Set initial document attributes based on current language
-    const currentLang = i18n.language || "fr"
+    const currentLang = i18n.language || "ar"
     const isRTL = currentLang === "ar"
 
     if (typeof document !== "undefined") {
+      document.cookie = `i18nextLng=${currentLang}; path=/; max-age=31536000; SameSite=Lax`
       document.documentElement.lang = currentLang
       document.documentElement.dir = isRTL ? "rtl" : "ltr"
       document.body.dir = isRTL ? "rtl" : "ltr"
@@ -40,6 +41,9 @@ export default function LanguageSwitcher() {
     i18n.changeLanguage(lng)
 
     if (typeof document !== "undefined") {
+      // Store in cookie for Next.js SSR
+      document.cookie = `i18nextLng=${lng}; path=/; max-age=31536000; SameSite=Lax`
+
       // Update document attributes immediately for instant visual change
       document.documentElement.lang = lng
       document.documentElement.dir = isRTL ? "rtl" : "ltr"

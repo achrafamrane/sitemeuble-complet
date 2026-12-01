@@ -52,16 +52,10 @@ export const fetchPromotions = createAsyncThunk(
   "promotions/fetchPromotions", 
   async ({ page = 0, size = 10, reset = false }: { page?: number; size?: number; reset?: boolean } = {}, { rejectWithValue }) => {
     try {
-      console.log(`🔄 Fetching promotions page ${page} with size ${size}...`);
-      const startTime = Date.now();
       const response = await fetch(`${API_BASE_URL}/promotions/active?page=${page}&size=${size}`);
-      const endTime = Date.now();
-      
-      console.log(`⏱️ API call took ${endTime - startTime}ms`);
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('❌ Response error text:', errorText);
         throw new Error(`Failed to fetch promotions: ${response.status} ${response.statusText} - ${errorText}`);
       }
       
@@ -96,10 +90,8 @@ export const fetchPromotions = createAsyncThunk(
         reset
       };
       
-      console.log(`✅ Successfully fetched ${promotions.length} promotions (page ${page})`);
       return { promotions, paginationInfo };
     } catch (error) {
-      console.error('💥 Error fetching promotions:', error);
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
     }
   }
@@ -110,7 +102,6 @@ export const fetchPromotionsByScope = createAsyncThunk(
   "promotions/fetchPromotionsByScope", 
   async (scope: string, { rejectWithValue }) => {
     try {
-      console.log(`🔄 Fetching promotions for scope: ${scope}`);
       const response = await fetch(`${API_BASE_URL}/promotions/scope/${scope}`);
       
       if (!response.ok) {
@@ -144,7 +135,6 @@ export const fetchPromotionsForCategory = createAsyncThunk(
   "promotions/fetchPromotionsForCategory", 
   async (categoryId: string, { rejectWithValue }) => {
     try {
-      console.log(`🔄 Fetching promotions for category: ${categoryId}`);
       const response = await fetch(`${API_BASE_URL}/promotions/category/${categoryId}`);
       
       if (!response.ok) {
@@ -178,7 +168,6 @@ export const fetchPromotionsForProduct = createAsyncThunk(
   "promotions/fetchPromotionsForProduct", 
   async (productId: string, { rejectWithValue }) => {
     try {
-      console.log(`🔄 Fetching promotions for product: ${productId}`);
       const response = await fetch(`${API_BASE_URL}/promotions/product/${productId}`);
       
       if (!response.ok) {
@@ -212,7 +201,6 @@ export const fetchPromotionsForPacks = createAsyncThunk(
   "promotions/fetchPromotionsForPacks", 
   async (_, { rejectWithValue }) => {
     try {
-      console.log('🔄 Fetching promotions for packs');
       const response = await fetch(`${API_BASE_URL}/promotions/packs`);
       
       if (!response.ok) {

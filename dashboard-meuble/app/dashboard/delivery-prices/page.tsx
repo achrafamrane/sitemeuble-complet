@@ -577,98 +577,98 @@ export default function DeliveryPricesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Prix de livraison</h1>
-          <p className="text-muted-foreground">Gérer les prix de livraison par produit/pack et localisation</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Prix de livraison</h1>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">Gérer les prix de livraison par produit/pack et localisation</p>
         </div>
-        <Button onClick={() => handleOpenDialog()}>
+        <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto h-9 bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-semibold shadow-sm">
           <Plus className="mr-2 h-4 w-4" />
           Nouveau Prix
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        <Card className="overflow-hidden border-blue-100 dark:border-blue-900/50 hover:border-blue-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Total</p>
+                <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                   {stats.total}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-sm group-hover:scale-105 transition-all">
                 <DollarSign className="h-4 w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+        <Card className="overflow-hidden border-green-100 dark:border-green-900/50 hover:border-green-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Actifs</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Actifs</p>
+                <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
                   {stats.active}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-sm group-hover:scale-105 transition-all">
                 <Power className="h-4 w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="overflow-hidden border-purple-100 hover:border-purple-300 transition-all hover:shadow-lg group">
+        <Card className="overflow-hidden border-purple-100 dark:border-purple-900/50 hover:border-purple-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-purple-500 to-violet-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Produits</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Produits</p>
+                <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
                   {stats.products}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 shadow-sm group-hover:scale-105 transition-all">
                 <Package className="h-4 w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="overflow-hidden border-indigo-100 hover:border-indigo-300 transition-all hover:shadow-lg group">
+        <Card className="overflow-hidden border-indigo-100 dark:border-indigo-900/50 hover:border-indigo-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-indigo-500 to-blue-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Packs</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Packs</p>
+                <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
                   {stats.packs}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-600 shadow-sm group-hover:scale-105 transition-all">
                 <PackageOpen className="h-4 w-4 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="overflow-hidden border-orange-100 hover:border-orange-300 transition-all hover:shadow-lg group">
+        <Card className="col-span-2 sm:col-span-1 overflow-hidden border-orange-100 dark:border-orange-900/50 hover:border-orange-300 transition-all hover:shadow-md group">
           <div className="h-1 bg-gradient-to-r from-orange-500 to-red-600" />
-          <CardContent className="pt-4 pb-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Sans Prix</p>
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
+                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Sans Prix</p>
+                <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
                   {missingItemsCount}
                 </h3>
               </div>
-              <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-sm group-hover:scale-105 transition-all">
                 <AlertCircle className="h-4 w-4 text-white" />
               </div>
             </div>
@@ -677,64 +677,66 @@ export default function DeliveryPricesPage() {
       </div>
 
       <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
-        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
-          <div className="flex items-center justify-between">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              <CardTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
                 Liste des prix de livraison
               </CardTitle>
-              <CardDescription className="mt-1 text-xs text-muted-foreground/70">
+              <CardDescription className="mt-0.5 text-xs text-muted-foreground/70">
                 Prix de livraison configurés
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
-              <span className="font-bold text-primary text-lg">{totalElements}</span>
-              <span className="text-sm text-muted-foreground">prix</span>
+            <div className="flex items-center gap-1.5 px-3 py-1 bg-primary/5 rounded-full border border-primary/20 text-xs sm:text-sm w-fit">
+              <span className="font-bold text-primary text-base sm:text-lg">{totalElements}</span>
+              <span className="text-muted-foreground">prix</span>
             </div>
           </div>
         </CardHeader>
         <CardContent className="p-0 bg-gradient-to-b from-transparent to-muted/20">
-          <div className="p-6">
-            <div className="mb-4 flex flex-col gap-4 md:flex-row">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher par produit, pack ou localisation..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
+          <div className="p-3.5 sm:p-6">
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Rechercher par produit, pack ou localisation..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-10 w-full"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full md:w-auto">
+                <Select value={filterType} onValueChange={setFilterType}>
+                  <SelectTrigger className="w-full h-10">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les types</SelectItem>
+                    <SelectItem value="product">Produits</SelectItem>
+                    <SelectItem value="pack">Packs</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="w-full h-10">
+                    <SelectValue placeholder="Statut" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les statuts</SelectItem>
+                    <SelectItem value="active">Actifs</SelectItem>
+                    <SelectItem value="inactive">Inactifs</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={filterMissingPrices} onValueChange={setFilterMissingPrices}>
+                  <SelectTrigger className="w-full h-10">
+                    <SelectValue placeholder="Articles" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les articles</SelectItem>
+                    <SelectItem value="missing">Sans prix ({missingItemsCount})</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="w-full md:w-[200px]">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les types</SelectItem>
-                <SelectItem value="product">Produits</SelectItem>
-                <SelectItem value="pack">Packs</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-full md:w-[200px]">
-                <SelectValue placeholder="Statut" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les statuts</SelectItem>
-                <SelectItem value="active">Actifs</SelectItem>
-                <SelectItem value="inactive">Inactifs</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={filterMissingPrices} onValueChange={setFilterMissingPrices}>
-              <SelectTrigger className="w-full md:w-[200px]">
-                <SelectValue placeholder="Articles" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les articles</SelectItem>
-                <SelectItem value="missing">Sans prix ({missingItemsCount})</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
 
           {filterMissingPrices === "missing" && (
             <div className="mb-4 space-y-4">
@@ -834,7 +836,117 @@ export default function DeliveryPricesPage() {
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
+            <>
+              {/* Mobile Card List (shown on < md screens) */}
+              <div className="grid grid-cols-1 gap-3 md:hidden">
+                {filteredPrices.map((price) => (
+                  <div
+                    key={`mobile-price-${price.id}`}
+                    className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm hover:shadow-md transition-shadow space-y-3"
+                  >
+                    {/* Top: Type badge + Status badge */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {price.productId ? (
+                          <Badge variant="outline" className="gap-1 font-medium bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/50 dark:to-violet-950/50 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 text-xs">
+                            <Package className="h-3 w-3" />
+                            Produit
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="gap-1 font-medium bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs">
+                            <PackageOpen className="h-3 w-3" />
+                            Pack
+                          </Badge>
+                        )}
+                      </div>
+                      <div 
+                        className="cursor-pointer" 
+                        onClick={() => price.id && handleToggleStatus(price.id, price.active)}
+                        title="Cliquer pour changer le statut"
+                      >
+                        <Badge 
+                          variant={price.active ? "default" : "secondary"}
+                          className={price.active ? "font-bold text-xs px-2.5 py-0.5 bg-gradient-to-r from-green-600 to-emerald-600" : "font-bold text-xs px-2.5 py-0.5 bg-gradient-to-r from-slate-500 to-slate-600 text-white"}
+                        >
+                          {price.active ? "Actif" : "Inactif"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    {/* Item Name */}
+                    <div>
+                      <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm sm:text-base line-clamp-2">
+                        {price.productName || price.packName}
+                      </h4>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {price.wilayaId ? (
+                          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs font-medium text-slate-700 dark:text-slate-300">
+                            <MapPin className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                            <span>{price.wilayaName} ({price.wilayaCode})</span>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 rounded text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                            <Globe className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                            <span>Région: {price.region}</span>
+                          </div>
+                        )}
+
+                        {price.estimationMinDays && price.estimationMaxDays ? (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-950/40 rounded border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-700 dark:text-amber-300">
+                            {price.estimationMinDays} - {price.estimationMaxDays} jours
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {/* Price & Actions */}
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <span className="font-bold text-base sm:text-lg bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                        {price.price.toFixed(2)} DA
+                      </span>
+
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => price.id && handleToggleStatus(price.id, price.active)}
+                          disabled={!price.id}
+                          className="h-8 px-2 text-xs hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-950"
+                          title="Activer / Désactiver"
+                        >
+                          <Power className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleOpenDialog(price)}
+                          className="h-8 px-2.5 text-xs text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
+                        >
+                          <Pencil className="h-3.5 w-3.5 mr-1" />
+                          Modifier
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (price.id) {
+                              setPriceToDelete(price.id)
+                              setIsDeleteDialogOpen(true)
+                            }
+                          }}
+                          disabled={!price.id}
+                          className="h-8 px-2 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View (hidden on < md screens) */}
+              <div className="hidden md:block overflow-x-auto bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 dark:from-slate-950 dark:via-blue-950/20 dark:to-indigo-950/30 backdrop-blur-sm rounded-lg">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-gradient-to-r from-yellow-400 via-yellow-200 to-white hover:from-yellow-500 hover:via-yellow-300 hover:to-yellow-50 border-0 shadow-lg">
@@ -952,29 +1064,30 @@ export default function DeliveryPricesPage() {
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
 
           {filterMissingPrices === "all" && (
-            <div className="border-t border-primary/10 bg-gradient-to-r from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm px-6 py-5 rounded-b-lg">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-sm">
+            <div className="border-t border-primary/10 bg-gradient-to-r from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm p-3.5 sm:px-6 sm:py-5 mt-4 sm:mt-6 rounded-lg">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-xs sm:text-sm">
                   <span className="text-muted-foreground">Affichage</span>
-                  <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                  <div className="px-2.5 sm:px-3 py-1 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
                     <span className="font-bold text-yellow-700 dark:text-yellow-300">
                       {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
                     </span>
                   </div>
                   <span className="text-muted-foreground">sur</span>
-                  <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                  <div className="px-2.5 sm:px-3 py-1 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
                     <span className="font-bold text-yellow-700 dark:text-yellow-300">{totalElements}</span>
                   </div>
                   <span className="text-muted-foreground">prix</span>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
-                    <span className="text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
+                <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto">
+                  <div className="flex items-center gap-1.5 sm:gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2.5 sm:px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
                     <Select value={size.toString()} onValueChange={(value) => handlePageSizeChange(Number(value))}>
-                      <SelectTrigger className="w-[75px] h-8 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm hover:shadow-md font-medium text-yellow-700 dark:text-yellow-300">
+                      <SelectTrigger className="w-[68px] sm:w-[75px] h-8 text-xs sm:text-sm border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm font-medium text-yellow-700 dark:text-yellow-300">
                         <SelectValue placeholder="Par page" />
                       </SelectTrigger>
                       <SelectContent>
@@ -985,28 +1098,28 @@ export default function DeliveryPricesPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
+                  <div className="flex items-center gap-1.5 sm:gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handlePageChange(currentPage - 1)}
                       disabled={currentPage === 0 || isLoading}
-                      className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                      className="h-8 sm:h-9 px-3 sm:px-5 text-xs sm:text-sm font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md active:scale-95"
                     >
                       Précédent
                     </Button>
-                    <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm">
-                      <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Page</span>
-                      <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[24px] text-center">{currentPage + 1}</span>
-                      <span className="text-sm font-medium text-slate-400 dark:text-slate-500">/</span>
-                      <span className="text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
+                    <div className="flex items-center gap-1.5 px-2.5 sm:px-4 py-1 sm:py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm text-xs sm:text-sm">
+                      <span className="font-medium text-slate-600 dark:text-slate-400">Page</span>
+                      <span className="text-sm sm:text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[18px] text-center">{currentPage + 1}</span>
+                      <span className="font-medium text-slate-400 dark:text-slate-500">/</span>
+                      <span className="text-sm sm:text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handlePageChange(currentPage + 1)}
                       disabled={currentPage >= totalPages - 1 || isLoading}
-                      className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                      className="h-8 sm:h-9 px-3 sm:px-5 text-xs sm:text-sm font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md active:scale-95"
                     >
                       Suivant
                     </Button>
@@ -1020,10 +1133,10 @@ export default function DeliveryPricesPage() {
       </Card>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>{editingPrice ? "Modifier le prix" : "Nouveau prix de livraison"}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg sm:text-xl font-bold">{editingPrice ? "Modifier le prix" : "Nouveau prix de livraison"}</DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
               {editingPrice
                 ? "Modifier le prix de livraison"
                 : "Configurer un nouveau prix de livraison"}
@@ -1156,7 +1269,7 @@ export default function DeliveryPricesPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="estimationMinDays">Délai minimum (jours)</Label>
                 <Input
@@ -1182,11 +1295,11 @@ export default function DeliveryPricesPage() {
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={handleCloseDialog}>
+          <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:pt-4">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={handleCloseDialog}>
               Annuler
             </Button>
-            <Button onClick={handleSubmit} disabled={loading}>
+            <Button className="w-full sm:w-auto" onClick={handleSubmit} disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {editingPrice ? "Mettre à jour" : "Créer"}
             </Button>
@@ -1195,21 +1308,21 @@ export default function DeliveryPricesPage() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+        <AlertDialogContent className="w-[95vw] sm:max-w-[500px] bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg text-red-600 dark:text-red-400">
               <AlertCircle className="h-5 w-5" />
               Confirmer la suppression
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+            <AlertDialogDescription className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
               Cette action est irréversible. Le prix de livraison sera définitivement supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+            <AlertDialogCancel className="w-full sm:w-auto border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

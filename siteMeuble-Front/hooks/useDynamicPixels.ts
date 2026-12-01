@@ -9,6 +9,7 @@ import {
   initializeFromStoredAdPixels,
   initFacebookPixel,
   initTikTokPixel,
+  ensurePixelInitialized,
   type AdClickData,
 } from "@/lib/pixel"
 
@@ -55,9 +56,10 @@ export function useDynamicPixels(): DynamicPixelsState {
       // 1. Initialize from stored ad pixels in session
       initializeFromStoredAdPixels()
 
-      // 2. Capture from current URL if user arrived from an ad
+      // 2. Capture from current URL or fallback to default backend pixel
       if (typeof window !== "undefined") {
         captureAdParameters(window.location.search)
+        await ensurePixelInitialized()
       }
 
       // 3. Initialize from env variables if present

@@ -14,7 +14,10 @@ export class ClientServiceService {
     return {
       id: Number(cs.id),
       companyName: cs.companyName,
+      companyNameAr: cs.companyNameAr || '',
       subtitle: cs.subtitle || 'Élégance et Confort',
+      subtitleAr: cs.subtitleAr || '',
+      showAddToCart: cs.showAddToCart !== undefined && cs.showAddToCart !== null ? Boolean(cs.showAddToCart) : true,
       address: cs.address,
       phone: cs.phone,
       email: cs.email,
@@ -24,6 +27,7 @@ export class ClientServiceService {
       logoAltText: cs.logoAltText,
       experienceYears: cs.experienceYears,
       experienceDescription: cs.experienceDescription,
+      experienceDescriptionAr: cs.experienceDescriptionAr || '',
       facebookUrl: cs.facebookUrl,
       instagramUrl: cs.instagramUrl,
       twitterUrl: cs.twitterUrl,
@@ -39,6 +43,7 @@ export class ClientServiceService {
       companyPhone: cs.phone,
       companyAddress: cs.address,
       companyDescription: cs.experienceDescription,
+      companyDescriptionAr: cs.experienceDescriptionAr || '',
       supportHours: cs.workingHours,
       isActive: cs.active,
       facebookPixelId: process.env.FACEBOOK_PIXEL_ID || process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID || '',
@@ -50,7 +55,10 @@ export class ClientServiceService {
     return {
       id: 1,
       companyName: process.env.COMPANY_NAME || 'Amrane Meuble',
+      companyNameAr: process.env.COMPANY_NAME_AR || 'أمران للأثاث',
       subtitle: 'Élégance et Confort',
+      subtitleAr: 'الأناقة والراحة',
+      showAddToCart: true,
       address: 'Alger, Algérie',
       phone: '0550000000',
       email: 'contact@amranemeuble.com',
@@ -60,6 +68,7 @@ export class ClientServiceService {
       logoAltText: 'Amrane Meuble Logo',
       experienceYears: 10,
       experienceDescription: 'Meubles et Décoration de haute qualité',
+      experienceDescriptionAr: 'أثاث وديكور عالي الجودة',
       facebookUrl: '',
       instagramUrl: '',
       twitterUrl: '',
@@ -73,6 +82,7 @@ export class ClientServiceService {
       companyPhone: '0550000000',
       companyAddress: 'Alger, Algérie',
       companyDescription: 'Meubles et Décoration de haute qualité',
+      companyDescriptionAr: 'أثاث وديكور عالي الجودة',
       supportHours: '8h00 - 18h00',
       isActive: true,
       facebookPixelId: process.env.FACEBOOK_PIXEL_ID || process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID || '',
@@ -140,7 +150,10 @@ export class ClientServiceService {
     const cs = await this.prisma.clientService.create({
       data: {
         companyName: data.companyName || 'Amrane Meuble',
+        companyNameAr: data.companyNameAr || '',
         subtitle: data.subtitle || 'Élégance et Confort',
+        subtitleAr: data.subtitleAr || '',
+        showAddToCart: data.showAddToCart !== undefined ? Boolean(data.showAddToCart) : true,
         address: data.address || data.companyAddress || '',
         phone: data.phone || data.companyPhone || '',
         email: data.email || data.companyEmail || '',
@@ -150,6 +163,7 @@ export class ClientServiceService {
         logoAltText: data.logoAltText || '',
         experienceYears: data.experienceYears !== undefined ? data.experienceYears : 0,
         experienceDescription: data.experienceDescription || data.companyDescription || '',
+        experienceDescriptionAr: data.experienceDescriptionAr || data.companyDescriptionAr || '',
         facebookUrl: data.facebookUrl || '',
         instagramUrl: data.instagramUrl || '',
         twitterUrl: data.twitterUrl || '',
@@ -171,7 +185,10 @@ export class ClientServiceService {
 
     const updateData: any = {};
     if (data.companyName !== undefined) updateData.companyName = data.companyName;
+    if (data.companyNameAr !== undefined) updateData.companyNameAr = data.companyNameAr;
     if (data.subtitle !== undefined) updateData.subtitle = data.subtitle;
+    if (data.subtitleAr !== undefined) updateData.subtitleAr = data.subtitleAr;
+    if (data.showAddToCart !== undefined) updateData.showAddToCart = Boolean(data.showAddToCart);
     if (data.address !== undefined || data.companyAddress !== undefined) updateData.address = data.address || data.companyAddress;
     if (data.phone !== undefined || data.companyPhone !== undefined) updateData.phone = data.phone || data.companyPhone;
     if (data.email !== undefined || data.companyEmail !== undefined) updateData.email = data.email || data.companyEmail;
@@ -187,6 +204,7 @@ export class ClientServiceService {
     if (data.logoAltText !== undefined) updateData.logoAltText = data.logoAltText;
     if (data.experienceYears !== undefined) updateData.experienceYears = data.experienceYears;
     if (data.experienceDescription !== undefined || data.companyDescription !== undefined) updateData.experienceDescription = data.experienceDescription || data.companyDescription;
+    if (data.experienceDescriptionAr !== undefined || data.companyDescriptionAr !== undefined) updateData.experienceDescriptionAr = data.experienceDescriptionAr || data.companyDescriptionAr;
     if (data.facebookUrl !== undefined) updateData.facebookUrl = data.facebookUrl;
     if (data.instagramUrl !== undefined) updateData.instagramUrl = data.instagramUrl;
     if (data.twitterUrl !== undefined) updateData.twitterUrl = data.twitterUrl;

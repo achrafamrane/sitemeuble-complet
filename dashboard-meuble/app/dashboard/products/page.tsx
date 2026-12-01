@@ -456,31 +456,31 @@ export default function ProductsPage() {
     <TooltipProvider>
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-balance">Produits</h1>
-          <p className="text-muted-foreground mt-1">Gérez votre catalogue de produits</p>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-balance">Produits</h1>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">Gérez votre catalogue de produits</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleRefresh} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            Actualiser
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading} className="flex-1 sm:flex-initial h-9">
+            <RefreshCw className={`h-4 w-4 sm:mr-2 ${loading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Actualiser</span>
           </Button>
-          <Button variant="outline" onClick={exportToCSV}>
-            <Download className="h-4 w-4 mr-2" />
-            Exporter CSV
+          <Button variant="outline" size="sm" onClick={exportToCSV} className="flex-1 sm:flex-initial h-9">
+            <Download className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Exporter </span>CSV
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => handleOpenDialog()} disabled={loading}>
-                <Plus className="h-4 w-4 mr-2" />
-                Ajouter un produit
+              <Button size="sm" onClick={() => handleOpenDialog()} disabled={loading} className="w-full sm:w-auto h-9 bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-semibold shadow-sm">
+                <Plus className="h-4 w-4 mr-1.5" />
+                <span>Ajouter un produit</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{editingProduct ? "Modifier le produit" : "Ajouter un produit"}</DialogTitle>
-                <DialogDescription>
+            <DialogContent className="w-[95vw] sm:max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+              <DialogHeader className="pb-1">
+                <DialogTitle className="text-lg sm:text-xl font-bold">{editingProduct ? "Modifier le produit" : "Ajouter un produit"}</DialogTitle>
+                <DialogDescription className="text-xs sm:text-sm">
                   {editingProduct
                     ? "Modifiez les informations du produit"
                     : "Ajoutez un nouveau produit à votre catalogue"}
@@ -488,146 +488,146 @@ export default function ProductsPage() {
               </DialogHeader>
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="details">Détails du produit</TabsTrigger>
-                  <TabsTrigger value="images" disabled={!createdProductId && !editingProduct}>
+                <TabsList className="grid w-full grid-cols-2 h-9 sm:h-10">
+                  <TabsTrigger value="details" className="text-xs sm:text-sm px-3">Détails</TabsTrigger>
+                  <TabsTrigger value="images" disabled={!createdProductId && !editingProduct} className="text-xs sm:text-sm px-3">
                     Images {uploadedImages.length > 0 && `(${uploadedImages.length})`}
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="details" className="space-y-4 mt-4">
+                <TabsContent value="details" className="space-y-4 mt-3">
                   <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Nom du produit *</Label>
-                        <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
+                    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="name" className="text-xs sm:text-sm font-medium">Nom du produit *</Label>
+                        <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="h-9 text-xs sm:text-sm" />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="category">Catégorie *</Label>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="category" className="text-xs sm:text-sm font-medium">Catégorie *</Label>
                         <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
-                          <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
-                          <SelectContent>{(categories || []).map((cat) => (<SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>))}</SelectContent>
+                          <SelectTrigger className="h-9 text-xs sm:text-sm"><SelectValue placeholder="Sélectionner" /></SelectTrigger>
+                          <SelectContent>{(categories || []).map((cat) => (<SelectItem key={cat.id} value={cat.slug} className="text-xs sm:text-sm">{cat.name}</SelectItem>))}</SelectContent>
                         </Select>
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="description">Description *</Label>
-                      <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} required />
+                    <div className="space-y-1.5">
+                      <Label htmlFor="description" className="text-xs sm:text-sm font-medium">Description *</Label>
+                      <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={2} required className="text-xs sm:text-sm min-h-[60px]" />
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="price">Prix (DA) *</Label>
-                        <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required />
+                    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="price" className="text-xs sm:text-sm font-medium">Prix (DA) *</Label>
+                        <Input id="price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required className="h-9 text-xs sm:text-sm" />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="discountPrice">Prix remise (DA)</Label>
-                        <Input id="discountPrice" type="number" step="0.01" value={formData.discountPrice} onChange={(e) => setFormData({ ...formData, discountPrice: e.target.value })} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="discountPrice" className="text-xs sm:text-sm font-medium">Prix remise (DA)</Label>
+                        <Input id="discountPrice" type="number" step="0.01" value={formData.discountPrice} onChange={(e) => setFormData({ ...formData, discountPrice: e.target.value })} className="h-9 text-xs sm:text-sm" />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="originalPrice">Prix original (DA)</Label>
-                        <Input id="originalPrice" type="number" step="0.01" value={formData.originalPrice} onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value })} />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="dimensions">Dimensions</Label>
-                        <Input id="dimensions" value={formData.dimensions} onChange={(e) => setFormData({ ...formData, dimensions: e.target.value })} placeholder="L x P x H" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="material">Matériau</Label>
-                        <Input id="material" value={formData.material} onChange={(e) => setFormData({ ...formData, material: e.target.value })} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="style">Style</Label>
-                        <Input id="style" value={formData.style} onChange={(e) => setFormData({ ...formData, style: e.target.value })} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="originalPrice" className="text-xs sm:text-sm font-medium">Prix original (DA)</Label>
+                        <Input id="originalPrice" type="number" step="0.01" value={formData.originalPrice} onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value })} className="h-9 text-xs sm:text-sm" />
                       </div>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="doorsDrawers">Portes/Tiroirs</Label>
-                        <Input id="doorsDrawers" value={formData.doorsDrawers} onChange={(e) => setFormData({ ...formData, doorsDrawers: e.target.value })} />
+                    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="dimensions" className="text-xs sm:text-sm font-medium">Dimensions</Label>
+                        <Input id="dimensions" value={formData.dimensions} onChange={(e) => setFormData({ ...formData, dimensions: e.target.value })} placeholder="L x P x H" className="h-9 text-xs sm:text-sm" />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="wardrobeType">Type d'armoire</Label>
-                        <Input id="wardrobeType" value={formData.wardrobeType} onChange={(e) => setFormData({ ...formData, wardrobeType: e.target.value })} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="material" className="text-xs sm:text-sm font-medium">Matériau</Label>
+                        <Input id="material" value={formData.material} onChange={(e) => setFormData({ ...formData, material: e.target.value })} className="h-9 text-xs sm:text-sm" />
                       </div>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="storage">Rangement</Label>
-                        <Input id="storage" value={formData.storage} onChange={(e) => setFormData({ ...formData, storage: e.target.value })} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="idealUse">Usage idéal</Label>
-                        <Input id="idealUse" value={formData.idealUse} onChange={(e) => setFormData({ ...formData, idealUse: e.target.value })} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="style" className="text-xs sm:text-sm font-medium">Style</Label>
+                        <Input id="style" value={formData.style} onChange={(e) => setFormData({ ...formData, style: e.target.value })} className="h-9 text-xs sm:text-sm" />
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="additionalOptions">Options supplémentaires</Label>
-                      <Input id="additionalOptions" value={formData.additionalOptions} onChange={(e) => setFormData({ ...formData, additionalOptions: e.target.value })} />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="specifications">Spécifications</Label>
-                      <Textarea id="specifications" value={formData.specifications} onChange={(e) => setFormData({ ...formData, specifications: e.target.value })} rows={2} />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="features">Caractéristiques (une par ligne)</Label>
-                      <Textarea id="features" value={formData.features} onChange={(e) => setFormData({ ...formData, features: e.target.value })} rows={3} placeholder="Caractéristique 1&#10;Caractéristique 2&#10;Caractéristique 3" />
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="rating">Note (0-5)</Label>
-                        <Input id="rating" type="number" step="0.1" min="0" max="5" value={formData.rating} onChange={(e) => setFormData({ ...formData, rating: e.target.value })} />
+                    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="doorsDrawers" className="text-xs sm:text-sm font-medium">Portes/Tiroirs</Label>
+                        <Input id="doorsDrawers" value={formData.doorsDrawers} onChange={(e) => setFormData({ ...formData, doorsDrawers: e.target.value })} className="h-9 text-xs sm:text-sm" />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="reviewCount">Nombre d'avis</Label>
-                        <Input id="reviewCount" type="number" min="0" value={formData.reviewCount} onChange={(e) => setFormData({ ...formData, reviewCount: e.target.value })} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="wardrobeType" className="text-xs sm:text-sm font-medium">Type d'armoire</Label>
+                        <Input id="wardrobeType" value={formData.wardrobeType} onChange={(e) => setFormData({ ...formData, wardrobeType: e.target.value })} className="h-9 text-xs sm:text-sm" />
                       </div>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="conditionPaiement">Condition de paiement *</Label>
+                    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="storage" className="text-xs sm:text-sm font-medium">Rangement</Label>
+                        <Input id="storage" value={formData.storage} onChange={(e) => setFormData({ ...formData, storage: e.target.value })} className="h-9 text-xs sm:text-sm" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="idealUse" className="text-xs sm:text-sm font-medium">Usage idéal</Label>
+                        <Input id="idealUse" value={formData.idealUse} onChange={(e) => setFormData({ ...formData, idealUse: e.target.value })} className="h-9 text-xs sm:text-sm" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="additionalOptions" className="text-xs sm:text-sm font-medium">Options supplémentaires</Label>
+                      <Input id="additionalOptions" value={formData.additionalOptions} onChange={(e) => setFormData({ ...formData, additionalOptions: e.target.value })} className="h-9 text-xs sm:text-sm" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="specifications" className="text-xs sm:text-sm font-medium">Spécifications</Label>
+                      <Textarea id="specifications" value={formData.specifications} onChange={(e) => setFormData({ ...formData, specifications: e.target.value })} rows={2} className="text-xs sm:text-sm min-h-[50px]" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="features" className="text-xs sm:text-sm font-medium">Caractéristiques (une par ligne)</Label>
+                      <Textarea id="features" value={formData.features} onChange={(e) => setFormData({ ...formData, features: e.target.value })} rows={2} placeholder="Caractéristique 1&#10;Caractéristique 2" className="text-xs sm:text-sm min-h-[50px]" />
+                    </div>
+
+                    <div className="grid gap-3 sm:gap-4 grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="rating" className="text-xs sm:text-sm font-medium">Note (0-5)</Label>
+                        <Input id="rating" type="number" step="0.1" min="0" max="5" value={formData.rating} onChange={(e) => setFormData({ ...formData, rating: e.target.value })} className="h-9 text-xs sm:text-sm" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="reviewCount" className="text-xs sm:text-sm font-medium">Nombre d'avis</Label>
+                        <Input id="reviewCount" type="number" min="0" value={formData.reviewCount} onChange={(e) => setFormData({ ...formData, reviewCount: e.target.value })} className="h-9 text-xs sm:text-sm" />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="conditionPaiement" className="text-xs sm:text-sm font-medium">Condition de paiement *</Label>
                         <Select value={formData.conditionPaiement} onValueChange={(value) => setFormData({ ...formData, conditionPaiement: value })}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="h-9 text-xs sm:text-sm"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="APRES_LIVRAISON">Paiement après livraison</SelectItem>
-                            <SelectItem value="SUR_COMMANDE">Paiement sur commande</SelectItem>
-                            <SelectItem value="AVANT_LIVRAISON">Paiement avant livraison</SelectItem>
+                            <SelectItem value="APRES_LIVRAISON" className="text-xs sm:text-sm">Paiement après livraison</SelectItem>
+                            <SelectItem value="SUR_COMMANDE" className="text-xs sm:text-sm">Paiement sur commande</SelectItem>
+                            <SelectItem value="AVANT_LIVRAISON" className="text-xs sm:text-sm">Paiement avant livraison</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="deliveryCompany">Entreprise de livraison</Label>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="deliveryCompany" className="text-xs sm:text-sm font-medium">Entreprise de livraison</Label>
                         <Select value={formData.deliveryCompanyId} onValueChange={(value) => setFormData({ ...formData, deliveryCompanyId: value })}>
-                          <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
+                          <SelectTrigger className="h-9 text-xs sm:text-sm"><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="none">Aucune</SelectItem>
-                            {(deliveryCompanies || []).map((company) => (<SelectItem key={company.id} value={company.id!.toString()}>{company.name}</SelectItem>))}
+                            <SelectItem value="none" className="text-xs sm:text-sm">Aucune</SelectItem>
+                            {(deliveryCompanies || []).map((company) => (<SelectItem key={company.id} value={company.id!.toString()} className="text-xs sm:text-sm">{company.name}</SelectItem>))}
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-2.5 grid-cols-2 pt-1">
                       <div className="flex items-center space-x-2">
                         <input
                           type="checkbox"
                           id="inStock"
                           checked={formData.inStock}
                           onChange={(e) => setFormData({ ...formData, inStock: e.target.checked })}
-                          className="h-4 w-4"
+                          className="h-3.5 w-3.5"
                         />
-                        <Label htmlFor="inStock">En stock</Label>
+                        <Label htmlFor="inStock" className="text-xs cursor-pointer">En stock</Label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <input
@@ -635,18 +635,18 @@ export default function ProductsPage() {
                           id="featured"
                           checked={formData.featured}
                           onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                          className="h-4 w-4"
+                          className="h-3.5 w-3.5"
                         />
-                        <Label htmlFor="featured">Produit en vedette</Label>
+                        <Label htmlFor="featured" className="text-xs cursor-pointer">Produit en vedette</Label>
                       </div>
                     </div>
 
-                    <DialogFooter>
-                      <Button type="button" variant="outline" onClick={() => { if (createdProductId) { handleSaveAndClose() } else { setIsDialogOpen(false) } }}>
+                    <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+                      <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto h-8 text-xs" onClick={() => { if (createdProductId) { handleSaveAndClose() } else { setIsDialogOpen(false) } }}>
                         {createdProductId ? "Terminer" : "Annuler"}
                       </Button>
-                      <Button type="submit" disabled={loading}>
-                        {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                      <Button type="submit" disabled={loading} size="sm" className="w-full sm:w-auto h-8 text-xs bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-semibold">
+                        {loading && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
                         {editingProduct ? "Mettre à jour" : "Créer et continuer"}
                       </Button>
                     </DialogFooter>
@@ -702,52 +702,52 @@ export default function ProductsPage() {
 
       {/* Stats Cards */}
       {!loading && products.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="overflow-hidden border-blue-100 hover:border-blue-300 transition-all hover:shadow-lg group">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <Card className="overflow-hidden border-blue-100 dark:border-blue-900/50 hover:border-blue-300 transition-all hover:shadow-md group">
             <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
-            <CardContent className="pt-4 pb-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Total Produits</p>
-                  <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Total Produits</p>
+                  <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                     {statistics.total}
                   </h3>
                 </div>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-sm group-hover:scale-105 transition-all">
                   <Package className="h-4 w-4 text-white" />
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="overflow-hidden border-green-100 hover:border-green-300 transition-all hover:shadow-lg group">
+          <Card className="overflow-hidden border-green-100 dark:border-green-900/50 hover:border-green-300 transition-all hover:shadow-md group">
             <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-600" />
-            <CardContent className="pt-4 pb-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Produits Actifs</p>
-                  <h3 className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                  <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Produits Actifs</p>
+                  <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
                     {statistics.active}
                   </h3>
                 </div>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 shadow-sm group-hover:scale-105 transition-all">
                   <CheckCircle2 className="h-4 w-4 text-white" />
                 </div>
               </div>
             </CardContent>
           </Card>
           
-          <Card className="overflow-hidden border-orange-100 hover:border-orange-300 transition-all hover:shadow-lg group">
+          <Card className="overflow-hidden border-orange-100 dark:border-orange-900/50 hover:border-orange-300 transition-all hover:shadow-md group">
             <div className="h-1 bg-gradient-to-r from-orange-500 to-red-600" />
-            <CardContent className="pt-4 pb-4">
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider">Rupture de Stock</p>
-                  <h3 className="text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
+                  <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">Rupture de Stock</p>
+                  <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
                     {statistics.outOfStock}
                   </h3>
                 </div>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-md group-hover:shadow-lg group-hover:scale-110 transition-all">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 shadow-sm group-hover:scale-105 transition-all">
                   <AlertTriangle className="h-4 w-4 text-white" />
                 </div>
               </div>
@@ -758,27 +758,28 @@ export default function ProductsPage() {
 
       {/* Products Table */}
       <Card className="border-none shadow-xl bg-gradient-to-br from-background via-background to-primary/5">
-        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm">
-          <div className="flex items-center justify-between">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b border-primary/10 backdrop-blur-sm p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              <CardTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
                 Liste des produits
               </CardTitle>
-              <CardDescription className="mt-1 text-xs text-muted-foreground/70">
-                Vue en tableau
+              <CardDescription className="mt-0.5 text-xs text-muted-foreground/70">
+                {viewMode === 'card' ? 'Vue en cartes' : 'Vue en tableau (adaptative mobile)'}
               </CardDescription>
-              </div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/20">
-                <span className="font-bold text-primary text-lg">{totalElements}</span>
-                <span className="text-sm text-muted-foreground">produits</span>
+            </div>
+            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-primary/5 rounded-full border border-primary/20 text-xs sm:text-sm">
+                <span className="font-bold text-primary text-base sm:text-lg">{totalElements}</span>
+                <span className="text-muted-foreground">produits</span>
               </div>
               <div className="flex gap-1">
                 <Button 
                   variant={viewMode === 'card' ? "default" : "outline"}
                   size="sm"
                   onClick={() => setViewMode('card')}
-                  className="h-8"
+                  className="h-8 w-8 p-0"
+                  title="Vue grille de cartes"
                 >
                   <Package className="h-4 w-4" />
                 </Button>
@@ -786,7 +787,8 @@ export default function ProductsPage() {
                   variant={viewMode === 'table' ? "default" : "outline"}
                   size="sm"
                   onClick={() => setViewMode('table')}
-                  className="h-8"
+                  className="h-8 w-8 p-0"
+                  title="Vue tableau"
                 >
                   <Table className="h-4 w-4" />
                 </Button>
@@ -812,11 +814,12 @@ export default function ProductsPage() {
               </div>
             </div>
           ) : (
-            // Table view
-            <div className="p-6">
+            // Table / Card view
+            <div className="p-3.5 sm:p-6">
               <ProductDataTable
                 products={filteredProducts}
                 loading={loading}
+                viewMode={viewMode}
                 onView={handleOpenDialog}
                 onEdit={handleOpenDialog}
                 onDelete={(id) => {
@@ -827,27 +830,25 @@ export default function ProductsPage() {
               />
               
               {/* Pagination Controls */}
-              <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm px-6 py-5">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-sm">
+              <div className="border-t border-primary/10 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:from-slate-900 dark:via-blue-950/30 dark:to-indigo-950/20 backdrop-blur-sm p-3.5 sm:px-6 sm:py-5 mt-4 sm:mt-6 rounded-lg">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs sm:text-sm">
                     <span className="text-muted-foreground">Affichage</span>
-                    <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-80/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
-                      <span className="font-bold text-yellow-700 dark:text-yellow-300">
-                        {currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
-                      </span>
+                    <div className="px-2.5 py-0.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-80/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm font-bold text-yellow-700 dark:text-yellow-300">
+                      {totalElements === 0 ? 0 : currentPage * pageSize + 1} - {Math.min((currentPage + 1) * pageSize, totalElements)}
                     </div>
                     <span className="text-muted-foreground">sur</span>
-                    <div className="px-3 py-1.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm">
-                      <span className="font-bold text-yellow-700 dark:text-yellow-300">{totalElements}</span>
+                    <div className="px-2.5 py-0.5 bg-gradient-to-r from-yellow-100 to-yellow-50 dark:from-yellow-900/50 dark:to-yellow-800/50 rounded-full border border-yellow-200 dark:border-yellow-800 shadow-sm font-bold text-yellow-700 dark:text-yellow-300">
+                      {totalElements}
                     </div>
                     <span className="text-muted-foreground">produits</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-3 py-1.5 border border-slate-200 dark:border-slate-700 shadow-sm">
-                      <span className="text-sm text-muted-foreground whitespace-nowrap">Par page:</span>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 w-full sm:w-auto">
+                    <div className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2.5 py-1 border border-slate-200 dark:border-slate-700 shadow-sm text-xs">
+                      <span className="text-muted-foreground whitespace-nowrap">Par page:</span>
                       <Select value={size.toString()} onValueChange={(value) => handlePageSizeChange(Number(value))}>
-                        <SelectTrigger className="w-[75px] h-8 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 hover:from-yellow-100 hover:to-yellow-200 dark:hover:from-yellow-900 dark:hover:to-yellow-800 transition-all shadow-sm hover:shadow-md font-medium text-yellow-700 dark:text-yellow-300">
-                          <SelectValue placeholder="Par page" />
+                        <SelectTrigger className="w-[65px] h-7 border-yellow-200 dark:border-yellow-800 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 font-medium text-yellow-700 dark:text-yellow-300 text-xs">
+                          <SelectValue placeholder="10" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="5">5</SelectItem>
@@ -858,28 +859,27 @@ export default function ProductsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1.5 border border-slate-200 dark:border-slate-700 shadow-md">
+                    <div className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/80 rounded-xl px-2 py-1 border border-slate-200 dark:border-slate-700 shadow-md">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handlePageChange(currentPage - 1)}
                         disabled={currentPage === 0 || loading}
-                        className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                        className="h-8 px-3 sm:px-4 text-xs font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:opacity-50 transition-all shadow-sm"
                       >
                         Précédent
                       </Button>
-                      <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border-2 border-yellow-300 dark:border-yellow-700 shadow-sm">
-                        <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Page</span>
-                        <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300 min-w-[24px] text-center">{currentPage + 1}</span>
-                        <span className="text-sm font-medium text-slate-400 dark:text-slate-500">/</span>
-                        <span className="text-lg font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
+                      <div className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-br from-yellow-100 via-yellow-50 to-white dark:from-yellow-900/60 dark:via-yellow-800/40 dark:to-yellow-900/60 rounded-lg border border-yellow-300 dark:border-yellow-700 text-xs shadow-sm">
+                        <span className="font-bold text-yellow-700 dark:text-yellow-300">{currentPage + 1}</span>
+                        <span className="text-slate-400">/</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">{totalPages || 1}</span>
                       </div>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handlePageChange(currentPage + 1)}
                         disabled={currentPage >= totalPages - 1 || loading}
-                        className="h-9 px-5 font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-700 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                        className="h-8 px-3 sm:px-4 text-xs font-semibold bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-500 hover:to-yellow-400 text-slate-900 border-0 disabled:opacity-50 transition-all shadow-sm"
                       >
                         Suivant
                       </Button>
@@ -894,21 +894,21 @@ export default function ProductsPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+        <AlertDialogContent className="w-[95vw] sm:max-w-[450px] bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg text-red-600 dark:text-red-400">
               <AlertCircle className="h-5 w-5" />
               Confirmer la suppression
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+            <AlertDialogDescription className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
               Cette action est irréversible. Le produit sera définitivement supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+            <AlertDialogCancel className="w-full sm:w-auto border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

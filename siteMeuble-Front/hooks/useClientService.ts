@@ -4,7 +4,10 @@ import { API_CONFIG } from '@/lib/config';
 export interface ClientServiceData {
   id: number;
   companyName: string;
+  companyNameAr?: string;
   subtitle?: string;
+  subtitleAr?: string;
+  showAddToCart?: boolean;
   address: string;
   phone: string;
   email: string;
@@ -14,6 +17,7 @@ export interface ClientServiceData {
   logoAltText?: string;
   experienceYears?: number;
   experienceDescription?: string;
+  experienceDescriptionAr?: string;
   facebookUrl?: string;
   instagramUrl?: string;
   twitterUrl?: string;

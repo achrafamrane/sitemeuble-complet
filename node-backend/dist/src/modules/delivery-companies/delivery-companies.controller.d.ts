@@ -1,0 +1,257 @@
+import { DeliveryCompaniesService } from './delivery-companies.service';
+export declare class DeliveryCompaniesController {
+    private readonly deliveryCompaniesService;
+    constructor(deliveryCompaniesService: DeliveryCompaniesService);
+    getAll(): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    getActive(): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    getInactive(): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    search(query: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    searchActive(query: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    getTimeRange(minDays?: string, maxDays?: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    getActiveTimeRange(minDays?: string, maxDays?: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    getFreeDelivery(): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    getActiveFreeDelivery(): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }[]>;
+    existsByName(name: string): Promise<boolean>;
+    existsByCode(code: string): Promise<boolean>;
+    getCount(): Promise<{
+        count: number;
+    }>;
+    getActiveCount(): Promise<{
+        activeCount: number;
+    }>;
+    getInactiveCount(): Promise<{
+        inactiveCount: number;
+    }>;
+    testDeliveryCompanies(): Promise<{
+        success: boolean;
+        count: number;
+        companiesCount: number;
+        message: string;
+        firstCompany: {
+            id: bigint;
+            active: boolean;
+            name: string;
+            website: string | null;
+            description: string | null;
+            code: string | null;
+            contactEmail: string | null;
+            contactPhone: string | null;
+            deliveryCost: number | null;
+            deliveryTimeDays: number | null;
+            freeDeliveryThreshold: number | null;
+        };
+    }>;
+    getByName(name: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    getByCode(code: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    getById(id: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    create(data: any): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    toggleStatus(id: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    activate(id: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    deactivate(id: string): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    update(id: string, data: any): Promise<{
+        id: bigint;
+        active: boolean;
+        name: string;
+        website: string | null;
+        description: string | null;
+        code: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        deliveryCost: number | null;
+        deliveryTimeDays: number | null;
+        freeDeliveryThreshold: number | null;
+    }>;
+    delete(id: string): Promise<void>;
+}

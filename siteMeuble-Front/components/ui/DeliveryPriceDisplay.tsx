@@ -31,7 +31,7 @@ export default function DeliveryPriceDisplay({
 
   if (loading) {
     return (
-      <div className={`flex items-center space-x-2 ${isRTL ? 'flex-row-reverse' : ''} ${className}`}>
+      <div className={`flex items-center gap-2 ${className}`}>
         <LoadingSpinner size="sm" />
         <span className="text-sm text-gray-600">
           {t("delivery.calculating") as string}
@@ -42,8 +42,8 @@ export default function DeliveryPriceDisplay({
 
   if (error) {
     return (
-      <div className={`flex items-center space-x-2 text-red-600 ${isRTL ? 'flex-row-reverse' : ''} ${className}`}>
-        <AlertCircle className="w-4 h-4" />
+      <div className={`flex items-center gap-2 text-red-600 ${className}`}>
+        <AlertCircle className="w-4 h-4 shrink-0" />
         <span className="text-sm">
           {t("delivery.error") as string}: {error}
         </span>
@@ -53,8 +53,8 @@ export default function DeliveryPriceDisplay({
 
   if (deliveryCost === 0) {
     return (
-      <div className={`flex items-center space-x-2 text-green-600 ${isRTL ? 'flex-row-reverse' : ''} ${className}`}>
-        <Truck className="w-4 h-4" />
+      <div className={`flex items-center gap-2 text-green-600 ${className}`}>
+        <Truck className="w-4 h-4 shrink-0" />
         <span className="text-sm font-medium">
           {t("delivery.freeShipping") as string}
         </span>
@@ -64,21 +64,21 @@ export default function DeliveryPriceDisplay({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <div className={`flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
-        <div className={`flex items-center space-x-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
-          <Truck className="w-4 h-4 text-blue-600" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Truck className="w-4 h-4 text-blue-600 shrink-0" />
           <span className="text-sm font-medium text-gray-700">
             {t("delivery.shippingCost") as string}
           </span>
         </div>
         <span className="text-sm font-bold text-gray-900">
-          {deliveryCost.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} DA
+          {deliveryCost.toLocaleString(isRTL ? "ar-DZ" : "fr-FR")} {t("common.currency")}
         </span>
       </div>
 
       {showDetails && (wilayaName || wilayaCode) && (
-        <div className={`flex items-center space-x-2 text-gray-600 ${isRTL ? 'flex-row-reverse' : ''}`}>
-          <MapPin className="w-3 h-3" />
+        <div className="flex items-center gap-2 text-gray-600">
+          <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
           <span className="text-xs">
             {wilayaName && wilayaCode ? `${wilayaCode} - ${wilayaName}` : wilayaName || wilayaCode}
           </span>
@@ -86,8 +86,8 @@ export default function DeliveryPriceDisplay({
       )}
 
       {showDetails && (estimationMinDays && estimationMaxDays) && (
-        <div className={`flex items-center space-x-2 text-gray-500 ${isRTL ? 'flex-row-reverse' : ''}`}>
-          <Clock className="w-3 h-3" />
+        <div className="flex items-center gap-2 text-gray-500">
+          <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
           <span className="text-xs">
             {t("delivery.estimatedDelivery") as string}: {estimationMinDays}-{estimationMaxDays} {
               estimationMaxDays === 1 ? (t("delivery.day") as string) : (t("delivery.days") as string)

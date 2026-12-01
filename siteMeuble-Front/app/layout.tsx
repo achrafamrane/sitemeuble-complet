@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 import { Roboto } from "next/font/google"
 import "./globals.css"
 import { Providers } from "./providers"
@@ -102,17 +103,21 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const cookieStore = cookies()
+  const lang = cookieStore.get("i18nextLng")?.value || "ar"
+  const isRTL = lang === "ar"
+
   return (
-    <html lang="fr" dir="ltr" className={roboto.variable}>
+    <html lang={lang} dir={isRTL ? "rtl" : "ltr"} className={roboto.variable}>
       <head>
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#EAB308" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body className={`${roboto.className} font-roboto`}>
+      <body className={`${roboto.className} font-roboto ${isRTL ? "rtl" : "ltr"}`} dir={isRTL ? "rtl" : "ltr"}>
         <PixelProvider />
-        <Providers>
+        <Providers initialLanguage={lang}>
           <div className="min-h-screen flex flex-col bg-white">
             <Header />
             <main className="flex-1">{children}</main>

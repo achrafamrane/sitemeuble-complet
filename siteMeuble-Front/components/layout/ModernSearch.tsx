@@ -245,31 +245,38 @@ export default function ModernSearch({ isMobile = false, onClose }: ModernSearch
 
   return (
     <div ref={containerRef} className={cn("relative w-full", isMobile ? "max-w-full" : "max-w-md")}>
-      <div className="relative">
-        <Search
+      <div className="relative flex items-center">
+        <div
           className={cn(
-            "absolute top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none",
-            isRTL ? "right-3" : "left-3"
+            "absolute inset-y-0 flex items-center pointer-events-none text-gray-400 transition-colors z-10",
+            isRTL ? "right-3.5" : "left-3.5"
           )}
-        />
+        >
+          <Search className="w-4 h-4 no-rtl-flip" />
+        </div>
         <Input
           ref={inputRef}
-          type="search"
+          type="text"
           placeholder={t("products.searchPlaceholder") || "Rechercher des produits..."}
           value={searchTerm}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onFocus={() => setIsOpen(true)}
           className={cn(
-            "w-full border-gray-200 bg-gray-50/50 focus:bg-white focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 rounded-xl transition-all duration-300",
-            isRTL ? "pr-10 pl-10" : "pl-10 pr-10",
+            "w-full h-10 border-gray-200 bg-gray-50/70 hover:bg-gray-50 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-full transition-all duration-300 text-sm shadow-sm",
+            isRTL ? "pr-10 pl-16 text-right" : "pl-10 pr-16 text-left",
             isMobile && "text-base"
           )}
         />
         {searchTerm && (
-          <div className={cn("absolute top-1/2 transform -translate-y-1/2 flex items-center gap-1", isRTL ? "left-8" : "right-8")}>
+          <div
+            className={cn(
+              "absolute inset-y-0 flex items-center gap-1 z-10",
+              isRTL ? "left-2.5" : "right-2.5"
+            )}
+          >
             {isLoading ? (
-              <Loader2 className="w-4 h-4 text-yellow-600 animate-spin" />
+              <Loader2 className="w-4 h-4 text-amber-600 animate-spin" />
             ) : (
               <>
                 <button
@@ -285,18 +292,18 @@ export default function ModernSearch({ isMobile = false, onClose }: ModernSearch
                       router.replace(newParams ? `/produits?${newParams}` : "/produits")
                     }
                   }}
-                  className="p-1 hover:bg-gray-200 rounded-full transition-colors"
+                  className="p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded-full transition-colors"
                   aria-label={t("common.clear") || "Clear"}
                 >
-                  <X className="w-3 h-3 text-gray-500" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSearch()}
-                  className="p-1 hover:bg-yellow-100 rounded-full transition-colors"
+                  className="p-1 hover:bg-amber-100 text-amber-600 rounded-full transition-colors"
                   aria-label={t("common.search") || "Search"}
                 >
-                  <Search className="w-4 h-4 text-yellow-600" />
+                  <Search className="w-4 h-4 no-rtl-flip" />
                 </button>
               </>
             )}
@@ -330,7 +337,8 @@ export default function ModernSearch({ isMobile = false, onClose }: ModernSearch
                       type="button"
                       onClick={() => handleSearch(product.name)}
                       className={cn(
-                        "w-full px-3 py-2.5 rounded-lg text-left hover:bg-yellow-50 transition-colors flex items-center gap-3 group",
+                        "w-full px-3 py-2.5 rounded-lg hover:bg-yellow-50 transition-colors flex items-center gap-3 group",
+                        isRTL ? "text-right" : "text-left",
                         selectedIndex === getItemIndex("suggestions", index) && "bg-yellow-50"
                       )}
                     >
@@ -385,7 +393,8 @@ export default function ModernSearch({ isMobile = false, onClose }: ModernSearch
                       type="button"
                       onClick={() => handleSearch(item)}
                       className={cn(
-                        "w-full px-3 py-2 rounded-lg text-left hover:bg-yellow-50 transition-colors flex items-center justify-between group",
+                        "w-full px-3 py-2 rounded-lg hover:bg-yellow-50 transition-colors flex items-center justify-between group",
+                        isRTL ? "text-right" : "text-left",
                         selectedIndex === getItemIndex("history", index) && "bg-yellow-50"
                       )}
                     >
@@ -421,7 +430,8 @@ export default function ModernSearch({ isMobile = false, onClose }: ModernSearch
                       type="button"
                       onClick={() => handleSearch(item)}
                       className={cn(
-                        "w-full px-3 py-2 rounded-lg text-left hover:bg-yellow-50 transition-colors",
+                        "w-full px-3 py-2 rounded-lg hover:bg-yellow-50 transition-colors",
+                        isRTL ? "text-right" : "text-left",
                         selectedIndex === getItemIndex("popular", index) && "bg-yellow-50"
                       )}
                     >

@@ -358,12 +358,12 @@ export default function CategoriesPage() {
                 Ajouter une catégorie
               </Button>
             </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-yellow-200 dark:border-yellow-800 shadow-2xl">
-            <DialogHeader className="border-b border-yellow-100 dark:border-yellow-900 pb-4 bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-yellow-950/30 dark:to-amber-950/30 -mx-6 -mt-6 px-6 pt-6 mb-4">
-              <DialogTitle className="text-2xl font-serif bg-gradient-to-r from-yellow-700 via-amber-700 to-yellow-600 dark:from-yellow-400 dark:via-amber-400 dark:to-yellow-300 bg-clip-text text-transparent">
+          <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-yellow-200 dark:border-yellow-800 shadow-2xl p-4 sm:p-6">
+            <DialogHeader className="border-b border-yellow-100 dark:border-yellow-900 pb-3 sm:pb-4 bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-yellow-950/30 dark:to-amber-950/30 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-4 sm:pt-6 mb-3 sm:mb-4 pr-10 sm:pr-12">
+              <DialogTitle className="text-xl sm:text-2xl font-serif bg-gradient-to-r from-yellow-700 via-amber-700 to-yellow-600 dark:from-yellow-400 dark:via-amber-400 dark:to-yellow-300 bg-clip-text text-transparent">
                 {editingCategory ? "Modifier la catégorie" : "Ajouter une catégorie"}
               </DialogTitle>
-              <DialogDescription className="text-base">
+              <DialogDescription className="text-xs sm:text-sm">
                 {editingCategory ? "Modifiez les informations de la catégorie" : "Ajoutez une nouvelle catégorie"}
               </DialogDescription>
             </DialogHeader>
@@ -768,21 +768,21 @@ export default function CategoriesPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+        <AlertDialogContent className="w-[95vw] sm:max-w-[450px] bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg text-red-600 dark:text-red-400">
               <AlertCircle className="h-5 w-5" />
               Confirmer la suppression
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+            <AlertDialogDescription className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
               Cette action est irréversible. La catégorie sera définitivement supprimée.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+            <AlertDialogCancel className="w-full sm:w-auto border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>

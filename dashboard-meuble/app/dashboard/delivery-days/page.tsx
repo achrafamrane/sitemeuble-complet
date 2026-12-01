@@ -80,25 +80,25 @@ export default function DeliveryDaysPage() {
       <div className="grid gap-4">
         {deliveryDays.map((day) => (
           <Card key={day.id}>
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4 flex-1">
-                  <Calendar className="h-5 w-5 text-muted-foreground" />
+            <CardContent className="pt-4 sm:pt-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1">
+                  <Calendar className="h-5 w-5 text-muted-foreground mt-0.5 sm:mt-0 flex-shrink-0" />
                   <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-lg font-semibold">{day.weekday}</h3>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <h3 className="text-base sm:text-lg font-semibold">{day.weekday}</h3>
                       {day.active ? (
-                        <Badge className="bg-green-600">Actif</Badge>
+                        <Badge className="bg-green-600 text-xs">Actif</Badge>
                       ) : (
-                        <Badge variant="secondary">Inactif</Badge>
+                        <Badge variant="secondary" className="text-xs">Inactif</Badge>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground mt-1">{day.note}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground mt-1">{day.note}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/50">
                   <Button variant="outline" size="sm" onClick={() => handleOpenDialog(day.id, day.note)}>
-                    <Pencil className="h-4 w-4 mr-2" />
+                    <Pencil className="h-4 w-4 mr-1.5 sm:mr-2" />
                     Modifier
                   </Button>
                   <Switch checked={day.active} onCheckedChange={() => handleToggle(day.id)} />
@@ -111,10 +111,10 @@ export default function DeliveryDaysPage() {
 
       {/* Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] sm:max-w-lg p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Modifier la note</DialogTitle>
-            <DialogDescription>Modifiez la note pour ce jour de livraison</DialogDescription>
+            <DialogTitle className="text-lg sm:text-xl font-bold">Modifier la note</DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">Modifiez la note pour ce jour de livraison</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -127,11 +127,11 @@ export default function DeliveryDaysPage() {
               />
             </div>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+            <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setIsDialogOpen(false)}>
                 Annuler
               </Button>
-              <Button type="submit">Mettre à jour</Button>
+              <Button type="submit" className="w-full sm:w-auto">Mettre à jour</Button>
             </DialogFooter>
           </form>
         </DialogContent>

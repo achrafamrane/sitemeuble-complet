@@ -1,4 +1,4 @@
-import { PIXEL_CONFIG } from "./config"
+import { API_CONFIG } from "./config"
 
 declare global {
   interface Window {
@@ -10,10 +10,7 @@ declare global {
       identify: (params?: Record<string, any>) => void
       [key: string]: any
     }
-    __DYNAMIC_PIXELS__?: {
-      facebookPixelIds?: string[]
-      tiktokPixelIds?: string[]
-    }
+    __AMRANE_PIXEL_INITIALIZED__?: boolean
   }
 }
 
@@ -37,116 +34,221 @@ export interface AdClickData {
 const DEFAULT_CURRENCY = "DZD"
 const isBrowser = (): boolean => typeof window !== "undefined"
 
-const AD_PIXELS_STORAGE_KEY = "_amrane_ad_pixels_"
-const AD_CLICKS_STORAGE_KEY = "_amrane_ad_clicks_"
+// Cookie & Storage Keys
+const COOKIE_PIXEL_KEY = "_amrane_meta_pixel_"
+const COOKIE_FBCLID_KEY = "_amrane_fbclid_"
+const COOKIE_FBC_KEY = "_amrane_fbc_"
+const LOCAL_STORAGE_PIXEL_KEY = "_amrane_meta_pixel_"
+const LOCAL_STORAGE_FBCLID_KEY = "_amrane_fbclid_"
+const LOCAL_STORAGE_FBC_KEY = "_amrane_fbc_"
 
-// Sets of active pixel IDs at runtime (supports ANY number of ads / pixels concurrently)
-const activeFacebookPixelIds = new Set<string>()
+let activePixelId: string | null = null
 const activeTikTokPixelIds = new Set<string>()
 
-// In-memory click tracking cache
-let cachedAdClicks: AdClickData = {}
+const logDebug = (_event: string, _data?: any) => {}
 
-// Queues for events triggered before pixels are dynamically initialized
-type QueuedEvent = {
-  type: string
-  payload?: any
-}
-const metaEventQueue: QueuedEvent[] = []
-const tiktokEventQueue: QueuedEvent[] = []
-
-const logDebug = (platform: "Meta" | "TikTok", event: string, data?: any) => {
-  if (process.env.NODE_ENV === "development") {
-    console.log(`🎯 [${platform} Pixel] ${event}`, data ?? "")
+/**
+ * Generate a standard UUID v4 for deduplication of non-purchase events
+ */
+export const generateEventId = (): string => {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
   }
+  return "evt_" + Math.random().toString(36).substring(2, 15) + "_" + Date.now().toString(36)
 }
 
 /**
- * Retrieve stored ad pixel IDs from sessionStorage
+ * Set a first-party cookie (90 days, SameSite=Lax, Secure if https)
  */
-export const getStoredAdPixels = (): { facebookPixelIds: string[]; tiktokPixelIds: string[] } => {
-  if (!isBrowser()) return { facebookPixelIds: [], tiktokPixelIds: [] }
-
-  try {
-    const raw = sessionStorage.getItem(AD_PIXELS_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      return {
-        facebookPixelIds: Array.isArray(parsed.facebookPixelIds) ? parsed.facebookPixelIds : [],
-        tiktokPixelIds: Array.isArray(parsed.tiktokPixelIds) ? parsed.tiktokPixelIds : [],
-      }
-    }
-  } catch (err) {
-    // Ignore storage parse error
-  }
-
-  return { facebookPixelIds: [], tiktokPixelIds: [] }
-}
-
-/**
- * Save ad pixel IDs to sessionStorage to persist across product pages, cart, and checkout
- */
-const saveStoredAdPixels = () => {
+export const setFirstPartyCookie = (name: string, value: string, days = 90) => {
   if (!isBrowser()) return
+  const maxAge = days * 24 * 60 * 60
+  const isSecure = window.location.protocol === "https:"
+  document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax${
+    isSecure ? "; Secure" : ""
+  }`
+}
+
+/**
+ * Read a first-party cookie by name
+ */
+export const getFirstPartyCookie = (name: string): string | null => {
+  if (!isBrowser()) return null
+  const match = document.cookie.match(new RegExp("(^|;\\s*)" + name + "=([^;]+)"))
+  return match ? decodeURIComponent(match[2]) : null
+}
+
+/**
+ * Read the standard Meta _fbp cookie created by fbevents.js
+ */
+export const getFbpCookie = (): string | undefined => {
+  if (!isBrowser()) return undefined
+  const match = document.cookie.match(/(^|;\s*)_fbp=([^;]+)/)
+  return match ? decodeURIComponent(match[2]) : undefined
+}
+
+/**
+ * Build standard Meta fbc string: fb.1.<timestamp_ms>.<fbclid>
+ */
+export const buildFbc = (fbclid: string): string => {
+  return `fb.1.${Date.now()}.${fbclid}`
+}
+
+/**
+ * Get stored fbclid from cookie or localStorage
+ */
+export const getStoredFbclid = (): string | null => {
+  if (!isBrowser()) return null
+  return getFirstPartyCookie(COOKIE_FBCLID_KEY) || localStorage.getItem(LOCAL_STORAGE_FBCLID_KEY) || null
+}
+
+/**
+ * Get or build valid fbc parameter
+ */
+export const getFbcValue = (): string | undefined => {
+  if (!isBrowser()) return undefined
+
+  // 1. Official _fbc cookie if already created by Meta pixel
+  const officialFbc = getFirstPartyCookie("_fbc")
+  if (officialFbc) return officialFbc
+
+  // 2. Custom stored fbc
+  const storedFbc = getFirstPartyCookie(COOKIE_FBC_KEY) || localStorage.getItem(LOCAL_STORAGE_FBC_KEY)
+  if (storedFbc) return storedFbc
+
+  // 3. Construct from stored fbclid if available
+  const fbclid = getStoredFbclid()
+  if (fbclid) {
+    const fbc = buildFbc(fbclid)
+    setFirstPartyCookie(COOKIE_FBC_KEY, fbc, 90)
+    try {
+      localStorage.setItem(LOCAL_STORAGE_FBC_KEY, fbc)
+    } catch {}
+    return fbc
+  }
+
+  return undefined
+}
+
+/**
+ * Retrieve stored pixel ID from cookie (mirrored in localStorage)
+ */
+export const getStoredPixelId = (): string | null => {
+  if (!isBrowser()) return null
+  const fromCookie = getFirstPartyCookie(COOKIE_PIXEL_KEY)
+  if (fromCookie && /^\d{10,25}$/.test(fromCookie.trim())) {
+    return fromCookie.trim()
+  }
   try {
-    sessionStorage.setItem(
-      AD_PIXELS_STORAGE_KEY,
-      JSON.stringify({
-        facebookPixelIds: Array.from(activeFacebookPixelIds),
-        tiktokPixelIds: Array.from(activeTikTokPixelIds),
+    const fromStorage = localStorage.getItem(LOCAL_STORAGE_PIXEL_KEY)
+    if (fromStorage && /^\d{10,25}$/.test(fromStorage.trim())) {
+      return fromStorage.trim()
+    }
+  } catch {}
+  if (activePixelId && /^\d{10,25}$/.test(activePixelId.trim())) {
+    return activePixelId.trim()
+  }
+  return null
+}
+
+let defaultPixelPromise: Promise<string | null> | null = null
+
+/**
+ * Fetch default active pixel ID from GET /api/tracking/config.
+ * Returns ONLY the pixel ID, never the token.
+ */
+export const fetchDefaultPixelId = async (): Promise<string | null> => {
+  if (!isBrowser()) return null
+  if (defaultPixelPromise) return defaultPixelPromise
+
+  defaultPixelPromise = (async () => {
+    try {
+      const res = await fetch(`${API_CONFIG.apiUrl}/tracking/config`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
       })
-    )
-  } catch (err) {
-    // Storage quota or private browsing error
-  }
-}
-
-/**
- * Retrieve stored ad click IDs (fbclid, ttclid)
- */
-export const getStoredAdClicks = (): AdClickData => {
-  if (!isBrowser()) return cachedAdClicks
-
-  try {
-    const raw = sessionStorage.getItem(AD_CLICKS_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      cachedAdClicks = { ...cachedAdClicks, ...parsed }
+      if (!res.ok) return null
+      const data = await res.json()
+      if (data?.pixelId && typeof data.pixelId === "string" && /^\d{10,25}$/.test(data.pixelId.trim())) {
+        return data.pixelId.trim()
+      }
+      return null
+    } catch {
+      return null
     }
-  } catch (err) {
-    // Ignore
-  }
+  })()
 
-  return cachedAdClicks
+  return defaultPixelPromise
 }
 
 /**
- * Save ad click IDs to sessionStorage
+ * Ensure pixel is initialized:
+ * If URL has no pixel and none is stored, fetch default pixel ID from GET /api/tracking/config
+ * and init with it.
  */
-const saveStoredAdClicks = (data: AdClickData) => {
-  if (!isBrowser()) return
-  cachedAdClicks = { ...cachedAdClicks, ...data }
-  try {
-    sessionStorage.setItem(AD_CLICKS_STORAGE_KEY, JSON.stringify(cachedAdClicks))
-  } catch (err) {
-    // Ignore
+export const ensurePixelInitialized = async (): Promise<string | null> => {
+  if (!isBrowser()) return null
+
+  // 1. Check URL parameters
+  const params = new URLSearchParams(window.location.search)
+  const urlPixel = params.get("pixel") || params.get("fb_pixel")
+  if (urlPixel && /^\d{10,25}$/.test(urlPixel.trim())) {
+    const clean = urlPixel.trim()
+    setFirstPartyCookie(COOKIE_PIXEL_KEY, clean, 90)
+    try {
+      localStorage.setItem(LOCAL_STORAGE_PIXEL_KEY, clean)
+    } catch {}
+    initFacebookPixel(clean)
+    return clean
   }
+
+  // 2. Check stored pixel
+  const stored = getStoredPixelId()
+  if (stored) {
+    if (!activePixelId) initFacebookPixel(stored)
+    return stored
+  }
+
+  // 3. Fallback to default pixel from backend
+  const defaultId = await fetchDefaultPixelId()
+  if (defaultId) {
+    initFacebookPixel(defaultId)
+    return defaultId
+  }
+
+  return null
 }
 
 /**
- * Automatically captures ad parameters from URL query strings (e.g. any ad campaign)
- * Supports:
- * - Facebook pixel: fb_pixel, fbpixel, pixel_fb, meta_pixel, fb_pixel_id, pixel
- * - TikTok pixel: tt_pixel, ttpixel, pixel_tt, tiktok_pixel, tt_pixel_id
- * - Click IDs: fbclid (Meta ad click), ttclid (TikTok ad click)
- * - UTM tags: utm_source, utm_campaign, utm_medium, utm_content
+ * Get active pixel IDs and stored click attribution (compatible with useDynamicPixels)
  */
-export const captureAdParameters = (urlOrParams?: string | URLSearchParams): {
-  facebookPixelId?: string
-  tiktokPixelId?: string
+export const getActivePixelIds = (): {
+  facebookPixelIds: string[]
+  tiktokPixelIds: string[]
   clicks: AdClickData
 } => {
-  if (!isBrowser()) return { clicks: {} }
+  const metaPixel = getStoredPixelId()
+  const fbclid = getStoredFbclid()
+  return {
+    facebookPixelIds: metaPixel ? [metaPixel] : [],
+    tiktokPixelIds: Array.from(activeTikTokPixelIds),
+    clicks: { fbclid: fbclid || undefined },
+  }
+}
+
+/**
+ * Automatically captures ad parameters on first load from URL query strings.
+ * ONLY accepts 'pixel' (or 'fb_pixel') and 'fbclid'.
+ * NEVER accepts token or test_event_code from the URL!
+ * If a new pixel ID appears in the URL, it replaces the old one.
+ */
+export const captureAdParameters = (urlOrParams?: string | URLSearchParams): {
+  pixelId?: string
+  fbclid?: string
+  fbc?: string
+  fbp?: string
+} => {
+  if (!isBrowser()) return {}
 
   let params: URLSearchParams
   if (typeof urlOrParams === "string") {
@@ -158,69 +260,59 @@ export const captureAdParameters = (urlOrParams?: string | URLSearchParams): {
     params = new URLSearchParams(window.location.search)
   }
 
-  // Detect Facebook Pixel ID from any ad parameter variation
-  const fbPixel =
-    params.get("fb_pixel") ||
-    params.get("fbpixel") ||
-    params.get("pixel_fb") ||
-    params.get("meta_pixel") ||
-    params.get("fb_pixel_id") ||
-    params.get("pixel")
-
-  // Detect TikTok Pixel ID from any ad parameter variation
-  const ttPixel =
-    params.get("tt_pixel") ||
-    params.get("ttpixel") ||
-    params.get("pixel_tt") ||
-    params.get("tiktok_pixel") ||
-    params.get("tt_pixel_id")
-
-  // Detect Click IDs and UTM tags from incoming ad traffic
-  const fbclid = params.get("fbclid") || undefined
-  const ttclid = params.get("ttclid") || undefined
-  const utmSource = params.get("utm_source") || undefined
-  const utmCampaign = params.get("utm_campaign") || undefined
-  const utmMedium = params.get("utm_medium") || undefined
-  const utmContent = params.get("utm_content") || undefined
-
-  const clickData: AdClickData = {}
-  if (fbclid) clickData.fbclid = fbclid
-  if (ttclid) clickData.ttclid = ttclid
-  if (utmSource) clickData.utmSource = utmSource
-  if (utmCampaign) clickData.utmCampaign = utmCampaign
-  if (utmMedium) clickData.utmMedium = utmMedium
-  if (utmContent) clickData.utmContent = utmContent
-
-  if (Object.keys(clickData).length > 0) {
-    saveStoredAdClicks(clickData)
-    logDebug("Meta", "Ad Click Detected (Attribution)", clickData)
+  // Detect pixel parameter in URL (e.g. ?pixel=123456789012345)
+  const urlPixel = params.get("pixel") || params.get("fb_pixel")
+  if (urlPixel && /^\d{10,25}$/.test(urlPixel.trim())) {
+    const cleanPixel = urlPixel.trim()
+    setFirstPartyCookie(COOKIE_PIXEL_KEY, cleanPixel, 90)
+    try {
+      localStorage.setItem(LOCAL_STORAGE_PIXEL_KEY, cleanPixel)
+    } catch {}
+    initFacebookPixel(cleanPixel)
   }
 
-  if (fbPixel?.trim()) {
-    initFacebookPixel(fbPixel.trim())
+  // Detect fbclid parameter (automatically appended by Meta Ads clicks)
+  const urlFbclid = params.get("fbclid")
+  if (urlFbclid && urlFbclid.trim()) {
+    const cleanFbclid = urlFbclid.trim()
+    setFirstPartyCookie(COOKIE_FBCLID_KEY, cleanFbclid, 90)
+    try {
+      localStorage.setItem(LOCAL_STORAGE_FBCLID_KEY, cleanFbclid)
+    } catch {}
+    const newFbc = buildFbc(cleanFbclid)
+    setFirstPartyCookie(COOKIE_FBC_KEY, newFbc, 90)
+    try {
+      localStorage.setItem(LOCAL_STORAGE_FBC_KEY, newFbc)
+    } catch {}
   }
-  if (ttPixel?.trim()) {
-    initTikTokPixel(ttPixel.trim())
+
+  // If no URL pixel but we have a stored pixel, initialize it.
+  // Otherwise, fallback to the default pixel from backend config.
+  const storedPixel = getStoredPixelId()
+  if (storedPixel && !activePixelId) {
+    initFacebookPixel(storedPixel)
+  } else if (!urlPixel && !storedPixel && !activePixelId) {
+    ensurePixelInitialized().catch(() => {})
   }
 
   return {
-    facebookPixelId: fbPixel || undefined,
-    tiktokPixelId: ttPixel || undefined,
-    clicks: getStoredAdClicks(),
+    pixelId: storedPixel || undefined,
+    fbclid: getStoredFbclid() || undefined,
+    fbc: getFbcValue(),
+    fbp: getFbpCookie(),
   }
 }
 
 /**
- * Initialize Meta Pixel dynamically with a given Pixel ID
- * Supports multiple pixel IDs simultaneously!
+ * Load fbevents.js and call fbq('init', pixelId) dynamically with stored pixel ID.
+ * If there is no pixel ID, do NOT load the pixel.
  */
 export const initFacebookPixel = (pixelId: string) => {
   if (!isBrowser() || !pixelId?.trim()) return
-
   const cleanId = pixelId.trim()
-  const alreadyActive = activeFacebookPixelIds.has(cleanId)
-  activeFacebookPixelIds.add(cleanId)
-  saveStoredAdPixels()
+  if (!/^\d{10,25}$/.test(cleanId)) return
+
+  activePixelId = cleanId
 
   // Set up Meta Pixel stub
   if (!window.fbq) {
@@ -238,7 +330,6 @@ export const initFacebookPixel = (pixelId: string) => {
     fbq.queue = []
     window.fbq = fbq
 
-    // Inject external fbevents.js script
     const existingScript = document.getElementById("fb-pixel-script")
     if (!existingScript) {
       const script = document.createElement("script")
@@ -249,44 +340,22 @@ export const initFacebookPixel = (pixelId: string) => {
     }
   }
 
-  if (!alreadyActive) {
-    try {
-      window.fbq?.("init", cleanId)
-      window.fbq?.("track", "PageView")
-      logDebug("Meta", `Active Pixel Registered for Ads: ${cleanId}`)
-
-      // Flush any queued Meta events
-      while (metaEventQueue.length > 0) {
-        const queued = metaEventQueue.shift()
-        if (queued) {
-          if (queued.type === "PageView") {
-            window.fbq?.("track", "PageView")
-          } else if (queued.type === "trackCustom") {
-            window.fbq?.("trackCustom", queued.payload?.name, queued.payload?.data)
-          } else {
-            window.fbq?.("track", queued.type, queued.payload)
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("Failed to initialize Meta Pixel dynamically", err)
-    }
+  try {
+    window.fbq?.("init", cleanId)
+    logDebug(`Initialized with Pixel ID: ${cleanId}`)
+  } catch (err) {
+    console.warn("Failed to initialize Meta Pixel dynamically", err)
   }
 }
 
 /**
- * Initialize TikTok Pixel dynamically with a given Pixel ID
- * Supports multiple pixel IDs simultaneously!
+ * Initialize TikTok Pixel (optional companion)
  */
 export const initTikTokPixel = (pixelId: string) => {
   if (!isBrowser() || !pixelId?.trim()) return
-
   const cleanId = pixelId.trim()
-  const alreadyActive = activeTikTokPixelIds.has(cleanId)
   activeTikTokPixelIds.add(cleanId)
-  saveStoredAdPixels()
 
-  // Set up TikTok Pixel stub
   if (!window.ttq) {
     const w = window as any
     const ttq: any = (w.ttq = w.ttq || [])
@@ -344,100 +413,100 @@ export const initTikTokPixel = (pixelId: string) => {
     }
   }
 
-  if (!alreadyActive) {
-    try {
-      window.ttq?.load(cleanId)
-      window.ttq?.page()
-      logDebug("TikTok", `Active Pixel Registered for Ads: ${cleanId}`)
-
-      // Flush any queued TikTok events
-      while (tiktokEventQueue.length > 0) {
-        const queued = tiktokEventQueue.shift()
-        if (queued) {
-          if (queued.type === "page") {
-            window.ttq?.page()
-          } else {
-            window.ttq?.track(queued.type, queued.payload)
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("Failed to initialize TikTok Pixel dynamically", err)
-    }
-  }
+  try {
+    window.ttq?.load?.(cleanId)
+    window.ttq?.page?.()
+  } catch {}
 }
 
 /**
- * Configure or update pixel IDs dynamically at runtime
+ * Runtime update helper
  */
 export const updateDynamicPixels = (config: {
   facebookPixelId?: string | null
   tiktokPixelId?: string | null
 }) => {
   if (!isBrowser()) return
-
   if (config.facebookPixelId?.trim()) {
     initFacebookPixel(config.facebookPixelId.trim())
   }
   if (config.tiktokPixelId?.trim()) {
     initTikTokPixel(config.tiktokPixelId.trim())
   }
-
-  window.__DYNAMIC_PIXELS__ = {
-    facebookPixelIds: Array.from(activeFacebookPixelIds),
-    tiktokPixelIds: Array.from(activeTikTokPixelIds),
-  }
-}
-
-export const getActivePixelIds = () => {
-  return {
-    facebookPixelIds: Array.from(activeFacebookPixelIds),
-    tiktokPixelIds: Array.from(activeTikTokPixelIds),
-    clicks: getStoredAdClicks(),
-  }
 }
 
 /**
- * Initialize all stored ad pixels from session on mount
+ * Initialize from stored pixel
  */
 export const initializeFromStoredAdPixels = () => {
   if (!isBrowser()) return
-  const stored = getStoredAdPixels()
-  stored.facebookPixelIds.forEach((id) => initFacebookPixel(id))
-  stored.tiktokPixelIds.forEach((id) => initTikTokPixel(id))
+  const stored = getStoredPixelId()
+  if (stored) {
+    initFacebookPixel(stored)
+  }
 }
 
 /**
- * Track PageView for Meta and TikTok
+ * Dispatch companion event to the backend CAPI endpoint (asynchronously)
+ * Does NOT send any access token or sensitive credentials.
+ */
+const sendBackendCompanionEvent = async (params: {
+  eventName: string
+  eventId: string
+  customData?: Record<string, any>
+  userData?: { email?: string; phone?: string }
+}) => {
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
+
+  try {
+    const fbp = getFbpCookie()
+    const fbc = getFbcValue()
+    const eventSourceUrl = typeof window !== "undefined" ? window.location.href : undefined
+
+    await fetch(`${API_CONFIG.apiUrl}/tracking/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pixelId,
+        eventName: params.eventName,
+        eventId: params.eventId,
+        eventSourceUrl,
+        fbp,
+        fbc,
+        customData: params.customData,
+        userData: params.userData,
+      }),
+    })
+  } catch {
+    // Non-blocking silently
+  }
+}
+
+/**
+ * Track PageView with deduplication eventID
  */
 export const trackPageView = (url?: string) => {
   if (!isBrowser()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  const eventId = generateEventId()
+
+  if (window.fbq) {
     try {
-      window.fbq("track", "PageView")
-      logDebug("Meta", "PageView", { url, activePixels: Array.from(activeFacebookPixelIds) })
+      window.fbq("track", "PageView", {}, { eventID: eventId })
+      logDebug("PageView", { eventId })
     } catch (err) {
       console.warn("Error tracking Meta PageView", err)
     }
-  } else {
-    metaEventQueue.push({ type: "PageView", payload: { url } })
   }
 
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.page()
-      logDebug("TikTok", "Pageview", { url, activePixels: Array.from(activeTikTokPixelIds) })
-    } catch (err) {
-      console.warn("Error tracking TikTok Pageview", err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: "page", payload: { url } })
-  }
+  sendBackendCompanionEvent({ eventName: "PageView", eventId })
 }
 
 /**
- * Track ViewContent (Product or Pack details view)
+ * Track ViewContent with deduplication eventID
  */
 export const trackViewContent = ({
   id,
@@ -445,8 +514,6 @@ export const trackViewContent = ({
   category,
   price,
   currency = DEFAULT_CURRENCY,
-  adFacebookPixelId,
-  adTiktokPixelId,
 }: {
   id: string | number
   name: string
@@ -454,64 +521,40 @@ export const trackViewContent = ({
   price: number
   currency?: string
   adFacebookPixelId?: string
-  adTiktokPixelId?: string
+  adTikTokPixelId?: string
+  [key: string]: any
 }) => {
   if (!isBrowser()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  // If the product has a specific ad pixel, activate it immediately
-  if (adFacebookPixelId?.trim()) initFacebookPixel(adFacebookPixelId.trim())
-  if (adTiktokPixelId?.trim()) initTikTokPixel(adTiktokPixelId.trim())
-
+  const eventId = generateEventId()
   const cleanId = String(id)
   const cleanPrice = Number(price) || 0
-  const clicks = getStoredAdClicks()
 
-  const metaPayload = {
+  const payload = {
     content_ids: [cleanId],
     content_name: name,
     content_category: category,
     content_type: "product",
     value: cleanPrice,
     currency,
-    ...(clicks.fbclid ? { fbclid: clicks.fbclid } : {}),
   }
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  if (window.fbq) {
     try {
-      window.fbq("track", "ViewContent", metaPayload)
-      logDebug("Meta", "ViewContent", { id: cleanId, name, price: cleanPrice })
+      window.fbq("track", "ViewContent", payload, { eventID: eventId })
+      logDebug("ViewContent", { id: cleanId, name, price: cleanPrice, eventId })
     } catch (err) {
       console.warn("Error tracking Meta ViewContent", err)
     }
-  } else {
-    metaEventQueue.push({ type: "ViewContent", payload: metaPayload })
   }
 
-  const tiktokPayload = {
-    content_id: cleanId,
-    content_type: "product",
-    content_name: name,
-    content_category: category,
-    price: cleanPrice,
-    value: cleanPrice,
-    currency,
-    ...(clicks.ttclid ? { ttclid: clicks.ttclid } : {}),
-  }
-
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.track("ViewContent", tiktokPayload)
-      logDebug("TikTok", "ViewContent", { id: cleanId, name, price: cleanPrice })
-    } catch (err) {
-      console.warn("Error tracking TikTok ViewContent", err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: "ViewContent", payload: tiktokPayload })
-  }
+  sendBackendCompanionEvent({ eventName: "ViewContent", eventId, customData: payload })
 }
 
 /**
- * Track AddToCart
+ * Track AddToCart with deduplication eventID
  */
 export const trackAddToCart = ({
   id,
@@ -520,8 +563,6 @@ export const trackAddToCart = ({
   price,
   quantity = 1,
   currency = DEFAULT_CURRENCY,
-  adFacebookPixelId,
-  adTiktokPixelId,
 }: {
   id: string | number
   name: string
@@ -530,20 +571,20 @@ export const trackAddToCart = ({
   quantity?: number
   currency?: string
   adFacebookPixelId?: string
-  adTiktokPixelId?: string
+  adTikTokPixelId?: string
+  [key: string]: any
 }) => {
   if (!isBrowser()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  if (adFacebookPixelId?.trim()) initFacebookPixel(adFacebookPixelId.trim())
-  if (adTiktokPixelId?.trim()) initTikTokPixel(adTiktokPixelId.trim())
-
+  const eventId = generateEventId()
   const cleanId = String(id)
   const cleanPrice = Number(price) || 0
   const qty = Number(quantity) || 1
   const totalValue = cleanPrice * qty
-  const clicks = getStoredAdClicks()
 
-  const metaPayload = {
+  const payload = {
     content_ids: [cleanId],
     content_name: name,
     content_category: category,
@@ -557,46 +598,22 @@ export const trackAddToCart = ({
         item_price: cleanPrice,
       },
     ],
-    ...(clicks.fbclid ? { fbclid: clicks.fbclid } : {}),
   }
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  if (window.fbq) {
     try {
-      window.fbq("track", "AddToCart", metaPayload)
-      logDebug("Meta", "AddToCart", { id: cleanId, name, totalValue, qty })
+      window.fbq("track", "AddToCart", payload, { eventID: eventId })
+      logDebug("AddToCart", { id: cleanId, totalValue, eventId })
     } catch (err) {
       console.warn("Error tracking Meta AddToCart", err)
     }
-  } else {
-    metaEventQueue.push({ type: "AddToCart", payload: metaPayload })
   }
 
-  const tiktokPayload = {
-    content_id: cleanId,
-    content_type: "product",
-    content_name: name,
-    content_category: category,
-    price: cleanPrice,
-    quantity: qty,
-    value: totalValue,
-    currency,
-    ...(clicks.ttclid ? { ttclid: clicks.ttclid } : {}),
-  }
-
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.track("AddToCart", tiktokPayload)
-      logDebug("TikTok", "AddToCart", { id: cleanId, name, totalValue, qty })
-    } catch (err) {
-      console.warn("Error tracking TikTok AddToCart", err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: "AddToCart", payload: tiktokPayload })
-  }
+  sendBackendCompanionEvent({ eventName: "AddToCart", eventId, customData: payload })
 }
 
 /**
- * Track InitiateCheckout
+ * Track InitiateCheckout with deduplication eventID
  */
 export const trackInitiateCheckout = ({
   items,
@@ -608,8 +625,10 @@ export const trackInitiateCheckout = ({
   currency?: string
 }) => {
   if (!isBrowser()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  const clicks = getStoredAdClicks()
+  const eventId = generateEventId()
   const contentIds = items.map((item) => String(item.id))
   const contents = items.map((item) => ({
     id: String(item.id),
@@ -621,58 +640,29 @@ export const trackInitiateCheckout = ({
     price: item.price,
   }))
 
-  const metaPayload = {
+  const payload = {
     content_ids: contentIds,
     content_type: "product",
     num_items: items.length,
     value: total,
     currency,
-    contents: contents.map((c) => ({
-      id: c.id,
-      quantity: c.quantity,
-      item_price: c.item_price,
-    })),
-    ...(clicks.fbclid ? { fbclid: clicks.fbclid } : {}),
+    contents,
   }
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  if (window.fbq) {
     try {
-      window.fbq("track", "InitiateCheckout", metaPayload)
-      logDebug("Meta", "InitiateCheckout", { total, itemsCount: items.length })
+      window.fbq("track", "InitiateCheckout", payload, { eventID: eventId })
+      logDebug("InitiateCheckout", { total, itemsCount: items.length, eventId })
     } catch (err) {
       console.warn("Error tracking Meta InitiateCheckout", err)
     }
-  } else {
-    metaEventQueue.push({ type: "InitiateCheckout", payload: metaPayload })
   }
 
-  const tiktokPayload = {
-    contents: contents.map((c) => ({
-      content_id: c.id,
-      content_type: "product",
-      content_name: c.content_name,
-      quantity: c.quantity,
-      price: c.price,
-    })),
-    value: total,
-    currency,
-    ...(clicks.ttclid ? { ttclid: clicks.ttclid } : {}),
-  }
-
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.track("InitiateCheckout", tiktokPayload)
-      logDebug("TikTok", "InitiateCheckout", { total, itemsCount: items.length })
-    } catch (err) {
-      console.warn("Error tracking TikTok InitiateCheckout", err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: "InitiateCheckout", payload: tiktokPayload })
-  }
+  sendBackendCompanionEvent({ eventName: "InitiateCheckout", eventId, customData: payload })
 }
 
 /**
- * Track Purchase (Meta: Purchase, TikTok: CompletePayment)
+ * Track Purchase with deduplication eventID (exact orderNumber matching CAPI)
  */
 export const trackPurchase = ({
   orderId,
@@ -680,67 +670,67 @@ export const trackPurchase = ({
   total,
   currency = DEFAULT_CURRENCY,
 }: {
-  orderId?: string | number
+  orderId: string | number
   items: PixelItem[]
   total: number
   currency?: string
 }) => {
   if (!isBrowser()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  const clicks = getStoredAdClicks()
+  const eventId = String(orderId)
   const contentIds = items.map((item) => String(item.id))
-  const cleanOrderId = orderId ? String(orderId) : undefined
 
-  const metaPayload = {
+  const payload = {
     content_ids: contentIds,
     content_type: "product",
     num_items: items.length,
     value: total,
     currency,
-    order_id: cleanOrderId,
+    order_id: eventId,
     contents: items.map((item) => ({
       id: String(item.id),
       quantity: item.quantity || 1,
       item_price: item.price,
     })),
-    ...(clicks.fbclid ? { fbclid: clicks.fbclid } : {}),
   }
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  if (window.fbq) {
     try {
-      window.fbq("track", "Purchase", metaPayload)
-      logDebug("Meta", "Purchase", { orderId: cleanOrderId, total, itemsCount: items.length })
+      window.fbq("track", "Purchase", payload, { eventID: eventId })
+      logDebug("Purchase", { orderId: eventId, total, itemsCount: items.length })
     } catch (err) {
       console.warn("Error tracking Meta Purchase", err)
     }
-  } else {
-    metaEventQueue.push({ type: "Purchase", payload: metaPayload })
   }
+}
 
-  const tiktokPayload = {
-    contents: items.map((item) => ({
-      content_id: String(item.id),
-      content_type: "product",
-      content_name: item.name,
-      quantity: item.quantity || 1,
-      price: item.price,
-    })),
-    value: total,
-    currency,
-    order_id: cleanOrderId,
-    ...(clicks.ttclid ? { ttclid: clicks.ttclid } : {}),
-  }
+/**
+ * Track Search
+ */
+export const trackSearch = (query: string) => {
+  if (!isBrowser() || !query?.trim()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
+  const eventId = generateEventId()
+  const cleanQuery = query.trim()
+
+  if (window.fbq) {
     try {
-      window.ttq.track("CompletePayment", tiktokPayload)
-      logDebug("TikTok", "CompletePayment", { orderId: cleanOrderId, total, itemsCount: items.length })
+      window.fbq("track", "Search", { search_string: cleanQuery }, { eventID: eventId })
+      logDebug("Search", { query: cleanQuery })
     } catch (err) {
-      console.warn("Error tracking TikTok CompletePayment", err)
+      console.warn("Error tracking Meta Search", err)
     }
-  } else {
-    tiktokEventQueue.push({ type: "CompletePayment", payload: tiktokPayload })
   }
+
+  sendBackendCompanionEvent({
+    eventName: "Search",
+    eventId,
+    customData: { search_string: cleanQuery },
+  })
 }
 
 /**
@@ -753,90 +743,65 @@ export const trackContact = (params?: {
   subject?: string
 }) => {
   if (!isBrowser()) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  const clicks = getStoredAdClicks()
+  const eventId = generateEventId()
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  if (window.fbq) {
     try {
-      window.fbq("track", "Contact")
-      window.fbq("track", "Lead", clicks.fbclid ? { fbclid: clicks.fbclid } : undefined)
-      logDebug("Meta", "Contact/Lead", params)
+      window.fbq("track", "Contact", params, { eventID: eventId })
+      window.fbq("track", "Lead", params, { eventID: eventId })
+      logDebug("Contact/Lead", params)
     } catch (err) {
       console.warn("Error tracking Meta Contact", err)
     }
-  } else {
-    metaEventQueue.push({ type: "Contact", payload: params })
-    metaEventQueue.push({ type: "Lead", payload: params })
   }
 
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.track("Contact", clicks.ttclid ? { ttclid: clicks.ttclid } : undefined)
-      logDebug("TikTok", "Contact", params)
-    } catch (err) {
-      console.warn("Error tracking TikTok Contact", err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: "Contact", payload: params })
-  }
+  sendBackendCompanionEvent({
+    eventName: "Contact",
+    eventId,
+    customData: params,
+    userData: { email: params?.email, phone: params?.phone },
+  })
 }
 
 /**
- * Track Search
- */
-export const trackSearch = (query: string) => {
-  if (!isBrowser() || !query?.trim()) return
-
-  const cleanQuery = query.trim()
-
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
-    try {
-      window.fbq("track", "Search", { search_string: cleanQuery })
-      logDebug("Meta", "Search", { query: cleanQuery })
-    } catch (err) {
-      console.warn("Error tracking Meta Search", err)
-    }
-  } else {
-    metaEventQueue.push({ type: "Search", payload: { search_string: cleanQuery } })
-  }
-
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.track("Search", { query: cleanQuery })
-      logDebug("TikTok", "Search", { query: cleanQuery })
-    } catch (err) {
-      console.warn("Error tracking TikTok Search", err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: "Search", payload: { query: cleanQuery } })
-  }
-}
-
-/**
- * Track generic Custom Event
+ * Track Custom Event
  */
 export const trackCustomEvent = (eventName: string, data?: Record<string, any>) => {
   if (!isBrowser() || !eventName) return
+  const pixelId = getStoredPixelId()
+  if (!pixelId) return
 
-  if (activeFacebookPixelIds.size > 0 && window.fbq) {
+  const eventId = generateEventId()
+
+  if (window.fbq) {
     try {
-      window.fbq("trackCustom", eventName, data)
-      logDebug("Meta", `Custom: ${eventName}`, data)
+      window.fbq("trackCustom", eventName, data, { eventID: eventId })
+      logDebug(`Custom: ${eventName}`, data)
     } catch (err) {
       console.warn(`Error tracking Meta custom event ${eventName}`, err)
     }
-  } else {
-    metaEventQueue.push({ type: "trackCustom", payload: { name: eventName, data } })
   }
+}
 
-  if (activeTikTokPixelIds.size > 0 && window.ttq) {
-    try {
-      window.ttq.track(eventName, data)
-      logDebug("TikTok", `Custom: ${eventName}`, data)
-    } catch (err) {
-      console.warn(`Error tracking TikTok custom event ${eventName}`, err)
-    }
-  } else {
-    tiktokEventQueue.push({ type: eventName, payload: data })
+/**
+ * Get current ad tracking parameters for order payload.
+ * Returns only pixelId, fbclid, fbc, and fbp.
+ * NEVER returns or touches any access token!
+ */
+export const getAdTrackingPayload = (): {
+  pixelId?: string
+  fbclid?: string
+  fbc?: string
+  fbp?: string
+} => {
+  if (!isBrowser()) return {}
+  return {
+    pixelId: getStoredPixelId() || undefined,
+    fbclid: getStoredFbclid() || undefined,
+    fbc: getFbcValue(),
+    fbp: getFbpCookie(),
   }
 }

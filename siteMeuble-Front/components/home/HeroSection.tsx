@@ -4,333 +4,243 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
-import { Button } from "@/components/ui/button"
-import { ArrowRight, Star, Truck, Shield, Award } from "lucide-react"
+import { ChevronRight, ChevronLeft, ArrowRight, ArrowLeft } from "lucide-react"
 import HeroDescription from "@/components/company/HeroDescription"
-import { useExperience } from "@/hooks/useExperience"
 import { useClientService } from "@/hooks/useClientService"
 import { useHeroImage } from "@/hooks/useHeroImage"
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
+import { cn } from "@/lib/utils"
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation()
-  const { experience } = useExperience()
   const { clientService } = useClientService()
-  const { heroImages, primaryImage, loading: heroImageLoading } = useHeroImage()
-  const isRTL = i18n.language === "ar"
-  const [api, setApi] = useState<CarouselApi>()
+  const { heroImages, loading: heroImageLoading } = useHeroImage()
+  const [mounted, setMounted] = useState(false)
+  const isRTL = mounted && i18n.language === "ar"
+  const [currentIndex, setCurrentIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
-  const isManualNavigationRef = useRef(false)
-  
-  // Sort images by sortOrder (ascending) to ensure consistent display order
-  const displayImages = heroImages.length > 0 
+  const touchStartX = useRef<number | null>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Sort images by sortOrder (ascending)
+  const displayImages = heroImages.length > 0
     ? [...heroImages].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
     : []
-  const fallbackImage = "/placeholder.svg?height=600&width=500&text=Modern+Luxury+Living+Room"
 
-  // Function to start/reset auto-play timer
-  const startAutoPlay = useCallback(() => {
-    // Clear existing interval
+  const fallbackImage = "/placeholder.jpg"
+
+  // Consistent navigation: Next advances (0 -> 1 -> 2), Prev goes back (2 -> 1 -> 0)
+  const handleNext = useCallback(() => {
+    if (displayImages.length <= 1) return
+    setCurrentIndex((prev) => (prev + 1) % displayImages.length)
+  }, [displayImages.length])
+
+  const handlePrev = useCallback(() => {
+    if (displayImages.length <= 1) return
+    setCurrentIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length)
+  }, [displayImages.length])
+
+  // Auto-play timer (6 seconds)
+  useEffect(() => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current)
     }
 
-    if (!api || displayImages.length <= 1 || isPaused) return
+    if (displayImages.length <= 1 || isPaused) return
 
-    // Auto-scroll every 1 minute (60 seconds)
     intervalRef.current = setInterval(() => {
-      if (!isPaused && api) {
-        isManualNavigationRef.current = false // Mark as auto-scroll
-        if (api.canScrollNext()) {
-          api.scrollNext()
-        } else if (api.options().loop) {
-          api.scrollNext()
-        }
-      }
-    }, 60000) // 60000 milliseconds = 1 minute
-  }, [api, displayImages.length, isPaused])
+      handleNext()
+    }, 6000)
 
-  // Auto-play carousel with smooth transitions and pause on hover
-  useEffect(() => {
-    startAutoPlay()
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current)
       }
     }
-  }, [startAutoPlay])
+  }, [displayImages.length, isPaused, handleNext])
 
-  // Listen for manual clicks and reset timer
-  useEffect(() => {
-    if (!api) return
+  // Touch gesture handlers for mobile swipe
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX
+  }
 
-    const handleSelect = () => {
-      // If it was a manual navigation, reset the timer
-      if (isManualNavigationRef.current) {
-        startAutoPlay()
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return
+    const diff = e.changedTouches[0].clientX - touchStartX.current
+    if (Math.abs(diff) > 40) {
+      if (diff > 0) {
+        // Swiped right -> go to previous
+        handlePrev()
+      } else {
+        // Swiped left -> go to next
+        handleNext()
       }
     }
+    touchStartX.current = null
+  }
 
-    api.on("select", handleSelect)
-    return () => {
-      api.off("select", handleSelect)
-    }
-  }, [api, startAutoPlay])
+  // Company texts
+  const compName = (isRTL && clientService?.companyNameAr?.trim()
+    ? clientService.companyNameAr
+    : clientService?.companyName)?.trim()
 
-  // Handle manual navigation clicks with faster response
-  const handleManualNext = useCallback(() => {
-    if (!api) return
-    isManualNavigationRef.current = true
-    // Clear the auto-play timer immediately
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-    }
-    // Navigate to next (will use the fast 300ms duration from opts)
-    api.scrollNext()
-    // Reset the timer after navigation completes
-    setTimeout(() => {
-      startAutoPlay()
-    }, 400) // Wait slightly longer than transition duration
-  }, [api, startAutoPlay])
-
-  const handleManualPrev = useCallback(() => {
-    if (!api) return
-    isManualNavigationRef.current = true
-    // Clear the auto-play timer immediately
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-    }
-    // Navigate to previous (will use the fast 300ms duration from opts)
-    api.scrollPrev()
-    // Reset the timer after navigation completes
-    setTimeout(() => {
-      startAutoPlay()
-    }, 400) // Wait slightly longer than transition duration
-  }, [api, startAutoPlay])
+  const compSubtitle = (isRTL && clientService?.subtitleAr?.trim()
+    ? clientService.subtitleAr
+    : clientService?.subtitle)?.trim()
 
   return (
-    <section className="relative bg-gradient-to-br from-white via-yellow-50 to-yellow-100 overflow-hidden hero-section">
-      <div className="absolute inset-0 bg-white/80"></div>
-
-      {/* Decorative elements */}
-      <div
-        className={`absolute top-20 w-20 h-20 bg-yellow-400/20 rounded-full blur-xl ${isRTL ? "right-10" : "left-10"}`}
-      ></div>
-      <div
-        className={`absolute bottom-20 w-32 h-32 bg-yellow-400/10 rounded-full blur-2xl ${isRTL ? "left-10" : "right-10"}`}
-      ></div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32">
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-12 items-center ${isRTL ? "lg:grid-flow-col-dense" : ""}`}>
-          <motion.div
-            initial={{ opacity: 0, x: isRTL ? 50 : -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8 }}
-            className={`text-center ${isRTL ? "lg:text-right lg:order-2" : "lg:text-left lg:order-1"}`}
-          >
-           
-
-            <h1 className="hero-title font-bold mb-6 leading-tight">
-              {clientService?.companyName && (
-                <>
-                  <span className="text-gray-900">
-                    {isRTL ? `مرحباً بكم في ${clientService.companyName}` : `Bienvenue chez ${clientService.companyName}`}
-                  </span>
-                  <br />
-                </>
-              )}
-              <span className="text-gradient text-4xl lg:text-5xl">{clientService?.subtitle || t("hero.subtitle")}</span>
-            </h1>
-
-            {isRTL ? (
-              <p
-                className={`text-xl text-gray-600 mb-8 leading-relaxed max-w-lg mx-auto ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
+    <section
+      className="relative w-full overflow-hidden bg-neutral-950 text-white h-[480px] sm:h-[560px] lg:h-[640px] xl:h-[700px] flex items-center select-none"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* 1. CROSS-FADE IMAGE SLIDER (100% RELIABLE IN BOTH ARABIC & FRENCH) */}
+      <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
+        {heroImageLoading ? (
+          <div className="w-full h-full bg-neutral-900 animate-pulse flex items-center justify-center">
+            <div className="text-neutral-500 text-sm">Chargement...</div>
+          </div>
+        ) : displayImages.length > 0 ? (
+          displayImages.map((image, index) => {
+            const isActive = currentIndex === index
+            return (
+              <div
+                key={image.id}
+                className={cn(
+                  "absolute inset-0 w-full h-full transition-opacity duration-1000 ease-in-out",
+                  isActive ? "opacity-100 z-10" : "opacity-0 z-0"
+                )}
               >
-                {t("hero.description")}
-              </p>
-            ) : (
-              <HeroDescription 
-                className={`text-xl text-gray-600 mb-8 leading-relaxed max-w-lg mx-auto ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
-                fallbackText={t("hero.description")}
-              />
-            )}
-
-            <div
-              className={`flex flex-col sm:flex-row gap-4 justify-center mb-12 ${isRTL ? "lg:justify-end" : "lg:justify-start"}`}
-            >
-              <Button asChild className="btn-primary ripple">
-                <Link href="/produits" className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                  {t("hero.viewAllProducts")}
-                  <ArrowRight className={`w-5 h-5 ${isRTL ? "mr-2 rotate-180" : "ml-2"}`} />
-                </Link>
-              </Button>
-
-              <Button asChild className="btn-secondary ripple">
-                <Link href="/promotions">{t("hero.discoverPromotions")}</Link>
-              </Button>
-            </div>
-
-            {/* Features */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className={`text-center ${isRTL ? "lg:text-right" : "lg:text-left"}`}
-              >
-                <div
-                  className={`w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-3 btn-hover-lift ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
-                >
-                  <Truck className="w-6 h-6 text-gray-900" />
-                </div>
-                <div className="text-lg font-semibold text-gray-900">{t("common.freeShipping")}</div>
-                <div className="text-sm text-gray-600">{t("hero.allOverAlgeria")}</div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                className={`text-center ${isRTL ? "lg:text-right" : "lg:text-left"}`}
-              >
-                <div
-                  className={`w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-3 btn-hover-lift ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
-                >
-                  <Shield className="w-6 h-6 text-gray-900" />
-                </div>
-                <div className="text-lg font-semibold text-gray-900">{t("hero.warranty5Years")}</div>
-                <div className="text-sm text-gray-600">{t("hero.allProducts")}</div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.6 }}
-                className={`text-center ${isRTL ? "lg:text-right" : "lg:text-left"}`}
-              >
-                <div
-                  className={`w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-3 btn-hover-lift ${isRTL ? "lg:mr-0" : "lg:ml-0"}`}
-                >
-                  <Award className="w-6 h-6 text-gray-900" />
-                </div>
-                <div className="text-lg font-semibold text-gray-900">{t("hero.premiumQuality")}</div>
-                <div className="text-sm text-gray-600">{t("hero.nobleMaterials")}</div>
-              </motion.div>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: isRTL ? -50 : 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className={`relative ${isRTL ? "lg:order-1" : "lg:order-2"}`}
-          >
-            <div className="relative">
-              {heroImageLoading ? (
-                <div className="rounded-2xl shadow-2xl w-full h-[600px] bg-gray-200 animate-pulse flex items-center justify-center">
-                  <div className="text-gray-400">Chargement...</div>
-                </div>
-              ) : displayImages.length > 1 ? (
-                // Multiple images - show carousel with auto-play
-                <div
-                  onMouseEnter={() => setIsPaused(true)}
-                  onMouseLeave={() => setIsPaused(false)}
-                  className="relative"
-                >
-                  <Carousel 
-                    className="w-full" 
-                    opts={{ 
-                      align: "start",
-                      loop: true,
-                      duration: 300, // Fast transition (300ms) for quick response, especially on manual clicks
-                      dragFree: false,
-                    }}
-                    setApi={setApi}
-                  >
-                    <CarouselContent className="-ml-0">
-                      {displayImages.map((image, index) => (
-                        <CarouselItem key={image.id} className="pl-0">
-                          <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
-                            <motion.img
-                              src={image.imageUrl}
-                              alt={`${clientService?.subtitle || t("hero.subtitle")} - ${index + 1}`}
-                              className="w-full h-full object-cover rounded-2xl transition-transform duration-300 ease-in-out hover:scale-105"
-                              initial={{ opacity: 0, scale: 1.02 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              transition={{ duration: 0.3, ease: "easeOut" }}
-                              onError={(e) => {
-                                e.currentTarget.src = fallbackImage
-                              }}
-                            />
-                          </div>
-                        </CarouselItem>
-                      ))}
-                    </CarouselContent>
-                    <CarouselPrevious 
-                      className={isRTL ? "right-4 left-auto" : "left-4"}
-                      onClick={handleManualPrev}
-                    />
-                    <CarouselNext 
-                      className={isRTL ? "left-4 right-auto" : "right-4"}
-                      onClick={handleManualNext}
-                    />
-                  </Carousel>
-                </div>
-              ) : displayImages.length === 1 ? (
-                // Single image - show directly with fixed dimensions
-                <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
-                  <motion.img
-                    src={displayImages[0].imageUrl}
-                    alt={clientService?.subtitle || t("hero.subtitle")}
-                    className="w-full h-full object-cover rounded-2xl card-hover"
-                    initial={{ opacity: 0, scale: 1.05 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.6 }}
-                    onError={(e) => {
+                <img
+                  src={image.imageUrl}
+                  alt={`${compSubtitle || compName || "Hero"} - ${index + 1}`}
+                  className="w-full h-full object-cover object-center"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== fallbackImage) {
                       e.currentTarget.src = fallbackImage
-                    }}
-                  />
-                </div>
-              ) : (
-                // No images - show placeholder with fixed dimensions
-                <div className="relative w-full h-[600px] overflow-hidden rounded-2xl shadow-2xl">
-                  <img
-                    src={fallbackImage}
-                    alt={clientService?.subtitle || t("hero.subtitle")}
-                    className="w-full h-full object-cover rounded-2xl card-hover"
-                  />
-                </div>
-              )}
+                    }
+                  }}
+                />
+              </div>
+            )
+          })
+        ) : (
+          <div className="w-full h-full">
+            <img
+              src={fallbackImage}
+              alt={compSubtitle || compName || "Hero"}
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
+        )}
 
-              {/* Floating promotion card 
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.6, delay: 1 }}
-                className={`absolute -bottom-6 bg-white p-6 rounded-2xl shadow-xl border border-yellow-100 ${isRTL ? "-right-6" : "-left-6"}`}
-              >
-                <div className="text-3xl font-bold text-yellow-600 mb-1">-30%</div>
-                <div className="text-sm text-gray-600">{t("promotions.discount")}</div>
-                <div className="text-sm text-gray-600">{t("products.onSale")}</div>
-                <div className="w-full h-1 bg-yellow-400 rounded-full mt-3"></div>
-              </motion.div>*/}
-
-              {/* Floating stats card */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.6, delay: 1.2 }}
-                className={`absolute -top-6 bg-yellow-400 text-gray-900 p-4 rounded-2xl shadow-xl ${isRTL ? "-left-6" : "-right-6"}`}
-              >
-                <div className="text-2xl font-bold">
-                  {experience?.experienceYears ? `${experience.experienceYears}+` : '20+'}
-                </div>
-                <div className="text-xs font-medium">{t("hero.yearsExperience")}</div>
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
+        {/* SUBTLE NATURAL GRADIENT OVERLAY (FOR CRISP TEXT CONTRAST) */}
+        <div
+          className={cn(
+            "absolute inset-0 z-15 pointer-events-none transition-all duration-300",
+            isRTL
+              ? "bg-gradient-to-l from-black/75 via-black/35 to-transparent"
+              : "bg-gradient-to-r from-black/75 via-black/35 to-transparent"
+          )}
+        />
       </div>
+
+      {/* 2. OVERLAY CONTENT: CLEAN, MINIMAL LUXURY TYPOGRAPHY DIRECTLY OVER IMAGE */}
+      <div className="relative z-20 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pointer-events-none">
+        <motion.div
+          initial={{ opacity: 0, y: 25 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className={cn(
+            "max-w-md sm:max-w-lg pointer-events-auto",
+            isRTL ? "text-right me-auto" : "text-left ms-0"
+          )}
+        >
+          {/* Main Title: Bold, Elegant, All-Caps */}
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[52px] font-extrabold text-white tracking-wide uppercase leading-tight drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)]">
+            {compSubtitle || (isRTL ? "الأناقة والراحة" : "MASTERED LUXURY")}
+          </h1>
+
+          {/* Subtitle / Description */}
+          <div className="mt-4 mb-7">
+            {compName && (
+              <p className="text-sm sm:text-base font-semibold text-amber-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] mb-1">
+                {isRTL ? `مرحباً بكم في ${compName}` : compName}
+              </p>
+            )}
+            <HeroDescription
+              className="text-sm sm:text-base md:text-lg text-white/95 font-light leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] max-w-md"
+              fallbackText={t("hero.description")}
+            />
+          </div>
+
+          {/* Solid Luxury Amber Button (Proper Arabic Typography with No Broken Letter-Spacing) */}
+          <div className="flex items-center gap-3">
+            <Link
+              href="/produits"
+              className={cn(
+                "inline-flex items-center justify-center bg-[#E5933A] hover:bg-[#D48228] text-white px-7 py-3.5 rounded-sm sm:rounded-md shadow-xl transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 font-bold",
+                isRTL
+                  ? "text-sm sm:text-base tracking-normal font-sans"
+                  : "text-xs sm:text-sm tracking-widest uppercase"
+              )}
+            >
+              <span>{isRTL ? "اكتشف المجموعة" : t("hero.discoverCollection", "DISCOVER COLLECTION")}</span>
+              {isRTL ? (
+                <ArrowLeft className="w-4 h-4 me-2 transition-transform group-hover:-translate-x-1" />
+              ) : (
+                <ArrowRight className="w-4 h-4 ms-2 transition-transform group-hover:translate-x-1" />
+              )}
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* 3. SLIDE CONTROLS (ARROWS & PAGINATION DOTS) */}
+      {displayImages.length > 1 && (
+        <>
+          {/* Left Arrow: Smoothly navigates left / previous */}
+          <button
+            onClick={handlePrev}
+            className="hidden sm:flex absolute left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/30 hover:bg-black/60 text-white/80 hover:text-white backdrop-blur-xs items-center justify-center transition-all cursor-pointer shadow-lg hover:scale-105 active:scale-95"
+            aria-label="Previous slide"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+
+          {/* Right Arrow: Smoothly navigates right / next */}
+          <button
+            onClick={handleNext}
+            className="hidden sm:flex absolute right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/30 hover:bg-black/60 text-white/80 hover:text-white backdrop-blur-xs items-center justify-center transition-all cursor-pointer shadow-lg hover:scale-105 active:scale-95"
+            aria-label="Next slide"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
+
+          {/* Minimal Pagination Dots at Bottom Center */}
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-xs shadow-md">
+            {displayImages.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrentIndex(i)}
+                className={cn(
+                  "transition-all duration-300 rounded-full cursor-pointer",
+                  currentIndex === i
+                    ? "w-2.5 h-2.5 bg-white scale-110 shadow-sm"
+                    : "w-2 h-2 bg-white/40 hover:bg-white/70"
+                )}
+                aria-label={`Go to slide ${i + 1}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   )
 }

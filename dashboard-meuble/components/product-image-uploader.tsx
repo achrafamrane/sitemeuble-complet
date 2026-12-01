@@ -451,20 +451,20 @@ export const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductI
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="w-[95vw] sm:max-w-md p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-base sm:text-lg">Confirmer la suppression</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs sm:text-sm">
               Êtes-vous sûr de vouloir supprimer cette image ? Cette action est irréversible.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setImageToDelete(null)}>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+            <AlertDialogCancel className="w-full sm:w-auto" onClick={() => setImageToDelete(null)}>
               Non
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDeleteImage}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+              className="w-full sm:w-auto bg-red-600 hover:bg-red-700 focus:ring-red-600"
             >
               Oui, supprimer
             </AlertDialogAction>

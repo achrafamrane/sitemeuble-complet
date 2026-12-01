@@ -67,6 +67,7 @@ import {
   X,
   AlertCircle,
   Star,
+  ShoppingCart,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { uploadHeroImages, getHeroImages, deleteHeroImage, setHeroImageAsPrimary, type HeroImageDTO } from "@/lib/api/hero-image"
@@ -88,7 +89,9 @@ export default function ClientServicePage() {
 
   const [formData, setFormData] = useState({
     companyName: "",
+    companyNameAr: "",
     subtitle: "",
+    subtitleAr: "",
     address: "",
     phone: "",
     email: "",
@@ -98,6 +101,7 @@ export default function ClientServicePage() {
     logoAltText: "",
     experienceYears: "",
     experienceDescription: "",
+    experienceDescriptionAr: "",
     facebookUrl: "",
     instagramUrl: "",
     twitterUrl: "",
@@ -105,6 +109,7 @@ export default function ClientServicePage() {
     youtubeUrl: "",
     tiktokUrl: "",
     websiteUrl: "",
+    showAddToCart: true,
     active: true,
   })
 
@@ -194,7 +199,9 @@ export default function ClientServicePage() {
       setEditingService(service)
       setFormData({
         companyName: service.companyName,
+        companyNameAr: service.companyNameAr || "",
         subtitle: service.subtitle || "",
+        subtitleAr: service.subtitleAr || "",
         address: service.address,
         phone: service.phone,
         email: service.email,
@@ -204,6 +211,7 @@ export default function ClientServicePage() {
         logoAltText: service.logoAltText || "",
         experienceYears: service.experienceYears?.toString() || "",
         experienceDescription: service.experienceDescription || "",
+        experienceDescriptionAr: service.experienceDescriptionAr || "",
         facebookUrl: service.facebookUrl || "",
         instagramUrl: service.instagramUrl || "",
         twitterUrl: service.twitterUrl || "",
@@ -211,6 +219,7 @@ export default function ClientServicePage() {
         youtubeUrl: service.youtubeUrl || "",
         tiktokUrl: service.tiktokUrl || "",
         websiteUrl: service.websiteUrl || "",
+        showAddToCart: service.showAddToCart !== false,
         active: service.active,
       })
       setImagePreviewUrl(service.logoUrl || "")
@@ -218,7 +227,9 @@ export default function ClientServicePage() {
       setEditingService(null)
       setFormData({
         companyName: "",
+        companyNameAr: "",
         subtitle: "",
+        subtitleAr: "",
         address: "",
         phone: "",
         email: "",
@@ -228,6 +239,7 @@ export default function ClientServicePage() {
         logoAltText: "",
         experienceYears: "",
         experienceDescription: "",
+        experienceDescriptionAr: "",
         facebookUrl: "",
         instagramUrl: "",
         twitterUrl: "",
@@ -235,6 +247,7 @@ export default function ClientServicePage() {
         youtubeUrl: "",
         tiktokUrl: "",
         websiteUrl: "",
+        showAddToCart: true,
         active: true,
       })
       setImagePreviewUrl("")
@@ -287,7 +300,9 @@ export default function ClientServicePage() {
 
       const serviceData = {
         companyName: formData.companyName,
+        companyNameAr: formData.companyNameAr || undefined,
         subtitle: formData.subtitle || undefined,
+        subtitleAr: formData.subtitleAr || undefined,
         address: formData.address,
         phone: formData.phone,
         email: formData.email,
@@ -297,6 +312,7 @@ export default function ClientServicePage() {
         logoAltText: formData.logoAltText || undefined,
         experienceYears: formData.experienceYears ? parseInt(formData.experienceYears) : undefined,
         experienceDescription: formData.experienceDescription || undefined,
+        experienceDescriptionAr: formData.experienceDescriptionAr || undefined,
         facebookUrl: formData.facebookUrl || undefined,
         instagramUrl: formData.instagramUrl || undefined,
         twitterUrl: formData.twitterUrl || undefined,
@@ -304,6 +320,7 @@ export default function ClientServicePage() {
         youtubeUrl: formData.youtubeUrl || undefined,
         tiktokUrl: formData.tiktokUrl || undefined,
         websiteUrl: formData.websiteUrl || undefined,
+        showAddToCart: formData.showAddToCart,
         active: formData.active,
       }
 
@@ -629,12 +646,12 @@ export default function ClientServicePage() {
                 Nouveau Service
               </Button>
             </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="text-lg sm:text-xl font-bold">
                 {editingService ? "Modifier le service client" : "Nouveau service client"}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-xs sm:text-sm">
                 Remplissez les informations de votre service client
               </DialogDescription>
             </DialogHeader>
@@ -647,7 +664,7 @@ export default function ClientServicePage() {
                 </h3>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="companyName">Nom de l'entreprise *</Label>
+                    <Label htmlFor="companyName">Nom de l'entreprise (Français) *</Label>
                     <Input
                       id="companyName"
                       value={formData.companyName}
@@ -657,12 +674,34 @@ export default function ClientServicePage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="subtitle">Sous-titre (Hero & Footer)</Label>
+                    <Label htmlFor="companyNameAr">Nom de l'entreprise (Arabe) / اسم الشركة</Label>
+                    <Input
+                      id="companyNameAr"
+                      dir="rtl"
+                      value={formData.companyNameAr}
+                      onChange={(e) => setFormData({ ...formData, companyNameAr: e.target.value })}
+                      placeholder="عمران للأثاث"
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="subtitle">Sous-titre (Français)</Label>
                     <Input
                       id="subtitle"
                       value={formData.subtitle}
                       onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
                       placeholder="Élégance et Confort"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subtitleAr">Sous-titre (Arabe) / العنوان الفرعي</Label>
+                    <Input
+                      id="subtitleAr"
+                      dir="rtl"
+                      value={formData.subtitleAr}
+                      onChange={(e) => setFormData({ ...formData, subtitleAr: e.target.value })}
+                      placeholder="الأناقة والراحة"
                     />
                   </div>
                 </div>
@@ -690,15 +729,28 @@ export default function ClientServicePage() {
                     rows={2}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="experienceDescription">Description de l'expérience</Label>
-                  <Textarea
-                    id="experienceDescription"
-                    value={formData.experienceDescription}
-                    onChange={(e) => setFormData({ ...formData, experienceDescription: e.target.value })}
-                    placeholder="Décrivez votre expertise et expérience..."
-                    rows={3}
-                  />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="experienceDescription">Description de l'expérience (Français)</Label>
+                    <Textarea
+                      id="experienceDescription"
+                      value={formData.experienceDescription}
+                      onChange={(e) => setFormData({ ...formData, experienceDescription: e.target.value })}
+                      placeholder="Décrivez votre expertise et expérience..."
+                      rows={3}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="experienceDescriptionAr">Description de l'expérience (Arabe) / وصف الخبرة</Label>
+                    <Textarea
+                      id="experienceDescriptionAr"
+                      dir="rtl"
+                      value={formData.experienceDescriptionAr}
+                      onChange={(e) => setFormData({ ...formData, experienceDescriptionAr: e.target.value })}
+                      placeholder="نقدم أرقى وأحدث التصاميم لراحتكم..."
+                      rows={3}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1129,7 +1181,27 @@ export default function ClientServicePage() {
                 />
               </div>
 
-              <DialogFooter>
+              <Separator />
+
+              {/* Show / Hide Add to Cart */}
+              <div className="flex items-center justify-between space-x-2">
+                <Label htmlFor="showAddToCart" className="flex flex-col gap-1">
+                  <span className="flex items-center gap-2">
+                    <ShoppingCart className="h-4 w-4 text-amber-600" />
+                    Bouton « Ajouter au panier »
+                  </span>
+                  <span className="text-sm text-muted-foreground font-normal">
+                    Afficher ou masquer le bouton Ajouter au panier sur tous les produits et packs
+                  </span>
+                </Label>
+                <Switch
+                  id="showAddToCart"
+                  checked={formData.showAddToCart !== false}
+                  onCheckedChange={(checked) => setFormData({ ...formData, showAddToCart: checked })}
+                />
+              </div>
+
+              <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:pt-4">
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Annuler
                 </Button>
@@ -1292,9 +1364,17 @@ export default function ClientServicePage() {
                           </div>
                         )}
                         <div>
-                          <div className="font-bold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">{service.companyName}</div>
-                          {service.subtitle && (
-                            <div className="text-xs font-medium text-amber-600 dark:text-amber-400">{service.subtitle}</div>
+                          <div className="font-bold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                            {service.companyName}
+                            {service.companyNameAr && (
+                              <span className="ms-2 text-xs font-normal text-muted-foreground">({service.companyNameAr})</span>
+                            )}
+                          </div>
+                          {(service.subtitle || service.subtitleAr) && (
+                            <div className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                              {service.subtitle}
+                              {service.subtitleAr && <span className="ms-1.5 opacity-80">| {service.subtitleAr}</span>}
+                            </div>
                           )}
                           <div className="text-sm text-slate-600 dark:text-slate-400">{service.address}</div>
                         </div>
@@ -1387,21 +1467,21 @@ export default function ClientServicePage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+        <AlertDialogContent className="w-[95vw] sm:max-w-[450px] bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg text-red-600 dark:text-red-400">
               <AlertCircle className="h-5 w-5" />
               Confirmer la suppression
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+            <AlertDialogDescription className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
               Cette action est irréversible. Le service client sera définitivement supprimé.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
+            <AlertDialogCancel className="w-full sm:w-auto border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800">Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               Supprimer
             </AlertDialogAction>
@@ -1419,19 +1499,19 @@ export default function ClientServicePage() {
           }
         }}
       >
-        <AlertDialogContent className="bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl">
+        <AlertDialogContent className="w-[95vw] sm:max-w-[450px] bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 shadow-2xl p-4 sm:p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg text-red-600 dark:text-red-400">
               <AlertCircle className="h-5 w-5" />
               Confirmer la suppression de l'image hero
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base text-gray-700 dark:text-gray-300">
+            <AlertDialogDescription className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
               Cette action est irréversible. L'image hero sera définitivement supprimée et ne sera plus affichée sur la page d'accueil.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
             <AlertDialogCancel 
-              className="border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800"
+              className="w-full sm:w-auto border-gray-300 dark:border-gray-600 bg-white dark:bg-slate-800"
               onClick={() => {
                 setIsHeroImageDeleteDialogOpen(false)
                 setHeroImageToDelete(null)
@@ -1442,7 +1522,7 @@ export default function ClientServicePage() {
             <AlertDialogAction
               onClick={handleConfirmDeleteHeroImage}
               disabled={heroImageToDelete ? heroImageDeleting[heroImageToDelete] : false}
-              className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
             >
               {heroImageToDelete && heroImageDeleting[heroImageToDelete] ? "Suppression..." : "Supprimer"}
             </AlertDialogAction>

@@ -17,11 +17,6 @@ export default function TikTokPixel({ pixelId = PIXEL_CONFIG.tiktokPixelId }: Ti
   }, [pixelId])
 
   if (!pixelId) {
-    if (process.env.NODE_ENV === "development") {
-      console.info(
-        "ℹ️ TikTok Pixel ID is not set. Configure it via NEXT_PUBLIC_TIKTOK_PIXEL_ID or dynamically from the backend."
-      )
-    }
     return null
   }
 

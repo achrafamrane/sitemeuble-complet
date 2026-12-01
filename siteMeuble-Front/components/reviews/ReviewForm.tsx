@@ -22,7 +22,8 @@ interface ReviewFormProps {
 }
 
 export default function ReviewForm({ productId, productName, onSuccess }: ReviewFormProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isRTL = i18n.language === "ar"
   const dispatch = useDispatch<AppDispatch>()
   const { submitting, error } = useSelector((state: RootState) => state.reviews)
 
@@ -34,7 +35,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
     comment: "",
   })
 
-  const [errors, setErrors] = useState<Partial<ReviewFormData>>({})
+  const [errors, setErrors] = useState<Partial<Record<keyof ReviewFormData, string>>>({})
 
   const handleInputChange = (field: keyof ReviewFormData, value: string | number) => {
     setFormData(prev => ({ ...prev, [field]: value }))
@@ -45,7 +46,7 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
   }
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<ReviewFormData> = {}
+    const newErrors: Partial<Record<keyof ReviewFormData, string>> = {}
 
     if (!formData.customerName.trim()) {
       newErrors.customerName = t("validation.nameRequired")
@@ -100,24 +101,24 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
   }
 
   const getRatingLabel = (rating: number) => {
-    if (rating === 5) return "Excellent !"
-    if (rating === 4) return "Très bien"
-    if (rating === 3) return "Bien"
-    if (rating === 2) return "Moyen"
-    if (rating === 1) return "Décevant"
-    return "Sélectionnez une note"
+    if (rating === 5) return t("reviews.excellent")
+    if (rating === 4) return t("reviews.veryGood")
+    if (rating === 3) return t("reviews.good")
+    if (rating === 2) return t("reviews.average")
+    if (rating === 1) return t("reviews.disappointing")
+    return t("reviews.selectRatingPlaceholder")
   }
 
   const renderStars = () => {
     return (
       <div className="space-y-3">
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           {[1, 2, 3, 4, 5].map((star) => (
             <button
               key={star}
               type="button"
               onClick={() => handleInputChange("rating", star)}
-              className="focus:outline-none transform transition-all hover:scale-110 active:scale-95"
+              className="focus:outline-none transform transition-all hover:scale-110 active:scale-95 cursor-pointer"
             >
               <Star
                 className={`w-8 h-8 transition-all duration-200 ${
@@ -132,13 +133,13 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
         {formData.rating > 0 && (
           <div className="flex items-center gap-2">
             <Badge variant="outline" className={`${
-              formData.rating >= 4 ? "bg-green-50 text-green-700 border-green-300" :
+              formData.rating >= 4 ? "bg-emerald-50 text-emerald-700 border-emerald-300" :
               formData.rating >= 3 ? "bg-yellow-50 text-yellow-700 border-yellow-300" :
-              "bg-orange-50 text-orange-700 border-orange-300"
-            }`}>
+              "bg-rose-50 text-rose-700 border-rose-300"
+            } font-bold text-xs py-0.5 px-2`}>
               {formData.rating}/5
             </Badge>
-            <span className="text-sm font-medium text-gray-700">
+            <span className="text-sm font-semibold text-gray-700">
               {getRatingLabel(formData.rating)}
             </span>
           </div>
@@ -148,75 +149,83 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
   }
 
   return (
-    <Card className="w-full max-w-2xl border-2 border-blue-100 shadow-lg">
-      <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100">
-        <CardTitle className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center shadow-md">
+    <Card className="w-full max-w-2xl border border-yellow-200/90 shadow-md rounded-2xl overflow-hidden bg-white" dir={isRTL ? "rtl" : "ltr"}>
+      <CardHeader className="bg-gradient-to-r from-amber-50/80 to-yellow-50/80 border-b border-yellow-100 p-4 sm:p-6">
+        <CardTitle className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-amber-600 rounded-xl flex items-center justify-center shadow-xs shrink-0">
             <Star className="w-5 h-5 text-white fill-current" />
           </div>
           <div>
-            <span className="text-xl font-bold text-gray-900 block">Laisser un avis</span>
-            <span className="text-sm font-normal text-gray-600">{productName}</span>
+            <span className="text-lg sm:text-xl font-bold text-gray-900 block">{t("reviews.leaveReview")}</span>
+            <span className="text-xs sm:text-sm font-medium text-gray-600">{productName}</span>
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <CardContent className="p-4 sm:p-6 pt-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Name */}
-          <div className="space-y-2">
-            <Label htmlFor="customerName">Nom complet *</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="customerName" className="text-xs sm:text-sm font-bold text-gray-800">
+              {t("reviews.fullName")} <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="customerName"
               type="text"
               value={formData.customerName}
               onChange={(e) => handleInputChange("customerName", e.target.value)}
               placeholder={t("orderForm.fullName")}
-              className={errors.customerName ? "border-red-500" : ""}
+              className={`rounded-xl ${errors.customerName ? "border-red-500" : ""}`}
             />
             {errors.customerName && (
-              <p className="text-sm text-red-600 flex items-center">
-                <AlertCircle className="w-4 h-4 mr-1" />
+              <p className="text-xs text-red-600 flex items-center gap-1 mt-1 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 {errors.customerName}
               </p>
             )}
           </div>
 
           {/* Email */}
-          <div className="space-y-2">
-            <Label htmlFor="customerEmail">Email *</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="customerEmail" className="text-xs sm:text-sm font-bold text-gray-800">
+              {t("reviews.email")} <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="customerEmail"
               type="email"
               value={formData.customerEmail}
               onChange={(e) => handleInputChange("customerEmail", e.target.value)}
               placeholder={t("orderForm.emailPlaceholder")}
-              className={errors.customerEmail ? "border-red-500" : ""}
+              className={`rounded-xl ${errors.customerEmail ? "border-red-500" : ""}`}
             />
             {errors.customerEmail && (
-              <p className="text-sm text-red-600 flex items-center">
-                <AlertCircle className="w-4 h-4 mr-1" />
+              <p className="text-xs text-red-600 flex items-center gap-1 mt-1 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 {errors.customerEmail}
               </p>
             )}
           </div>
 
           {/* Rating */}
-          <div className="space-y-3">
-            <Label className="text-base font-semibold">Votre note *</Label>
-            <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-4 border-2 border-gray-200">
+          <div className="space-y-2">
+            <Label className="text-xs sm:text-sm font-bold text-gray-800">
+              {t("reviews.yourRating")} <span className="text-red-500">*</span>
+            </Label>
+            <div className="bg-gray-50/80 rounded-xl p-4 border border-gray-200">
               {renderStars()}
             </div>
             {errors.rating && (
-              <p className="text-sm text-red-600 flex items-center">
-                <AlertCircle className="w-4 h-4 mr-1" />
+              <p className="text-xs text-red-600 flex items-center gap-1 mt-1 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 {errors.rating}
               </p>
             )}
           </div>
 
           {/* Comment */}
-          <div className="space-y-2">
-            <Label htmlFor="comment">Commentaire *</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="comment" className="text-xs sm:text-sm font-bold text-gray-800">
+              {t("reviews.comment")} <span className="text-red-500">*</span>
+            </Label>
             <Textarea
               id="comment"
               value={formData.comment}
@@ -224,52 +233,52 @@ export default function ReviewForm({ productId, productName, onSuccess }: Review
               placeholder={t("reviews.commentPlaceholder")}
               rows={4}
               maxLength={1000}
-              className={errors.comment ? "border-red-500" : ""}
+              className={`rounded-xl ${errors.comment ? "border-red-500" : ""}`}
             />
-            <div className="flex justify-between items-center">
-              {errors.comment && (
-                <p className="text-sm text-red-600 flex items-center">
-                  <AlertCircle className="w-4 h-4 mr-1" />
+            <div className="flex justify-between items-center text-xs">
+              {errors.comment ? (
+                <p className="text-red-600 flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   {errors.comment}
                 </p>
-              )}
-              <p className="text-sm text-gray-500 ml-auto">
-                {formData.comment.length}/1000 caractères
+              ) : <div />}
+              <p className="text-gray-400 ms-auto font-mono">
+                {formData.comment.length}/1000 {t("reviews.characters")}
               </p>
             </div>
           </div>
 
           {/* Error message */}
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-sm text-red-600 flex items-center">
-                <AlertCircle className="w-4 h-4 mr-2" />
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl">
+              <p className="text-xs sm:text-sm text-red-600 flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 {error}
               </p>
             </div>
           )}
 
           {/* Submit button */}
-          <div className="pt-4 border-t border-gray-200">
+          <div className="pt-4 border-t border-gray-100">
             <Button
               type="submit"
               disabled={submitting}
-              className="w-full h-12 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+              className="w-full h-12 rounded-xl bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-600 hover:to-amber-700 text-white font-bold shadow-md hover:shadow-lg transition-all transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
             >
               {submitting ? (
-                <div className="flex items-center space-x-2">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Envoi en cours...</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>{t("reviews.publishing")}</span>
                 </div>
               ) : (
-                <div className="flex items-center space-x-2">
-                  <Send className="w-5 h-5" />
-                  <span>Publier mon avis</span>
+                <div className="flex items-center gap-2">
+                  <Send className={`w-4 h-4 ${isRTL ? "rotate-180" : ""}`} />
+                  <span>{t("reviews.publishReview")}</span>
                 </div>
               )}
             </Button>
-            <p className="text-xs text-gray-500 text-center mt-3">
-              Votre avis sera publié après modération par notre équipe
+            <p className="text-xs text-gray-500 text-center mt-3 font-medium">
+              {t("reviews.moderationNotice")}
             </p>
           </div>
         </form>

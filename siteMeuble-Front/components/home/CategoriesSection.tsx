@@ -73,7 +73,7 @@ export default function CategoriesSection() {
           <Button asChild className="btn-outline">
             <Link href="/categories">
               {t("categories.viewAllCategories")}
-              <ArrowRight className={`w-5 h-5 ${isRTL ? "mr-2" : "ml-2"}`} />
+              <ArrowRight className="w-5 h-5 ms-2 rtl:rotate-180" />
             </Link>
           </Button>
         </motion.div>

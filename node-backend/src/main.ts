@@ -33,11 +33,6 @@ async function bootstrap() {
   }
   logger.log(`📁 File storage path (UPLOAD_DIR): ${resolvedUploadDir}`);
 
-  // Serve static assets from external upload directory
-  app.useStaticAssets(resolvedUploadDir, {
-    prefix: '/uploads/',
-  });
-
   // Enable CORS allowing all origins (reflects origin to support credentials: true)
   app.enableCors({
     origin: true,
@@ -45,6 +40,17 @@ async function bootstrap() {
     allowedHeaders: '*',
     credentials: true,
     maxAge: 3600,
+  });
+
+  // Serve static assets from external upload directory with explicit CORS & CORP headers
+  app.useStaticAssets(resolvedUploadDir, {
+    prefix: '/uploads/',
+    setHeaders: (res) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', '*');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
   });
 
   // Global validation and serialization

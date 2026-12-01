@@ -53,17 +53,14 @@ export const fetchPacksByPromotionId = createAsyncThunk(
   "packs/fetchPacksByPromotionId",
   async (promotionId: string, { rejectWithValue }) => {
     try {
-      console.log('Fetching packs for promotion ID:', promotionId)
       const response = await fetch(`${API_BASE_URL}/packs/promotion/${promotionId}`);
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Failed to fetch packs by promotion:', response.status, response.statusText, errorText)
         throw new Error(`Failed to fetch packs by promotion: ${response.status} ${response.statusText} - ${errorText}`);
       }
       
       const data = await response.json();
-      console.log('Packs by promotion response:', data)
       
       if (!Array.isArray(data)) {
         throw new Error('Response is not an array');
@@ -93,10 +90,8 @@ export const fetchPacksByPromotionId = createAsyncThunk(
         }
       })
       
-      console.log('Processed packs by promotion:', frontendPacks.length, 'packs')
       return frontendPacks;
     } catch (error) {
-      console.error('💥 Error fetching packs by promotion:', error);
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
     }
   }

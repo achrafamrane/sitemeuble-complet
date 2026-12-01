@@ -498,13 +498,39 @@ body.ltr {
   transform: scaleX(-1);
 }
 
+/* Prevent unwanted RTL flipping on elements explicitly marked */
+[dir="rtl"] .no-rtl-flip,
+[dir="rtl"] .no-rtl-flip.lucide,
+[dir="rtl"] .no-rtl-flip .lucide,
+[dir="rtl"] [data-no-flip="true"],
+[dir="rtl"] [data-no-flip="true"].lucide,
+[dir="rtl"] [data-no-flip="true"] .lucide,
+[dir="rtl"] .carousel-nav-button .lucide,
+[dir="rtl"] .carousel-nav-button svg {
+  transform: none !important;
+}
+
+[dir="rtl"] .carousel-nav-button {
+  transform: translateY(-50%);
+}
+[dir="rtl"] .carousel-nav-button:hover {
+  transform: translateY(-50%) scale(1.1);
+}
+[dir="rtl"] .carousel-nav-button:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+[dir="rtl"] .carousel-nav-button:hover {
+  transform: translateY(-50%) scale(1.08) !important;
+}
+
+[dir="rtl"] .carousel-nav-button:active {
+  transform: translateY(-50%) scale(0.92) !important;
+}
+
 /* RTL specific component styles */
 [dir="rtl"] .hero-section {
   text-align: right;
-}
-
-[dir="rtl"] .hero-section .flex {
-  flex-direction: row-reverse;
 }
 
 [dir="rtl"] .product-card {

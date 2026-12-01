@@ -1,5 +1,6 @@
 "use client"
 import { useClientService } from "@/hooks/useClientService"
+import { useTranslation } from "react-i18next"
 
 interface HeroDescriptionProps {
   className?: string
@@ -11,6 +12,8 @@ export default function HeroDescription({
   fallbackText = "Depuis plus de 20 ans, Amrane Meuble vous propose une collection exclusive de meubles de luxe. Nous combinons élégance, confort et qualité pour transformer votre intérieur en un espace unique."
 }: HeroDescriptionProps) {
   const { clientService, loading } = useClientService()
+  const { i18n } = useTranslation()
+  const isArabic = i18n.language === "ar"
 
   if (loading) {
     return (
@@ -22,7 +25,9 @@ export default function HeroDescription({
     )
   }
 
-  const description = clientService?.experienceDescription || fallbackText
+  const description = (isArabic && clientService?.experienceDescriptionAr?.trim()
+    ? clientService.experienceDescriptionAr
+    : clientService?.experienceDescription) || fallbackText
 
   return (
     <p className={className}>

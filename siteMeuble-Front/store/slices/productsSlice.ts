@@ -115,23 +115,6 @@ export const fetchProducts = createAsyncThunk(
         throw new Error('Response is not an array');
       }
       
-      // Debug logging for API response
-      console.log('API Response - First product delivery company:', products[0]?.deliveryCompany)
-      console.log('API Response - First product promotion data:', {
-        hasPromotion: products[0]?.hasPromotion,
-        promotionType: products[0]?.promotionType,
-        promotionDiscount: products[0]?.promotionDiscount,
-        promotionAmount: products[0]?.promotionAmount,
-        promotionalPrice: products[0]?.promotionalPrice
-      })
-      
-      // Count products with promotions
-      const productsWithPromotions = products.filter((p: any) => p.hasPromotion === true)
-      console.log(`📊 Products with promotions: ${productsWithPromotions.length} out of ${products.length}`)
-      if (productsWithPromotions.length > 0) {
-        console.log('Sample promoted product:', productsWithPromotions[0])
-      }
-      
       // Convert backend data to frontend format
       const frontendProducts: Product[] = products.map((item: any, index: number) => {
         // Validate and sanitize price data
@@ -176,12 +159,6 @@ export const fetchProducts = createAsyncThunk(
           promotionAmount: typeof item.promotionAmount === 'number' ? item.promotionAmount : undefined,
           promotionalPrice: typeof item.promotionalPrice === 'number' ? item.promotionalPrice : undefined,
         };
-        
-        // Debug logging for mapping
-        if (index === 0) {
-          console.log('Frontend Mapping - Raw item delivery company:', item.deliveryCompany)
-          console.log('Frontend Mapping - Mapped delivery company:', item.deliveryCompany || undefined)
-        }
       });
       
       
@@ -309,17 +286,14 @@ export const fetchProductsByPromotionId = createAsyncThunk(
   "products/fetchProductsByPromotionId",
   async (promotionId: string, { rejectWithValue }) => {
     try {
-      console.log('Fetching products for promotion ID:', promotionId)
       const response = await fetch(`${API_BASE_URL}/products/promotion/${promotionId}`);
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Failed to fetch products by promotion:', response.status, response.statusText, errorText)
         throw new Error(`Failed to fetch products by promotion: ${response.status} ${response.statusText} - ${errorText}`);
       }
       
       const data = await response.json();
-      console.log('Products by promotion response:', data)
       
       if (!Array.isArray(data)) {
         throw new Error('Response is not an array');
@@ -370,10 +344,8 @@ export const fetchProductsByPromotionId = createAsyncThunk(
         };
       });
       
-      console.log('Processed products by promotion:', frontendProducts.length, 'products')
       return frontendProducts;
     } catch (error) {
-      console.error('💥 Error fetching products by promotion:', error);
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
     }
   }
@@ -384,17 +356,14 @@ export const fetchSimilarProducts = createAsyncThunk(
   "products/fetchSimilarProducts",
   async ({ productId, categorySlug }: { productId: string; categorySlug: string }, { rejectWithValue }) => {
     try {
-      console.log('Fetching similar products for:', { productId, categorySlug })
       const response = await fetch(`${API_BASE_URL}/products/${productId}/similar/category-slug/${categorySlug}`);
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Failed to fetch similar products:', response.status, response.statusText, errorText)
         throw new Error(`Failed to fetch similar products: ${response.status} ${response.statusText} - ${errorText}`);
       }
       
       const data = await response.json();
-      console.log('Similar products response:', data)
       
       if (!Array.isArray(data)) {
         throw new Error('Response is not an array');
@@ -439,10 +408,8 @@ export const fetchSimilarProducts = createAsyncThunk(
         };
       });
       
-      console.log('Processed similar products:', frontendProducts.length, 'products')
       return frontendProducts;
     } catch (error) {
-      console.error('💥 Error fetching similar products:', error);
       return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
     }
   }

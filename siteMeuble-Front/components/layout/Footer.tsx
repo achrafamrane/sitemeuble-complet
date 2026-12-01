@@ -11,7 +11,7 @@ export default function Footer() {
   const { t, i18n } = useTranslation()
   const [mounted, setMounted] = useState(false)
   const { clientService, loading } = useClientService()
-  const isRTL = i18n.language === "ar"
+  const isRTL = mounted && i18n.language === "ar"
 
   useEffect(() => {
     setMounted(true)
@@ -46,18 +46,28 @@ export default function Footer() {
                   <span className="text-white font-bold text-lg">AM</span>
                 </div>
               )}
-              {mounted && clientService?.companyName && (
+              {mounted && clientService && (
                 <div>
                   <span className="text-2xl font-bold">
-                    {clientService.companyName}
+                    {isRTL && clientService.companyNameAr?.trim()
+                      ? clientService.companyNameAr
+                      : clientService.companyName}
                   </span>
-                  <div className="text-sm text-yellow-400">{clientService?.subtitle || t("hero.subtitle")}</div>
+                  {(isRTL && clientService.subtitleAr?.trim() ? clientService.subtitleAr : clientService.subtitle) && (
+                    <div className="text-sm text-yellow-400">
+                      {isRTL && clientService.subtitleAr?.trim() ? clientService.subtitleAr : clientService.subtitle}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
             <p className="text-gray-300 leading-relaxed mb-6">
-              {mounted && clientService?.experienceDescription
-                ? clientService.experienceDescription
+              {mounted && (isRTL && clientService?.experienceDescriptionAr?.trim()
+                ? clientService.experienceDescriptionAr
+                : clientService?.experienceDescription)
+                ? (isRTL && clientService?.experienceDescriptionAr?.trim()
+                    ? clientService.experienceDescriptionAr
+                    : clientService?.experienceDescription)
                 : isRTL 
                   ? "مجموعة حصرية من الأثاث الفاخر لتحويل منزلكم إلى مساحة فريدة."
                   : "Collection exclusive de meubles de luxe pour transformer votre intérieur."
@@ -204,15 +214,13 @@ export default function Footer() {
   
         {/* Bottom Bar */}
         <div className="border-t border-gray-800 mt-12 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            {mounted && clientService?.companyName && (
-              <p className="text-gray-400 text-sm">
-                {isRTL 
-                  ? `© ${new Date().getFullYear()} ${clientService.companyName}. جميع الحقوق محفوظة.`
-                  : `© ${new Date().getFullYear()} ${clientService.companyName}. Tous droits réservés.`
-                }
-              </p>
-            )}
+          <div className="flex flex-col items-center justify-center space-y-4 text-center">
+            <p className="text-gray-400 text-sm text-center">
+              {isRTL 
+                ? `© ${new Date().getFullYear()} ${(mounted && clientService?.companyName) || COMPANY_CONFIG.name || "Amrane meuble"}. جميع الحقوق محفوظة.`
+                : `© ${new Date().getFullYear()} ${(mounted && clientService?.companyName) || COMPANY_CONFIG.name || "Amrane meuble"}. Tous droits réservés.`
+              }
+            </p>
             {mounted && clientService && (
               <SocialNetworks size="sm" className={isRTL ? "flex-row-reverse md:hidden" : "md:hidden"} />
             )}

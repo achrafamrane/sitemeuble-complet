@@ -4,11 +4,17 @@ import * as settingsApi from "@/lib/api/settings"
 export interface CompanySettings {
   id: number
   companyName: string
+  companyNameAr?: string
   subtitle?: string
+  subtitleAr?: string
+  showAddToCart?: boolean
   companyEmail: string
   companyPhone: string
   companyAddress?: string
   companyDescription?: string
+  companyDescriptionAr?: string
+  experienceDescription?: string
+  experienceDescriptionAr?: string
   experienceYears?: number
   supportHours?: string
   isActive: boolean

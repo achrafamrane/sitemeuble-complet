@@ -17,11 +17,6 @@ export default function FacebookPixel({ pixelId = PIXEL_CONFIG.facebookPixelId }
   }, [pixelId])
 
   if (!pixelId) {
-    if (process.env.NODE_ENV === "development") {
-      console.info(
-        "ℹ️ Facebook Pixel ID is not set. Configure it via NEXT_PUBLIC_FACEBOOK_PIXEL_ID or dynamically from the backend."
-      )
-    }
     return null
   }
 

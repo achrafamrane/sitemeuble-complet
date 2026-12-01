@@ -4,7 +4,10 @@ import * as clientServiceApi from "@/lib/api/client-service"
 export interface ClientService {
   id: number
   companyName: string
+  companyNameAr?: string
   subtitle?: string
+  subtitleAr?: string
+  showAddToCart?: boolean
   address: string
   phone: string
   email: string
@@ -14,6 +17,7 @@ export interface ClientService {
   logoAltText?: string
   experienceYears?: number
   experienceDescription?: string
+  experienceDescriptionAr?: string
   facebookUrl?: string
   instagramUrl?: string
   twitterUrl?: string
@@ -152,7 +156,7 @@ const clientServiceSlice = createSlice({
       })
       .addCase(fetchClientServices.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload
+        state.items = action.payload as ClientService[]
       })
       .addCase(fetchClientServices.rejected, (state, action) => {
         state.loading = false
@@ -166,7 +170,7 @@ const clientServiceSlice = createSlice({
       })
       .addCase(fetchActiveClientService.fulfilled, (state, action) => {
         state.loading = false
-        state.activeService = action.payload
+        state.activeService = action.payload as ClientService | null
       })
       .addCase(fetchActiveClientService.rejected, (state, action) => {
         state.loading = false
@@ -180,7 +184,7 @@ const clientServiceSlice = createSlice({
       })
       .addCase(createClientService.fulfilled, (state, action) => {
         state.loading = false
-        state.items.push(action.payload)
+        state.items.push(action.payload as ClientService)
       })
       .addCase(createClientService.rejected, (state, action) => {
         state.loading = false
@@ -196,10 +200,10 @@ const clientServiceSlice = createSlice({
         state.loading = false
         const index = state.items.findIndex(item => item.id === action.payload.id)
         if (index !== -1) {
-          state.items[index] = action.payload
+          state.items[index] = action.payload as ClientService
         }
         if (state.activeService?.id === action.payload.id) {
-          state.activeService = action.payload
+          state.activeService = action.payload as ClientService
         }
       })
       .addCase(updateClientService.rejected, (state, action) => {
@@ -233,9 +237,9 @@ const clientServiceSlice = createSlice({
         state.loading = false
         const index = state.items.findIndex(item => item.id === action.payload.id)
         if (index !== -1) {
-          state.items[index] = action.payload
+          state.items[index] = action.payload as ClientService
         }
-        state.activeService = action.payload
+        state.activeService = action.payload as ClientService
       })
       .addCase(activateClientService.rejected, (state, action) => {
         state.loading = false
@@ -251,7 +255,7 @@ const clientServiceSlice = createSlice({
         state.loading = false
         const index = state.items.findIndex(item => item.id === action.payload.id)
         if (index !== -1) {
-          state.items[index] = action.payload
+          state.items[index] = action.payload as ClientService
         }
         if (state.activeService?.id === action.payload.id) {
           state.activeService = null

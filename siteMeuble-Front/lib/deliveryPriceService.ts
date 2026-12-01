@@ -41,11 +41,6 @@ class DeliveryPriceService {
         packIds: packIds.map(id => Number(id))
       }
 
-      console.log('DeliveryPriceService: Sending request:', {
-        url: `${API_BASE_URL}/delivery-prices/calculate-body`,
-        body: requestBody
-      })
-
       const response = await fetch(`${API_BASE_URL}/delivery-prices/calculate-body`, {
         method: 'POST',
         headers: {
@@ -54,20 +49,14 @@ class DeliveryPriceService {
         body: JSON.stringify(requestBody)
       })
 
-      console.log('DeliveryPriceService: Response status:', response.status)
-      console.log('DeliveryPriceService: Response headers:', Object.fromEntries(response.headers.entries()))
-
       if (!response.ok) {
         const errorData = await response.json()
-        console.error('DeliveryPriceService: Error response:', errorData)
         throw new Error(errorData.error || 'Failed to calculate delivery cost')
       }
 
       const result = await response.json()
-      console.log('DeliveryPriceService: Success response:', result)
       return result
     } catch (error) {
-      console.error('Error calculating delivery cost:', error)
       throw error
     }
   }
